@@ -230,6 +230,31 @@ formula_var_remover <- function(formulas, vars, data){
     # dropping to an empty term.labels forced '1' onto the RHS, silently
     # dropped a `- 1` no-intercept specification too). drop.terms() carries
     # both through because it operates on the terms object itself.
+    #
+    # round12 A1: on R < 4.4, stats::drop.terms() calls reformulate() with a
+    # zero-length termlabels when every term is dropped, which errors
+    # ("'termlabels' must be a character vector of length at least one").
+    # Newer R tolerates it. Since DESCRIPTION claims R >= 4.1.0, build the
+    # emptied formula by hand instead of relying on that version-dependent
+    # tolerance -- same result (response, offset()s, intercept setting kept),
+    # every R version.
+    if (length(drop_idx) == length(tl)) {
+      variables <- attr(tt, 'variables')
+      # round13 A1: deparse's default width.cutoff = 60 returns a
+      # character vector of length > 1 for a long response/offset
+      # expression, which vapply(character(1)) cannot hold and which
+      # stats::as.formula() below would silently mishandle (plus the
+      # length > 1 deprecation warning round10 audit0.10 §1.7 removed
+      # elsewhere). paste(deparse(x), collapse = ' ') always returns a
+      # single string -- same idiom as deparse_rhs() in R/zinb_comparison.R.
+      resp <- if (attr(tt, 'response') == 1) paste(deparse(variables[[2]]), collapse = ' ') else NULL
+      offset_idx <- attr(tt, 'offset')
+      offset_terms <- if (is.null(offset_idx)) character(0) else
+        vapply(offset_idx, function(i) paste(deparse(variables[[i + 1]]), collapse = ' '), character(1))
+      rhs <- paste(c(if (attr(tt, 'intercept') == 1) '1' else '0', offset_terms),
+                  collapse = ' + ')
+      return(stats::as.formula(paste(resp, '~', rhs), env = environment(f)))
+    }
     new_tt <- stats::drop.terms(tt, dropx = drop_idx, keep.response = TRUE)
     stats::formula(new_tt)
   }
