@@ -248,6 +248,7 @@ a single fixed plan.
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 predict(model)
 #>   [1]   53.549686   60.127971  410.351359   12.431620   39.194583   34.139420
 #>   [7]  148.622606   99.329017   36.948813   40.651211    5.503769    1.450365
@@ -298,7 +299,7 @@ predict(model, type='quantile', quantile = c(.5, .9, .99)) # several quantiles (
 #> 10     0   185   460
 #> # ℹ 90 more rows
 predict(model, type='distribution') # the full predictive distribution (H.2)
-#> evinf (predict distribution): the default support's upper bound (86294293458, the 0.999 mixture quantile of the heaviest-tailed row) exceeds max_support (1e+05); truncating there. Pass `support = ` explicitly for a wider (or narrower) support.
+#> evinf (predict distribution): the default support's upper bound (86294293457, the 0.999 mixture quantile of the heaviest-tailed row) exceeds max_support (1e+05); truncating there. Pass `support = ` explicitly for a wider (or narrower) support.
 #> # A tibble: 10,000,100 × 3
 #>     .row     y    prob
 #>    <int> <int>   <dbl>
@@ -332,16 +333,16 @@ predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 #> # A tibble: 10,000 × 3
 #>     .row .draw     y
 #>    <int> <int> <dbl>
-#>  1     1     1     1
-#>  2     2     1   150
-#>  3     3     1     0
+#>  1     1     1     0
+#>  2     2     1     0
+#>  3     3     1    11
 #>  4     4     1     0
-#>  5     5     1     2
-#>  6     6     1     0
+#>  5     5     1     0
+#>  6     6     1     1
 #>  7     7     1     0
-#>  8     8     1     4
-#>  9     9     1     0
-#> 10    10     1     1
+#>  8     8     1     2
+#>  9     9     1     8
+#> 10    10     1    67
 #> # ℹ 9,990 more rows
 # }
 ```

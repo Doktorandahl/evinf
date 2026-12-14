@@ -79,116 +79,38 @@ computed against the raw (un-winsorised, un-razorised) outcome.
 data(genevzinb2)
 model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 10)
 #> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the lower endpoint (173) in 2 of 10 bootstrap replicates; consider widening c.lim.
 compare_fit(compare_models(model))
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: alternation limit reached
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
 #> Warning: alternation limit reached
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: iteration limit reached
@@ -323,17 +245,19 @@ compare_fit(compare_models(model))
 #> Warning: iteration limit reached
 #> Warning: NaNs produced
 #> Warning: alternation limit reached
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
 #> Paired bootstrap fit comparison (evinf - compared)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic          -47.2000             1.000       7
-#>     nb    bic          -13.3300             0.714       7
-#>     nb   rmse           70.4200             0.000       7
-#>     nb  rmsle            0.2012             0.000       7
-#>   zinb    aic          -11.4100             0.714       7
-#>   zinb    bic           12.0300             0.429       7
-#>   zinb   rmse           81.9300             0.000       7
-#>   zinb  rmsle            0.2165             0.000       7
+#>     nb    aic          -55.2000             1.000       6
+#>     nb    bic          -21.3300             0.833       6
+#>     nb   rmse          324.0000             0.167       6
+#>     nb  rmsle            0.5773             0.167       6
+#>   zinb    aic          -34.5200             1.000       6
+#>   zinb    bic          -11.0700             0.833       6
+#>   zinb   rmse          322.4000             0.167       6
+#>   zinb  rmsle            0.4891             0.167       6
 # }
 ```

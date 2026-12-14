@@ -26,6 +26,9 @@ coefficient_extractor(
 # S3 method for class 'zinbboot'
 coefficient_extractor(object, component = c("all", "count", "zero"), ...)
 
+# S3 method for class 'hurdleboot'
+coefficient_extractor(object, component = c("all", "count", "zero"), ...)
+
 # S3 method for class 'nbboot'
 coefficient_extractor(object, ...)
 ```
@@ -85,6 +88,7 @@ coefficient_extractor(model, component = 'all')
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 zinb_comp <- compare_models(model)
 #> Warning: iteration limit reached
 #> Warning: NaNs produced
@@ -157,9 +161,82 @@ coefficient_extractor(zinb_comp$zinb)
 # }
 # \donttest{
 data(genevzinb2)
+model <- evzinb(y~x1+x2+x3,data=genevzinb2,
+                 family = evinf_family(zero = "hurdle"), n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+hurdle_comp <- compare_models(model)
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: alternation limit reached
+coefficient_extractor(hurdle_comp$hurdle)
+#> # A tibble: 10 × 5
+#>    `(Intercept)`     x1      x2      x3 .component
+#>            <dbl>  <dbl>   <dbl>   <dbl> <chr>     
+#>  1         3.82   1.12  -0.361   0.0212 count     
+#>  2         4.31   0.510 -0.234   0.308  count     
+#>  3         3.99   1.36  -0.598  -0.434  count     
+#>  4         3.58   0.964 -0.0134  0.368  count     
+#>  5         3.90   1.40   0.361  -0.304  count     
+#>  6         0.644 -1.46   1.36   -1.12   zero      
+#>  7         0.493 -0.987  0.515  -0.888  zero      
+#>  8         0.304 -1.01   0.761  -0.744  zero      
+#>  9         0.595 -1.01   0.377  -0.124  zero      
+#> 10         0.532 -0.953  0.400  -0.576  zero      
+# }
+# \donttest{
+data(genevzinb2)
 model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 zinb_comp <- compare_models(model)
 #> Warning: iteration limit reached
 #> Warning: NaNs produced
@@ -214,14 +291,72 @@ zinb_comp <- compare_models(model)
 #> Warning: iteration limit reached
 #> Warning: NaNs produced
 #> Warning: alternation limit reached
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: alternation limit reached
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: iteration limit reached
+#> Warning: NaNs produced
+#> Warning: alternation limit reached
+#> Warning: glm.fit: algorithm did not converge
 coefficient_extractor(zinb_comp$nb)
 #> # A tibble: 5 × 4
-#>   `(Intercept)`    x1      x2     x3
-#>           <dbl> <dbl>   <dbl>  <dbl>
-#> 1          2.75 1.76  -1.18   0.775 
-#> 2          3.36 1.32  -0.636  0.944 
-#> 3          3.14 1.75  -0.915  0.0786
-#> 4          2.67 1.41   0.0792 0.332 
-#> 5          3.35 0.892 -0.139  0.450 
+#>   `(Intercept)`    x1      x2    x3
+#>           <dbl> <dbl>   <dbl> <dbl>
+#> 1          3.06 0.939  0.164  0.331
+#> 2          2.88 1.35  -0.700  1.23 
+#> 3          3.88 0.717 -0.313  0.440
+#> 4          2.56 1.75  -0.0568 0.541
+#> 5          2.26 2.46   0.569  0.796
 # }
 ```

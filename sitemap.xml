@@ -44,6 +44,7 @@
 <url><loc>/reference/genevzinb2.html</loc></url>
 <url><loc>/reference/glance.evinb.html</loc></url>
 <url><loc>/reference/glance.evzinb.html</loc></url>
+<url><loc>/reference/glance.hurdleboot.html</loc></url>
 <url><loc>/reference/glance.zinbboot.html</loc></url>
 <url><loc>/reference/glance.zipboot.html</loc></url>
 <url><loc>/reference/gm_evzinb.html</loc></url>
@@ -58,6 +59,7 @@
 <url><loc>/reference/plot_c_profile.html</loc></url>
 <url><loc>/reference/predict.evinb.html</loc></url>
 <url><loc>/reference/predict.evzinb.html</loc></url>
+<url><loc>/reference/predict.hurdleboot.html</loc></url>
 <url><loc>/reference/predict.nbboot.html</loc></url>
 <url><loc>/reference/predict.poissonboot.html</loc></url>
 <url><loc>/reference/predict.zinbboot.html</loc></url>
@@ -75,6 +77,7 @@
 <url><loc>/reference/summary.evzinb.html</loc></url>
 <url><loc>/reference/tidy.evinb.html</loc></url>
 <url><loc>/reference/tidy.evzinb.html</loc></url>
+<url><loc>/reference/tidy.hurdleboot.html</loc></url>
 <url><loc>/reference/tidy.nbboot.html</loc></url>
 <url><loc>/reference/tidy.poissonboot.html</loc></url>
 <url><loc>/reference/tidy.zinbboot.html</loc></url>

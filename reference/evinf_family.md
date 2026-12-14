@@ -47,9 +47,18 @@ model \\P(\text{zero state})\\ directly – so a fitted
 coefficients (`Beta.multinom.ZC`) are the exact negatives of the
 corresponding `pscl::hurdle(..., dist = "negbin")` zero coefficients,
 everything else about the fit being equal (verified in `test-hurdle.R`).
-This is a clean reparameterisation because a hurdle's zero state owns
-every zero outright. `zero = "mixture"` (the default) has no such simple
-relationship to
+[`compare_models`](compare_models.md)`(hurdle_comparison = TRUE)` fits
+exactly that
+[`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html) competitor;
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html)/
+[`coefficient_extractor()`](coefficient_extractor.md) on its `$hurdle`
+slot report the zero component negated onto this same \\P(\text{zero
+state})\\ scale (round13 C1), so a side-by-side coefficient table reads
+directly – `coef(cmp$hurdle$full_run)` gives `pscl`'s own, unnegated,
+coefficients. See its `hurdle_comparison` argument for the same
+sign-convention note. This is a clean reparameterisation because a
+hurdle's zero state owns every zero outright. `zero = "mixture"` (the
+default) has no such simple relationship to
 [`zeroinfl`](https://rdrr.io/pkg/pscl/man/zeroinfl.html)'s
 zero-inflation coefficients: a mixture's zeros can also arise from the
 count state, so the two models' zero components are not a

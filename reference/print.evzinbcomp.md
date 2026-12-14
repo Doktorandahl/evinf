@@ -32,6 +32,19 @@ print(x, metrics = c("aic", "bic", "rmse", "rmsle"), ...)
 
 `x`, invisibly.
 
+## Hurdle sign convention (round13 C1)
+
+[`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html) fits its
+own zero-hurdle component on \\P(Y \> 0)\\; when a `hurdle` slot is
+present, its zero-component coefficients (see
+`tidy(x$hurdle, component = "zero")`) are reported negated onto evinf's
+own zero-state scale (\\P(\text{zero state})\\), so the signs are the
+exact negatives of what
+[`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html) itself
+prints and a side-by-side coefficient table reads directly, row for row.
+`coef(x$hurdle$full_run)` gives `pscl`'s own, unnegated, coefficients.
+See [`evinf_family`](evinf_family.md).
+
 ## Examples
 
 ``` r
@@ -109,13 +122,13 @@ print(compare_models(model))
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -3807.0000               1.0       2
-#>     nb    bic        -3773.0000               0.5       2
-#>     nb   rmse         1127.0000               0.0       2
-#>     nb  rmsle            0.6354               0.0       2
-#>   zinb    aic          -16.3500               1.0       2
-#>   zinb    bic            7.0950               0.5       2
-#>   zinb   rmse         1135.0000               0.0       2
-#>   zinb  rmsle            0.6976               0.0       2
+#>     nb    aic          -27.4400             1.000       3
+#>     nb    bic            6.4320             0.333       3
+#>     nb   rmse         1014.0000             0.000       3
+#>     nb  rmsle            0.6163             0.000       3
+#>   zinb    aic          -12.4600             1.000       3
+#>   zinb    bic           10.9900             0.333       3
+#>   zinb   rmse         1001.0000             0.000       3
+#>   zinb  rmsle            0.6902             0.000       3
 # }
 ```

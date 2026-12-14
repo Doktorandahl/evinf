@@ -13,6 +13,52 @@ for submission.
 
 ### Bug fixes
 
+- [`lr_test()`](../reference/lr_test.md) no longer crashes on R \< 4.4
+  when restricting a variable that is a model component’s only term (a
+  single-covariate model, or `formula_zi`/`formula_evi`/`formula_pareto`
+  each carrying just one term). Round 11 believed this fixed and blamed
+  a stale install, but it is R-version dependent:
+  `formula_var_remover()`’s
+  [`stats::drop.terms()`](https://rdrr.io/r/stats/delete.response.html)
+  call goes through
+  [`reformulate()`](https://rdrr.io/r/stats/delete.response.html) with a
+  zero-length `termlabels` when every term of a component is dropped,
+  which errors (“‘termlabels’ must be a character vector of length at
+  least one”) on R \< 4.4; newer R tolerates it, which is why round 11’s
+  own reproduction (run on R 4.5.2) did not reproduce the bug.
+  `formula_var_remover()` now builds the emptied formula directly from
+  the terms object in that case – keeping the response, every
+  [`offset()`](https://rdrr.io/r/stats/offset.html) term, and the
+  intercept setting – instead of relying on
+  [`drop.terms()`](https://rdrr.io/r/stats/delete.response.html)’s
+  version-dependent tolerance. `DESCRIPTION`’s declared `R (>= 4.1.0)`
+  floor is unchanged; a CI job pinned to R 4.3 (the declared floor) now
+  guards against this class of regression (round12 A1/A4). That same
+  emptied-formula branch deparsed the response and each
+  [`offset()`](https://rdrr.io/r/stats/offset.html) term at
+  [`deparse()`](https://rdrr.io/r/base/deparse.html)’s default
+  `width.cutoff = 60`, so a response or offset expression longer than
+  that came back as a character vector of length \> 1 – a hard error
+  from `vapply(..., character(1))` for a long offset, and both a wrong
+  formula and the length \> 1
+  [`formula()`](https://rdrr.io/r/stats/formula.html) deprecation
+  warning (round10 audit0.10 §1.7) for a long response. Both sites now
+  use `paste(deparse(x), collapse = ' ')`, matching the existing
+  `deparse_rhs()` idiom in `R/zinb_comparison.R` (round13 A1).
+- [`predict()`](https://rdrr.io/r/stats/predict.html) on a
+  [`compare_models()`](../reference/compare_models.md) competitor
+  (`$zinb`, `$zip`, or the new `$hurdle`) errored with “non-conformable
+  arguments” whenever the fitted model’s zero-inflation/zero-hurdle
+  formula differed from its count formula – the interesting case for a
+  zero-inflated model, and the one most likely to appear in an applied
+  example. `znb_formula_extractor()` returns separate count/zero
+  formulas in that case, and `prob_from_znb()`/ `count_from_znb()` were
+  dropping the intercept column from the resulting design matrix
+  (`model.matrix(...)[,-1]`) while the fitted coefficients still
+  included it, leaving the design matrix always one column short.
+  Pre-existing, but only surfaced by round12’s new
+  [`predict.hurdleboot()`](../reference/predict.hurdleboot.md) (round13
+  B1).
 - [`predict()`](https://rdrr.io/r/stats/predict.html) (and
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
   [`predict_grid()`](../reference/predict_grid.md),
@@ -56,6 +102,47 @@ for submission.
 
 ### New features
 
+- [`compare_models()`](../reference/compare_models.md) gains
+  `hurdle_comparison`, a
+  [`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html)
+  competitor (count distribution matching the fitted model’s own –
+  negative binomial or Poisson – and `zero.dist = "binomial"`),
+  defaulting to `TRUE` when the fitted model itself used
+  `family = evinf_family(zero = "hurdle")` and `FALSE` otherwise;
+  user-overridable either way, and not available for `evinb` objects (no
+  zero-inflation component), matching `zinb_comparison`’s existing evinb
+  guard. It is added *alongside* the existing ZINB/ZIP competitor rather
+  than replacing it, so the comparison table answers both what the
+  extreme-value state buys over the standard toolkit model and what it
+  buys over the like-for-like hurdle. Comes with a `$hurdle` slot (class
+  `hurdleboot`) with
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`glance()`](https://generics.r-lib.org/reference/glance.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and
+  [`coefficient_extractor()`](../reference/coefficient_extractor.md)
+  methods mirroring `zinbboot`, so it flows into
+  [`compare_fit()`](../reference/compare_fit.md),
+  [`oob_evaluation()`](../reference/oob_evaluation.md),
+  [`print.evzinbcomp()`](../reference/print.evzinbcomp.md) and
+  `modelsummary()` without special-casing; the winsorised/razorised
+  variants get the same treatment as every other competitor.
+  [`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html) fits its
+  own zero-hurdle component on P(Y \> 0), the exact opposite sign
+  convention from evinf’s own zero equation (P(zero state));
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`coefficient_extractor()`](../reference/coefficient_extractor.md)
+  on the `$hurdle` slot report the zero component negated onto this same
+  P(zero state) scale – point estimates and bootstrap draws alike, so
+  standard errors, p-values and confidence intervals come out correctly
+  too – so a `modelsummary()`-style table’s zero block reads directly
+  against every other competitor’s, the one comparison the feature
+  exists to make. `coef(cmp$hurdle$full_run)` still gives
+  [`pscl::hurdle()`](https://rdrr.io/pkg/pscl/man/hurdle.html)’s own,
+  unnegated, coefficients. Documented in
+  [`?compare_models`](../reference/compare_models.md),
+  [`?evinf_family`](../reference/evinf_family.md),
+  [`?print.evzinbcomp`](../reference/print.evzinbcomp.md) and
+  [`?tidy.hurdleboot`](../reference/tidy.hurdleboot.md) (round12 B1,
+  round13 C1).
 - [`predict()`](https://rdrr.io/r/stats/predict.html)/[`fitted()`](https://rdrr.io/r/stats/fitted.values.html)
   gain `clamp_alpha_pl` for `type = "explog"` (also reachable through
   `type = "all"`, [`predict_grid()`](../reference/predict_grid.md) and

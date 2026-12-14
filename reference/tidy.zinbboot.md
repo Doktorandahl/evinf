@@ -98,72 +98,24 @@ zinb_comp <- compare_models(model)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
-#> Warning: alternation limit reached
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
 #> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: alternation limit reached
 tidy(zinb_comp$zinb)
 #> # A tibble: 8 × 6
 #>   y.level term        estimate std.error statistic p.value
 #>   <chr>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 zero    (Intercept)   0.288      2.84     0.101      1  
-#> 2 zero    x1           -0.835      1.09    -0.767      0.2
-#> 3 zero    x2            0.603      0.736    0.819      0.4
-#> 4 zero    x3           -0.493      1.94    -0.254      0.2
-#> 5 count   (Intercept)   4.07       0.352   11.6        0.2
-#> 6 count   x1            0.767      0.491    1.56       0.2
-#> 7 count   x2           -0.151      0.210   -0.718      0.4
-#> 8 count   x3            0.0373     0.529    0.0705     0.8
+#> 1 zero    (Intercept)   0.288      0.976    0.295      1  
+#> 2 zero    x1           -0.835      0.628   -1.33       0.4
+#> 3 zero    x2            0.603      0.549    1.10       0.4
+#> 4 zero    x3           -0.493      1.48    -0.333      0.4
+#> 5 count   (Intercept)   4.07       0.558    7.30       0.2
+#> 6 count   x1            0.767      0.538    1.43       0.2
+#> 7 count   x2           -0.151      0.493   -0.305      0.4
+#> 8 count   x3            0.0373     0.875    0.0426     0.8
 # }
 ```
