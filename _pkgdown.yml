@@ -94,12 +94,15 @@ reference:
   - predict.zinbboot
   - predict.poissonboot
   - predict.zipboot
+  - predict.hurdleboot
   - tidy.nbboot
   - tidy.zinbboot
   - tidy.poissonboot
   - tidy.zipboot
+  - tidy.hurdleboot
   - glance.zinbboot
   - glance.zipboot
+  - glance.hurdleboot
   - evinf_resample_ids
   - print.evzinbcomp
   - print.summary.evzinb
