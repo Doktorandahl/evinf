@@ -10,6 +10,18 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* The bootstrap-parallel functions -- `predict()`, `marginal_effects()`,
+  `lr_test()`, `compare_models()`, `add_bootstraps()` and the fits
+  themselves (`evzinb()`, `evinb()`, including `n_starts > 1`) -- no longer
+  have furrr scan every bootstrap object for globals before dispatching.
+  That scan ran in the main process under every `future::plan()`, and made
+  `predict(confint = TRUE)` with 1000 bootstraps take minutes. They also no
+  longer ship every bootstrap replicate to every parallel chunk: the
+  function sent to the workers used to carry the whole fitted object (about
+  52 MB per chunk for `predict(confint = TRUE)` with 1000 bootstraps), and
+  is now a few KB however many bootstraps there are. Results are unchanged
+  (round13b).
+
 * `lr_test()` no longer crashes on R < 4.4 when restricting a variable that
   is a model component's only term (a single-covariate model, or
   `formula_zi`/`formula_evi`/`formula_pareto` each carrying just one term).
