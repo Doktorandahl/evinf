@@ -43,9 +43,7 @@ evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
   if (is.null(chunk_size)) {
     chunk_size <- max(1L, ceiling(length(.x) / (4 * max(1L, future::nbrOfWorkers()))))
   }
-  opts <- furrr::furrr_options(
-    seed = as.integer(seed), chunk_size = chunk_size, packages = "evinf"
-  )
+  opts <- evinf_pmap_options(seed, chunk_size)
   run <- function(p) {
     furrr::future_map(
       .x,
@@ -67,6 +65,25 @@ evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
     res <- run(p)
   })
   res
+}
+
+# furrr options for evinf_pmap() (round13b B1).
+#
+# globals = FALSE: furrr's default (globals = TRUE) has future scan the mapped
+# function, `...` and -- per chunk -- every element of .x recursively for
+# globals, in the main process, before anything is dispatched. When .x is a
+# list of bootstrap model objects that scan dominates: on a real analysis
+# with 1000 bootstraps a single predict(confint = TRUE) spent ~125 s scanning
+# against ~4 s of computation (and 92-96% of main-process time on the
+# genevzinb2 benchmark in inst/bench/bench_pmap_globals.R). Nothing a worker
+# needs is found by the scan anyway: furrr always ships the mapped function
+# and `...` itself, every call site passes its inputs through `...`, and the
+# package's own functions come from the evinf namespace (`packages`).
+evinf_pmap_options <- function(seed, chunk_size) {
+  furrr::furrr_options(
+    seed = as.integer(seed), chunk_size = chunk_size, packages = "evinf",
+    globals = FALSE
+  )
 }
 
 # Progress is shown when verbose = TRUE or the user has enabled a global
