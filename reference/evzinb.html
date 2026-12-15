@@ -125,7 +125,11 @@ on a shape parameter has no clear reading.</p></dd>
 
 
 <dt id="arg-n-bootstraps">n_bootstraps<a class="anchor" aria-label="anchor" href="#arg-n-bootstraps"></a></dt>
-<dd><p>Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient</p></dd>
+<dd><p>Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient.
+A high share of degenerate replicates (see <code><a href="failed_bootstraps.html">failed_bootstraps()</a></code>
+and <code><a href="check_evinf.html">check_evinf()</a></code>) signals a thin tail sample: few
+observations at or above \(C_{EV}\) in many resamples, too few to pin
+down the Pareto shape (consider a simpler <code>formula_pareto</code>).</p></dd>
 
 
 <dt id="arg-multicore">multicore<a class="anchor" aria-label="anchor" href="#arg-multicore"></a></dt>
@@ -277,6 +281,12 @@ once for your session and leave <code>multicore</code> at its default:</p><div c
 single call and restores the previous plan on exit. Large models may need
 <code>options(future.globals.maxSize = &lt;bytes&gt;)</code> to raise the default limit
 on the data shipped to each worker.</p>
+<p>A fitted model keeps its formulas, and each formula keeps the environment
+it was written in, as with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. Fitted inside a
+function, that environment is the function's frame, so every large object
+the frame holds (a big data set, an earlier fit) travels with the model to
+every parallel worker, and into <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>. Fit at top level, or keep
+large objects out of the fitting function's frame.</p>
     </div>
     <div class="section level2">
     <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h2>

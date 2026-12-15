@@ -100,7 +100,11 @@ evzinb(
 
   Number of bootstraps to run. For use of bootstrapped p-values, at
   least 1,000 bootstraps are recommended. For approximate p-values, a
-  lower number can be sufficient
+  lower number can be sufficient. A high share of degenerate replicates
+  (see [`failed_bootstraps()`](failed_bootstraps.md) and
+  [`check_evinf()`](check_evinf.md)) signals a thin tail sample: few
+  observations at or above \\C\_{EV}\\ in many resamples, too few to pin
+  down the Pareto shape (consider a simpler `formula_pareto`).
 
 - multicore:
 
@@ -264,6 +268,15 @@ temporary `multisession` plan for the single call and restores the
 previous plan on exit. Large models may need
 `options(future.globals.maxSize = <bytes>)` to raise the default limit
 on the data shipped to each worker.
+
+A fitted model keeps its formulas, and each formula keeps the
+environment it was written in, as with
+[`lm()`](https://rdrr.io/r/stats/lm.html). Fitted inside a function,
+that environment is the function's frame, so every large object the
+frame holds (a big data set, an earlier fit) travels with the model to
+every parallel worker, and into
+[`saveRDS()`](https://rdrr.io/r/base/readRDS.html). Fit at top level, or
+keep large objects out of the fitting function's frame.
 
 ## Reproducibility
 

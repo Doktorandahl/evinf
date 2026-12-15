@@ -116,6 +116,12 @@ once for your session and leave <code>multicore</code> at its default:</p><div c
 single call and restores the previous plan on exit. Large models may need
 <code>options(future.globals.maxSize = &lt;bytes&gt;)</code> to raise the default limit
 on the data shipped to each worker.</p>
+<p>A fitted model keeps its formulas, and each formula keeps the environment
+it was written in, as with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>. Fitted inside a
+function, that environment is the function's frame, so every large object
+the frame holds (a big data set, an earlier fit) travels with the model to
+every parallel worker, and into <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>. Fit at top level, or keep
+large objects out of the fitting function's frame.</p>
     </div>
     <div class="section level2">
     <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h2>

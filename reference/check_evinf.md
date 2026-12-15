@@ -51,6 +51,6 @@ check_evinf(model)
 #> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      
 #>          min(alpha_pl) = 0.019, above the floor.
 #> [note]   Bootstrap replicates usable                       
-#>          3 usable of 5 (0 failed, 2 degenerate) -- see failed_bootstraps() for the details.
+#>          3 usable of 5 (0 failed, 2 degenerate) -- see failed_bootstraps() for the details. A high degenerate share signals a thin tail sample: few observations at or above C_EV in many resamples, too few to pin down the Pareto shape (consider a simpler formula_pareto).
 # }
 ```
