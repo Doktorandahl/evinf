@@ -13,6 +13,24 @@ for submission.
 
 ### Bug fixes
 
+- The bootstrap-parallel functions –
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`marginal_effects()`](../reference/marginal_effects.md),
+  [`lr_test()`](../reference/lr_test.md),
+  [`compare_models()`](../reference/compare_models.md),
+  [`add_bootstraps()`](../reference/add_bootstraps.md) and the fits
+  themselves ([`evzinb()`](../reference/evzinb.md),
+  [`evinb()`](../reference/evinb.md), including `n_starts > 1`) – no
+  longer have furrr scan every bootstrap object for globals before
+  dispatching. That scan ran in the main process under every
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html),
+  and made `predict(confint = TRUE)` with 1000 bootstraps take minutes.
+  They also no longer ship every bootstrap replicate to every parallel
+  chunk: the function sent to the workers used to carry the whole fitted
+  object (about 52 MB per chunk for `predict(confint = TRUE)` with 1000
+  bootstraps), and is now a few KB however many bootstraps there are.
+  Results are unchanged (round13b).
+
 - [`lr_test()`](../reference/lr_test.md) no longer crashes on R \< 4.4
   when restricting a variable that is a model component’s only term (a
   single-covariate model, or `formula_zi`/`formula_evi`/`formula_pareto`
@@ -45,6 +63,7 @@ for submission.
   warning (round10 audit0.10 §1.7) for a long response. Both sites now
   use `paste(deparse(x), collapse = ' ')`, matching the existing
   `deparse_rhs()` idiom in `R/zinb_comparison.R` (round13 A1).
+
 - [`predict()`](https://rdrr.io/r/stats/predict.html) on a
   [`compare_models()`](../reference/compare_models.md) competitor
   (`$zinb`, `$zip`, or the new `$hurdle`) errored with “non-conformable
@@ -59,6 +78,7 @@ for submission.
   Pre-existing, but only surfaced by round12’s new
   [`predict.hurdleboot()`](../reference/predict.hurdleboot.md) (round13
   B1).
+
 - [`predict()`](https://rdrr.io/r/stats/predict.html) (and
   [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
   [`predict_grid()`](../reference/predict_grid.md),
@@ -71,21 +91,25 @@ for submission.
   with `type = "harmonic"`) warns instead of being silently ignored.
   Previously a typo, or an argument passed for the wrong `type`, was
   accepted silently and produced a default-argument result (round11 A5).
+
 - `predict(confint = TRUE)` (and `pred = "bootstrap_median"`/
   `"bootstrap_mean"`) now errors clearly when every bootstrap replicate
   is unusable, instead of crashing with a confusing dplyr “column `id`
   not found” error (found while testing A4 on `hks`).
+
 - Declared `marginaleffects (>= 0.22.0)` in `Suggests` and guarded the
   one affected test: `avg_predictions()`/`predictions()` with a
   model-specific `type` (`"quantile"`, `"states"`, `"exceedance"`)
   errors on `marginaleffects` older than 0.22.0, since older versions
   validate `type` against an internal dictionary that does not exempt an
   unregistered model class the way 0.22.0 on does (round11 A3).
+
 - Removed `VignetteBuilder: quarto`, the `quarto` entry in `Suggests`,
   and `Config/Needs/website: quarto` until the JSS vignette actually
   ships – `R CMD build` failed outright without `quarto` installed, and
   `R CMD check --as-cran` reported a
   `VignetteBuilder`-without-a-prebuilt- index `NOTE` (round11 A2).
+
 - Converted six Rd files’ example blocks from `\dontrun{}` to
   `\donttest{}` ([`?evzinb`](../reference/evzinb.md),
   [`?evinb`](../reference/evinb.md),
@@ -94,6 +118,7 @@ for submission.
   [`?tidy.evzinb`](../reference/tidy.evzinb.md),
   [`?compare_models`](../reference/compare_models.md)), trimming
   `n_bootstraps` so `--run-donttest` stays fast (round11 B1).
+
 - [`summary()`](https://rdrr.io/r/base/summary.html) no longer errors
   (“Repaired names have length 3 instead of length 1”) when exactly one
   bootstrap replicate is usable – found via `--run-donttest` on
