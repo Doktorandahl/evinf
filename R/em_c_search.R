@@ -116,15 +116,16 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   }
   start <- evinf_par_as_ini(fits[[best]]$par)
 
-  # The data-driven range under "profile" is wide by design (evinf_resolve_c());
-  # em_c_candidates()'s "more than 100 values" advice is about the ascent's
-  # per-iteration grid on a range the user chose, so it is muffled here.
+  # The data-driven range under "profile" is wide by design (evinf_resolve_c()),
+  # and refits (lr_test(), compare_models()) inherit it as an explicit c.lim.
+  # em_c_candidates()'s "more than 100 values" advice is about the cost of the
+  # ascent's per-iteration grid, which here only polishes the profile's best
+  # point, so it is muffled.
   fit <- withCallingHandlers(
     em_fit(y, x.obj, start, control, model = model,
            full_sample = full_sample, family = family),
     warning = function(w) {
-      if (isTRUE(control$c_lim_default) &&
-          grepl("c.range contains more than 100 values", conditionMessage(w),
+      if (grepl("c.range contains more than 100 values", conditionMessage(w),
                 fixed = TRUE)) {
         invokeRestart("muffleWarning")
       }

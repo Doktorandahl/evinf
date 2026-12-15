@@ -80,8 +80,17 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on the bench
   skip_on_cran()
   bench <- evinf_bench_data(n = 5000, seed = 1)
   f <- .rehome_default_formula(y ~ x1 + x2 + x3)
-  m_pro <- suppressMessages(evzinb(f, data = bench, bootstrap = FALSE, verbose = FALSE,
-                                   control = evinf_control(c_search = "profile")))
+  # 125 candidates in the widened range, and no "more than 100 values"
+  # warning: under "profile" the range's size is the package's choice.
+  expect_no_warning(
+    m_pro <- suppressMessages(evzinb(f, data = bench, bootstrap = FALSE, verbose = FALSE,
+                                     control = evinf_control(c_search = "profile")))
+  )
+  # The same with that range passed explicitly, as lr_test() refits do.
+  expect_no_warning(suppressMessages(evzinb(
+    f, data = bench, bootstrap = FALSE, verbose = FALSE,
+    control = evinf_control(c_search = "profile", c.lim = m_pro$control$c.lim)
+  )))
   # Global maximiser of c_profile_full() on these data: C = 50, log-likelihood
   # -11073.87 from the default fit's estimates (dev/round13d/a2_profiles.R).
   expect_equal(m_pro$coef$C, 50)
