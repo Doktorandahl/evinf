@@ -118,6 +118,12 @@ readiness review and prepares the package for submission.
   `C_EV`. `c_profile()` and `plot_c_profile()` show the exact profile for
   these fits (round13d).
 
+* `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
+  more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
+  boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
+  full sample or that many replicates are on a boundary, it suggests
+  `c_search = "profile"` or a wider `c.lim` (round13d).
+
 * `compare_models()` gains `hurdle_comparison`, a `pscl::hurdle()` competitor
   (count distribution matching the fitted model's own -- negative binomial
   or Poisson -- and `zero.dist = "binomial"`), defaulting to `TRUE` when the

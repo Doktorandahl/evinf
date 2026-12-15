@@ -66,17 +66,38 @@ check_evinf <- function(object) {
     (object$coef$C <= min(object$c_profile$c) || object$coef$C >= max(object$c_profile$c))
   n_c_bnd <- object$n_c_on_boundary
   n_boot_total <- if (is.null(object$bootstraps)) NA_integer_ else length(object$bootstraps)
+  # round13d B2: a C_EV on the edge of c.lim, in the full sample or in more
+  # than a quarter of the bootstrap replicates, suggests the optimum lies
+  # outside c.lim or that the coordinate ascent stopped short of it.
+  boot_share_bnd <- if (isTRUE(n_c_bnd > 0) && isTRUE(n_boot_total > 0)) {
+    n_c_bnd / n_boot_total
+  } else {
+    0
+  }
+  many_boot_bnd <- boot_share_bnd > 0.25
+  suggestion <- if (identical(object$control$c_search, "profile")) {
+    " Consider a wider c.lim in evinf_control()."
+  } else {
+    paste0(" Consider c_search = \"profile\" (an exact-profile search for C_EV) ",
+           "or a wider c.lim in evinf_control().")
+  }
   boundary_detail <- if (on_boundary) {
-    paste0("The fitted C_EV (", object$coef$C, ") lies on the edge of the candidate range -- ",
-          "consider widening c.lim in evinf_control().")
+    paste0("The fitted C_EV (", object$coef$C, ") lies on the edge of the candidate range.")
   } else {
     "The fitted C_EV lies inside the candidate range."
   }
   if (isTRUE(n_c_bnd > 0)) {
     boundary_detail <- paste0(boundary_detail, " ", n_c_bnd, " of ", n_boot_total,
-                              " bootstrap replicates also landed on a boundary.")
+                              " bootstrap replicates ",
+                              if (on_boundary) "also " else "",
+                              "landed on a boundary.")
   }
-  add("C_EV on candidate-grid boundary", if (on_boundary) "warning" else "ok", boundary_detail)
+  if (on_boundary || many_boot_bnd) {
+    boundary_detail <- paste0(boundary_detail, suggestion)
+  }
+  add("C_EV on candidate-grid boundary",
+      if (on_boundary) "warning" else if (many_boot_bnd) "note" else "ok",
+      boundary_detail)
 
   # --- Fitted Pareto shape vs the floor -------------------------------------
   min_alpha_pl <- if (is.null(object$fitted$alpha.pl)) NA_real_ else min(object$fitted$alpha.pl)
