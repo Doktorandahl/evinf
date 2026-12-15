@@ -444,6 +444,13 @@ run_evzinb <- function(
 #' \code{options(future.globals.maxSize = <bytes>)} to raise the default limit
 #' on the data shipped to each worker.
 #'
+#' A fitted model keeps its formulas, and each formula keeps the environment
+#' it was written in, as with \code{\link[stats]{lm}()}. Fitted inside a
+#' function, that environment is the function's frame, so every large object
+#' the frame holds (a big data set, an earlier fit) travels with the model to
+#' every parallel worker, and into \code{saveRDS()}. Fit at top level, or keep
+#' large objects out of the fitting function's frame.
+#'
 #' @section Reproducibility:
 #' The bootstrap \strong{resample indices} (\code{object$bootstraps[[i]]$boot_id})
 #' are fully determined by \code{boot_seed} and are independent of the
