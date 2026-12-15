@@ -10,6 +10,18 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* `compare_models()` builds its zero-inflated, zero-inflated Poisson and
+  hurdle competitor formulas in the environment of the model's own formula,
+  as the user's call did, instead of in its own frame. That frame held the
+  fitted evinf model with every bootstrap replicate, so each parallel chunk
+  carried all of them (about 13 MB per chunk with 1000 bootstraps, now about
+  1.3 MB, nearly all of it the resample indices) and so did the returned
+  comparison object, through the competitor fits' `terms` (1.5 GB serialised
+  with 1000 bootstraps, now 0.85 GB). Functions or objects a formula refers
+  to from the user's calling function (for example a transformation defined
+  there) now also resolve in the competitor fits, where they used to fail.
+  Estimates are unchanged (round13c).
+
 * The bootstrap-parallel functions -- `predict()`, `marginal_effects()`,
   `lr_test()`, `compare_models()`, `add_bootstraps()` and the fits
   themselves (`evzinb()`, `evinb()`, including `n_starts > 1`) -- no longer
