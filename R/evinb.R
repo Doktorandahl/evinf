@@ -559,8 +559,8 @@ evinb <- function(
       )
       evinf_pmap(
         seq_len(n_bootstraps),
-        function(i, spec, blk, tv) try(bootrun_evinb(spec, blk, tv)),
-        spec = boot_spec, blk = block2, tv = time2,
+        evinf_boot_one,
+        runner = bootrun_evinb, spec = boot_spec, blk = block2, tv = time2,
         seed = boot_seed, label = "bootstrap", verbose = verbose,
         chunk_size = ctrl$chunk_size
       )

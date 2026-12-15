@@ -129,53 +129,61 @@ evinf_predict_per_boot <- function(boots, newdata, quantile, want_q, evzinb,
   evinf_with_plan(multicore, ncores, {
     evinf_pmap(
       boots,
-      function(b, newdata, quantile, want_q, evzinb, nd_id, clamp_alpha_pl) {
-        prob_fn  <- if (evzinb) prob_from_evzinb else prob_from_evinb
-        qfn      <- if (evzinb) quantiles_from_evzinb else quantiles_from_evinb
-        prbs  <- prob_fn(b, newdata = newdata)
-        cnts  <- counts_from_evzinb(b, newdata = newdata)
-        alphs <- fitted_alpha_from_evzinb(b, newdata = newdata)
-        C     <- b$coef$C
-        list(
-          prbs  = dplyr::bind_cols(prbs, tibble::tibble(id = nd_id)),
-          cnts  = dplyr::bind_cols(cnts, tibble::tibble(id = nd_id)),
-          alphs = dplyr::bind_cols(alphs, tibble::tibble(id = nd_id)),
-          C = C,
-          # A single near-degenerate bootstrap fit can make the mixture-quantile
-          # solver fail; drop that replicate from the interval rather than
-          # aborting the whole prediction (cf. the try-error tolerance elsewhere).
-          q = if (want_q) tryCatch(
-            tibble::tibble(
-              q = qfn(b, quantile, newdata = newdata, return_data = FALSE,
-                      multicore = FALSE),
-              id = nd_id),
-            error = function(e) NULL) else NULL,
-          # warn = FALSE for the same reason as explog below: once per
-          # bootstrap replicate would flood the user with the same warning.
-          harmonic = tibble::tibble(harmonic = harmonic_calc(
-            prbs$pr_count,
-            evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
-            pr_pareto = prbs$pr_pareto,
-            C = C, pareto_alpha = alphs$pareto_alpha,
-            floor = b$control$alpha_pl_floor %||% 0.01, warn = FALSE), id = nd_id),
-          # round11 A4: warn = FALSE -- this runs once per bootstrap replicate,
-          # so the user-facing warning/message comes from the single
-          # point-estimate call in evinf_predict_engine() instead. Every
-          # replicate is clamped identically to the same clamp_alpha_pl the
-          # point estimate uses.
-          explog = tibble::tibble(explog = explog_calc(
-            prbs$pr_count,
-            evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
-            pr_pareto = prbs$pr_pareto,
-            C = C, pareto_alpha = alphs$pareto_alpha,
-            clamp_alpha_pl = clamp_alpha_pl, warn = FALSE), id = nd_id)
-        )
-      },
+      evinf_predict_one_boot,
       newdata = newdata, quantile = quantile, want_q = want_q, evzinb = evzinb,
       nd_id = nd_id, clamp_alpha_pl = clamp_alpha_pl, seed = seed,
       label = "predict bootstrap"
     )
   })
+}
+
+# One bootstrap replicate's prediction quantities, as mapped by evinf_pmap()
+# in evinf_predict_per_boot() (round13b B2): top level so the mapped function
+# encloses nothing but the evinf namespace. Defined inline it enclosed
+# evinf_predict_per_boot()'s frame -- `boots`, and through its promise the
+# whole fitted object -- which furrr then shipped to every chunk.
+evinf_predict_one_boot <- function(b, newdata, quantile, want_q, evzinb, nd_id,
+                                   clamp_alpha_pl) {
+  prob_fn  <- if (evzinb) prob_from_evzinb else prob_from_evinb
+  qfn      <- if (evzinb) quantiles_from_evzinb else quantiles_from_evinb
+  prbs  <- prob_fn(b, newdata = newdata)
+  cnts  <- counts_from_evzinb(b, newdata = newdata)
+  alphs <- fitted_alpha_from_evzinb(b, newdata = newdata)
+  C     <- b$coef$C
+  list(
+    prbs  = dplyr::bind_cols(prbs, tibble::tibble(id = nd_id)),
+    cnts  = dplyr::bind_cols(cnts, tibble::tibble(id = nd_id)),
+    alphs = dplyr::bind_cols(alphs, tibble::tibble(id = nd_id)),
+    C = C,
+    # A single near-degenerate bootstrap fit can make the mixture-quantile
+    # solver fail; drop that replicate from the interval rather than
+    # aborting the whole prediction (cf. the try-error tolerance elsewhere).
+    q = if (want_q) tryCatch(
+      tibble::tibble(
+        q = qfn(b, quantile, newdata = newdata, return_data = FALSE,
+                multicore = FALSE),
+        id = nd_id),
+      error = function(e) NULL) else NULL,
+    # warn = FALSE for the same reason as explog below: once per
+    # bootstrap replicate would flood the user with the same warning.
+    harmonic = tibble::tibble(harmonic = harmonic_calc(
+      prbs$pr_count,
+      evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
+      pr_pareto = prbs$pr_pareto,
+      C = C, pareto_alpha = alphs$pareto_alpha,
+      floor = b$control$alpha_pl_floor %||% 0.01, warn = FALSE), id = nd_id),
+    # round11 A4: warn = FALSE -- this runs once per bootstrap replicate,
+    # so the user-facing warning/message comes from the single
+    # point-estimate call in evinf_predict_engine() instead. Every
+    # replicate is clamped identically to the same clamp_alpha_pl the
+    # point estimate uses.
+    explog = tibble::tibble(explog = explog_calc(
+      prbs$pr_count,
+      evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
+      pr_pareto = prbs$pr_pareto,
+      C = C, pareto_alpha = alphs$pareto_alpha,
+      clamp_alpha_pl = clamp_alpha_pl, warn = FALSE), id = nd_id)
+  )
 }
 
 

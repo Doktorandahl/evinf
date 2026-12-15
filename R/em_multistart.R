@@ -79,16 +79,7 @@ evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
 
   fits <- evinf_pmap(
     seq_len(n_starts),
-    function(i, ini.val, y, x.obj, control, model, family, start_jitter, c_candidates) {
-      iv <- if (i == 1L) {
-        ini.val
-      } else {
-        evinf_jitter_ini_val(ini.val, start_jitter, c_candidates)
-      }
-      fit <- evinf_em_fit_silent(y, x.obj, iv, control, model, family)
-      fit$start_ini_C <- iv$C
-      fit
-    },
+    evinf_run_one_start,
     ini.val = ini.val, y = y, x.obj = x.obj, control = control, model = model,
     family = family, start_jitter = control$start_jitter %||% 0.5,
     c_candidates = c_candidates,
@@ -110,4 +101,21 @@ evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
   )
 
   list(best = fits[[best_idx]], starts = starts, start_seed = start_seed)
+}
+
+# One EM start, as mapped by evinf_pmap() in evinf_run_starts() (round13b
+# B2): top level so the mapped function encloses nothing but the evinf
+# namespace, with everything it needs arriving through `...`. Start 1 uses
+# `ini.val` as given; later starts jitter it, drawing from the start's own
+# furrr-seeded RNG stream.
+evinf_run_one_start <- function(i, ini.val, y, x.obj, control, model, family,
+                                start_jitter, c_candidates) {
+  iv <- if (i == 1L) {
+    ini.val
+  } else {
+    evinf_jitter_ini_val(ini.val, start_jitter, c_candidates)
+  }
+  fit <- evinf_em_fit_silent(y, x.obj, iv, control, model, family)
+  fit$start_ini_C <- iv$C
+  fit
 }

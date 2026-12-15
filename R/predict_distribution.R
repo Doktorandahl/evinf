@@ -266,15 +266,7 @@ evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
   per_boot <- evinf_with_plan(multicore, ncores, {
     evinf_pmap(
       boots,
-      function(b, newdata, fn, col_names, evzinb) {
-        pb <- evinf_dist_params(b, newdata = newdata, is_zinb = evzinb)
-        eb <- fn(pb)
-        if (!is.matrix(eb)) {
-          eb <- matrix(eb, ncol = 1)
-        }
-        colnames(eb) <- col_names
-        eb
-      },
+      evinf_boot_ci_one,
       newdata = newdata, fn = fn, col_names = col_names, evzinb = evzinb,
       seed = object$boot_seeds[[1]] %||% 1L, label = "predict bootstrap"
     )
@@ -289,6 +281,44 @@ evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
   list(out = out, bootstraps = if (return_bootstraps) per_boot else NULL)
 }
 
+# One bootstrap replicate's n x length(col_names) matrix for
+# evinf_boot_ci_matrix(), as mapped by evinf_pmap() (round13b B2): top level
+# so the mapped function encloses nothing but the evinf namespace. `fn`
+# arrives through `...`, so it must not enclose large objects either -- see
+# evinf_quantile_fn() / evinf_exceedance_fn().
+evinf_boot_ci_one <- function(b, newdata, fn, col_names, evzinb) {
+  pb <- evinf_dist_params(b, newdata = newdata, is_zinb = evzinb)
+  eb <- fn(pb)
+  if (!is.matrix(eb)) {
+    eb <- matrix(eb, ncol = 1)
+  }
+  colnames(eb) <- col_names
+  eb
+}
+
+# The per-row quantity functions evinf_boot_ci_matrix() takes as `fn`, built
+# by top-level factories (round13b B2): `fn` is passed to the workers through
+# `...`, and furrr serialises it with its environment. Defined inline in
+# evinf_predict_quantile_vec() / evinf_predict_exceedance() it enclosed their
+# frame, and so the fitted `object` with every bootstrap replicate (~45 MB at
+# 1000 bootstraps, per chunk). Each environment here holds only the
+# quantile / threshold vector.
+evinf_quantile_fn <- function(quantile) {
+  force(quantile)
+  function(dp) {
+    mixture_quantile(quantile, dp$pl_alpha, dp$C, dp$nb_mu, dp$nb_alpha,
+                     dp$probabilities, family_count = dp$family$count,
+                     family_zero = dp$family$zero)
+  }
+}
+
+evinf_exceedance_fn <- function(threshold) {
+  force(threshold)
+  function(dp) {
+    vapply(threshold, evinf_exceedance_one, numeric(length(dp$nb_mu)), dp = dp)
+  }
+}
+
 #' Several mixture quantiles at once, with optional bootstrap CI (round10 H.3)
 #' @noRd
 evinf_predict_quantile_vec <- function(object, newdata, quantile, confint,
@@ -299,11 +329,7 @@ evinf_predict_quantile_vec <- function(object, newdata, quantile, confint,
     newdata <- object$data$data
   }
   col_names <- paste0("q", 100 * quantile)
-  fn <- function(dp) {
-    mixture_quantile(quantile, dp$pl_alpha, dp$C, dp$nb_mu, dp$nb_alpha,
-                     dp$probabilities, family_count = dp$family$count,
-                     family_zero = dp$family$zero)
-  }
+  fn <- evinf_quantile_fn(quantile)
   res <- evinf_boot_ci_matrix(
     object, newdata, fn, col_names, confint, conf_level, multicore, ncores,
     return_bootstraps, exclude_degenerate, evzinb
@@ -339,9 +365,7 @@ evinf_predict_exceedance <- function(object, newdata, threshold, confint,
     stop("`threshold` must be provided for exceedance prediction.", call. = FALSE)
   }
   col_names <- paste0("p_ge_", threshold)
-  fn <- function(dp) {
-    vapply(threshold, evinf_exceedance_one, numeric(length(dp$nb_mu)), dp = dp)
-  }
+  fn <- evinf_exceedance_fn(threshold)
   res <- evinf_boot_ci_matrix(
     object, newdata, fn, col_names, confint, conf_level, multicore, ncores,
     return_bootstraps, exclude_degenerate, evzinb

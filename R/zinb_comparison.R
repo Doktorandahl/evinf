@@ -301,6 +301,14 @@ boot_refit_one <- function(sp, boot_id) {
   }
 }
 
+# One (spec, bootstrap resample) cell of boot_refit_family()'s grid, as mapped
+# by evinf_pmap() (round13b B2): top level so the mapped function encloses
+# nothing but the evinf namespace -- defined inline it enclosed
+# boot_refit_family()'s frame, and so `boots`, every bootstrap replicate.
+boot_refit_grid_one <- function(k, grid, specs, boot_ids) {
+  boot_refit_one(specs[[grid$si[k]]], boot_ids[[grid$bi[k]]])
+}
+
 # Refit every family member (nb / zinb + winsorised / razorised variants) on
 # every bootstrap resample, in one parallel pass over the (spec x bootstrap)
 # grid (audit 4.1, round 5).
@@ -318,8 +326,7 @@ boot_refit_family <- function(specs, boots, seed) {
 
   flat <- evinf_pmap(
     seq_len(nrow(grid)),
-    function(k, grid, specs, boot_ids)
-      boot_refit_one(specs[[grid$si[k]]], boot_ids[[grid$bi[k]]]),
+    boot_refit_grid_one,
     grid = grid, specs = specs, boot_ids = boot_ids,
     seed = seed, label = "compare_models refit"
   )

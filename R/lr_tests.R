@@ -128,16 +128,7 @@ lr_test <- function(object, vars, single = TRUE, bootstrap = FALSE, multicore = 
     flat <- evinf_with_plan(multicore, ncores, {
       evinf_pmap(
         seq_len(nrow(grid)),
-        function(k, grid, formulas_dfs, boot_ids, model_data, lr_obj) {
-          fi <- grid$fi[k]; bj <- grid$bj[k]
-          # round10 0.1: subset weights the same way as the resampled rows,
-          # so a weighted bootstrap replicate's restricted refit is weighted
-          # on exactly the rows it was resampled onto.
-          w <- if (is.null(lr_obj$weights)) NULL else lr_obj$weights[boot_ids[[bj]]]
-          try(lr_refit_restricted(formulas_dfs[[fi]]$formulas,
-                                  model_data[boot_ids[[bj]], ],
-                                  lr_obj, model_data, FALSE, weights = w))
-        },
+        evinf_lr_boot_one,
         grid = grid, formulas_dfs = formulas_dfs, boot_ids = boot_ids,
         model_data = model_data, lr_obj = lr_obj,
         seed = object$boot_seeds[[1]], label = "LR refit", verbose = verbose
@@ -339,4 +330,22 @@ restricted_control <- function(object, reduced, data) {
     ctrl$init.Beta.multinom.ZC <- beta_start(object$coef$Beta.multinom.ZC, reduced$zi)
   }
   ctrl
+}
+
+# One (restricted formula, bootstrap replicate) refit for lr_test(bootstrap =
+# TRUE), as mapped by evinf_pmap() (round13b B2): top level so the mapped
+# function encloses nothing but the evinf namespace -- defined inline it
+# enclosed lr_test()'s frame, and so the fitted object with every bootstrap
+# replicate. Everything it needs arrives through `...`.
+evinf_lr_boot_one <- function(k, grid, formulas_dfs, boot_ids, model_data,
+                              lr_obj) {
+  fi <- grid$fi[k]
+  bj <- grid$bj[k]
+  # round10 0.1: subset weights the same way as the resampled rows, so a
+  # weighted bootstrap replicate's restricted refit is weighted on exactly
+  # the rows it was resampled onto.
+  w <- if (is.null(lr_obj$weights)) NULL else lr_obj$weights[boot_ids[[bj]]]
+  try(lr_refit_restricted(formulas_dfs[[fi]]$formulas,
+                          model_data[boot_ids[[bj]], ],
+                          lr_obj, model_data, FALSE, weights = w))
 }
