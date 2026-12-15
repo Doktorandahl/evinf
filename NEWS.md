@@ -10,6 +10,14 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* `evzinb()` and `evinb()` accept formulas that use a variable that is not a
+  column of `data`, such as `d` in `poly(x1, d)`. Every formula variable used
+  to be looked up as a column, which failed. Only the variables that are
+  columns are now taken from `data`; the rest resolve in the formula's
+  environment, as in `lm()`. This applies to every component formula. The
+  default `variables` of `marginal_effects()`, and the variables
+  `predict_grid()` accepts, are likewise only the data columns (round13d).
+
 * `compare_models()` builds its zero-inflated, zero-inflated Poisson and
   hurdle competitor formulas in the environment of the model's own formula,
   as the user's call did, instead of in its own frame. That frame held the
