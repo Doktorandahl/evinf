@@ -104,7 +104,13 @@ check_evinf <- function(object) {
         paste0(boot$n_bootstraps, " usable of ", boot$n_bootstraps + n_bad, " (",
               boot$n_failed_bootstraps, " failed, ", boot$n_degenerate_bootstraps,
               " degenerate)",
-              if (n_bad > 0) " -- see failed_bootstraps() for the details." else "."))
+              if (n_bad > 0) " -- see failed_bootstraps() for the details." else ".",
+              # round13c C: what a degenerate share usually means.
+              if (boot$n_degenerate_bootstraps > 0)
+                paste0(" A high degenerate share signals a thin tail sample: few ",
+                       "observations at or above C_EV in many resamples, too few ",
+                       "to pin down the Pareto shape (consider a simpler ",
+                       "formula_pareto).")))
   }
 
   # --- Multiple starts -------------------------------------------------------

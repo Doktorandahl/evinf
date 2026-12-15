@@ -241,3 +241,21 @@ test_that("check_evinf() reports 'note' (not 'ok') when a bootstrap replicate is
   cc <- check_evinf(m)
   expect_equal(cc$status[cc$check == "Bootstrap replicates usable"], "note")
 })
+
+test_that("check_evinf() reads a degenerate share as a thin tail sample (round13c C)", {
+  m <- fit_evzinb_fast(n_bootstraps = 5)
+  for (i in 1:3) {
+    m$bootstraps[[i]]$degenerate <- TRUE
+    m$bootstraps[[i]]$degenerate_reason <- "injected for test"
+  }
+  detail <- function(x) {
+    cc <- check_evinf(x)
+    cc$detail[cc$check == "Bootstrap replicates usable"]
+  }
+  expect_match(detail(m), "thin tail sample", fixed = TRUE)
+
+  # an erroring replicate alone says nothing about the tail
+  m_err <- fit_evzinb_fast(n_bootstraps = 5)
+  m_err$bootstraps[[1]] <- try(stop("boom"), silent = TRUE)
+  expect_no_match(detail(m_err), "thin tail", fixed = TRUE)
+})
