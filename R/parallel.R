@@ -46,18 +46,11 @@ evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
   opts <- evinf_pmap_options(seed, chunk_size)
   run <- function(p) {
     furrr::future_map(
-      .x,
-      function(.e, ...) {
-        out <- .f(.e, ...)
-        p(message = label)
-        out
-      },
-      ...,
-      .options = opts
+      .x, evinf_pmap_worker(.f, p, label), ..., .options = opts
     )
   }
   if (!evinf_progress_active(verbose)) {
-    return(run(function(...) invisible()))
+    return(run(evinf_progress_noop))
   }
   res <- NULL
   progressr::with_progress({
@@ -66,6 +59,29 @@ evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
   })
   res
 }
+
+# The function evinf_pmap() hands to furrr (round13b B2): `.f` plus one
+# progress tick. furrr serialises it -- with every environment it encloses --
+# once per chunk, so it is built here, at top level, where its environment
+# holds only these three (forced) arguments. Defined inline in evinf_pmap()
+# it enclosed evinf_pmap()'s frame, and so `.x` (every bootstrap object):
+# predict(confint = TRUE) with 1000 bootstraps shipped ~52 MB per chunk.
+# `.f` itself must not enclose large objects either: every call site maps a
+# top-level internal function and passes its inputs through `...`.
+evinf_pmap_worker <- function(.f, p, label) {
+  force(.f)
+  force(p)
+  force(label)
+  function(.e, ...) {
+    out <- .f(.e, ...)
+    p(message = label)
+    out
+  }
+}
+
+# The progressor evinf_pmap() uses when no progress bar is shown; top level
+# for the same reason as evinf_pmap_worker().
+evinf_progress_noop <- function(...) invisible()
 
 # furrr options for evinf_pmap() (round13b B1).
 #
@@ -180,8 +196,9 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
   t0 <- Sys.time()
   evinf_pmap(
     seq_len(k),
-    function(i, spec, blk, tv) try(bootrun_fn(spec, blk, tv), silent = TRUE),
-    spec = boot_spec, blk = block2, tv = time2,
+    evinf_boot_one,
+    runner = bootrun_fn, spec = boot_spec, blk = block2, tv = time2,
+    silent = TRUE,
     seed = boot_seed, label = "timing probe", verbose = FALSE
   )
   workers <- max(1L, future::nbrOfWorkers())
@@ -199,6 +216,16 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
     )
   }
   invisible(projected)
+}
+
+# One bootstrap replicate, as mapped by evinf_pmap() in evzinb(), evinb(),
+# add_bootstraps() and evinf_estimate_boot_runtime() (round13b B2). Top level
+# so the mapped function encloses nothing but the evinf namespace; `runner`
+# (bootrun_evzinb or bootrun_evinb, both namespace functions) arrives
+# through `...`. `i` is the replicate's position: its RNG stream comes from
+# furrr, not from `i`.
+evinf_boot_one <- function(i, runner, spec, blk, tv, silent = FALSE) {
+  try(runner(spec, blk, tv), silent = silent)
 }
 
 evinf_format_secs <- function(s) {

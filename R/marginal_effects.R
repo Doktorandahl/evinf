@@ -350,18 +350,16 @@ marginal_effects <- function(object, variables = NULL,
   boot_seed <- if (length(object$boot_seeds)) object$boot_seeds[[1]] %||% 1L else 1L
   flat <- if (nrow(grid)) {
     evinf_with_plan(multicore, ncores, {
+      # round13b B2: one task per grid row, carrying its own replicate, so
+      # a chunk ships only its own replicates rather than `boots` whole
+      # through `...`. Same order and length as seq_len(nrow(grid)), so each
+      # element keeps its furrr RNG stream.
       evinf_pmap(
-        seq_len(nrow(grid)),
-        function(k, grid, variables, boots, nd, type, quantile, method, eps,
-                 delta, evzinb, range_clamp, clamp_alpha_pl) {
-          v <- variables[grid$vi[k]]
-          tryCatch(
-            evinf_ame_one(boots[[grid$bi[k]]], nd, v, type, quantile, method,
-                          eps, delta, evzinb, range_clamp = range_clamp[[v]],
-                          clamp_alpha_pl = clamp_alpha_pl),
-            error = function(e) NULL)
-        },
-        grid = grid, variables = variables, boots = boots, nd = nd,
+        lapply(seq_len(nrow(grid)), function(k) {
+          list(v = variables[grid$vi[k]], b = boots[[grid$bi[k]]])
+        }),
+        evinf_ame_boot_one,
+        nd = nd,
         type = type, quantile = quantile, method = method, eps = eps,
         delta = delta, evzinb = evzinb, range_clamp = range_clamp,
         clamp_alpha_pl = clamp_alpha_pl,
@@ -418,4 +416,18 @@ marginal_effects <- function(object, variables = NULL,
     }
   }
   dplyr::bind_rows(rows)
+}
+
+# One (variable, bootstrap replicate) average marginal effect, as mapped by
+# evinf_pmap() in marginal_effects() (round13b B2): top level so the mapped
+# function encloses nothing but the evinf namespace. `task` is
+# list(v = variable name, b = replicate); a replicate whose effect fails is
+# dropped (NULL) rather than aborting the whole call.
+evinf_ame_boot_one <- function(task, nd, type, quantile, method, eps, delta,
+                               evzinb, range_clamp, clamp_alpha_pl) {
+  tryCatch(
+    evinf_ame_one(task$b, nd, task$v, type, quantile, method, eps, delta,
+                  evzinb, range_clamp = range_clamp[[task$v]],
+                  clamp_alpha_pl = clamp_alpha_pl),
+    error = function(e) NULL)
 }
