@@ -68,3 +68,115 @@ test_that("predict()'s per-bootstrap mapped function does not carry the bootstra
   expect_lt(abs(s1000$inner - s10$inner), 1024)
   expect_true(s10$inner_is_ns)
 })
+
+# --- Identity across plans -----------------------------------------------------
+#
+# With globals = FALSE everything a worker needs must arrive through .x, `...`
+# or the attached evinf namespace. That can only break under a multi-process
+# plan -- under sequential everything is in one session whatever the settings
+# -- so every evinf_pmap() call site is run under multisession and compared
+# with sequential. Verified once, by hand, against main before round13b
+# (fitted on the same seeds): every result below was identical there too,
+# apart from the wall-clock $time of each replicate.
+#
+# Excluded from identity, under either plan and on main alike:
+# - $time, each replicate's wall-clock fitting time;
+# - in compare_models(), the glm.nb / zeroinfl fits' environments (`family`,
+#   `terms`, `call`, `formula`): fresh on every run, so never identical().
+#   Their values -- coefficients, log-likelihoods, out-of-bag fit -- are
+#   compared instead (cm_values()).
+
+drop_time <- function(x) {
+  if (is.list(x) && !is.data.frame(x)) {
+    x$time <- NULL
+    x[] <- lapply(x, drop_time)
+  }
+  x
+}
+
+cm_values <- function(cm) {
+  fit_values <- function(f) {
+    if (inherits(f, "try-error")) {
+      return(f)
+    }
+    f[intersect(names(f), c("coefficients", "theta", "loglik", "twologlik",
+                            "oob_predictions", "oob_rmse", "oob_rmsle",
+                            "fit_stats"))]
+  }
+  lapply(cm[setdiff(names(cm), c("model", "evzinb"))], function(member) {
+    list(full = fit_values(member$full_run),
+         boots = lapply(member$bootstraps, fit_values))
+  })
+}
+
+testthat::skip_on_cran()
+
+run_all_pmap_sites <- function() {
+  q <- function(x) suppressWarnings(suppressMessages(x))
+  # The formula is built in the global environment, as at top level in a
+  # user's script. Each replicate keeps the formula, with its environment;
+  # under multisession that environment comes back from the worker as a copy,
+  # which is never identical() to the live frame a formula built in here
+  # would point to.
+  f <- stats::as.formula("y ~ x1 + x2 + x3", env = globalenv())
+  ctl <- .fast_control()
+  data(genevzinb2, package = "evinf", envir = environment())
+  fit_z <- q(evinf::evzinb(f, data = genevzinb2, control = ctl,
+                           n_bootstraps = 20, boot_seed = 202, verbose = FALSE))
+  fit_i <- q(evinf::evinb(f, data = genevzinb2, control = ctl,
+                          n_bootstraps = 20, boot_seed = 202, verbose = FALSE))
+  starts <- q(evinf::evzinb(
+    f, data = genevzinb2,
+    control = .fast_control(n_starts = 3), bootstrap = FALSE, start_seed = 5,
+    verbose = FALSE
+  ))
+  list(
+    fit_z_boots = drop_time(fit_z$bootstraps),
+    fit_i_boots = drop_time(fit_i$bootstraps),
+    starts = list(coef = starts$coef, starts = starts$starts),
+    pred = q(predict(fit_z, confint = TRUE)),
+    pred_q = q(predict(fit_z, type = "quantile", quantile = c(.5, .9),
+                       confint = TRUE)),
+    pred_ex = q(predict(fit_z, type = "exceedance", threshold = 25,
+                        confint = TRUE)),
+    me = q(evinf::marginal_effects(fit_z)),
+    lr = q(evinf::lr_test(fit_z, "x1", bootstrap = TRUE)),
+    ab = drop_time(q(evinf::add_bootstraps(fit_z, 3, boot_seed = 303))$bootstraps),
+    cm = cm_values(q(evinf::compare_models(fit_z)))
+  )
+}
+
+test_that("every evinf_pmap() call site gives identical results under multisession", {
+  old <- future::plan(future::sequential)
+  withr::defer(future::plan(old))
+  seq_res <- run_all_pmap_sites()
+  future::plan(future::multisession, workers = 2)
+  ms_res <- run_all_pmap_sites()
+
+  for (nm in names(seq_res)) {
+    expect_identical(ms_res[[nm]], seq_res[[nm]], label = nm)
+  }
+  # the multi-start fit really ran three starts in parallel
+  expect_identical(nrow(seq_res$starts$starts), 3L)
+})
+
+test_that("`...` reaches multisession workers with globals = FALSE", {
+  old <- future::plan(future::multisession, workers = 2)
+  withr::defer(future::plan(old))
+  # a base function with no enclosing frame to fall back on: "a" and
+  # sep = "-" can only come from `...`
+  res <- evinf:::evinf_pmap(1:6, base::paste, "a", sep = "-", seed = 1L)
+  expect_identical(res, lapply(1:6, paste, "a", sep = "-"))
+  # worker processes, not the main one, did the work
+  pids <- unlist(evinf:::evinf_pmap(1:6, function(i) Sys.getpid(), seed = 1L))
+  expect_false(Sys.getpid() %in% pids)
+})
+
+test_that("predict(confint = TRUE) under multisession needs no undeclared globals", {
+  m <- fit_evzinb_fast(n_bootstraps = 6)
+  ref <- suppressWarnings(predict(m, confint = TRUE))
+  withr::local_options(future.globals.onReference = "error")
+  old <- future::plan(future::multisession, workers = 2)
+  withr::defer(future::plan(old))
+  expect_identical(suppressWarnings(predict(m, confint = TRUE)), ref)
+})
