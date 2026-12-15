@@ -666,7 +666,7 @@ bootrun_evzinb <- function(
   Ini.Val$Alpha.NB <- object$coef$Alpha.NB %||% object$control$init.Alpha.NB %||% 0.01
   Ini.Val$C <- object$coef$C
   capture.output(
-    evzinb_boot <- em_fit(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evzinb",
+    evzinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evzinb",
                           full_sample = FALSE, family = object$family %||% evinf_family())
   )
   evzinb_boot$par.mat$Beta.multinom.ZC <- as.numeric(
@@ -725,6 +725,7 @@ bootrun_evzinb <- function(
   evzinb_boot$x.multinom.pl <- NULL
   evzinb_boot$x.multinom.zc <- NULL
   evzinb_boot$c_profile <- NULL  # keep bootstraps small; c_trace is enough (4.5)
+  evzinb_boot$c_profile_type <- NULL
   # round10 G.3 (audit §5.10): converge/c_converged/c_warmup_capped already
   # survive here as-is (em_fit()'s own return, never nulled below); n_em_steps
   # is the one derived field run_evzinb() computes that bootstraps didn't get.

@@ -31,7 +31,11 @@ evinf_control(
   alpha_pl_floor = 0.01,
   n_starts = 1L,
   start_jitter = 0.5,
-  chunk_size = NULL
+  chunk_size = NULL,
+  c_search = c("ascent", "profile"),
+  c_profile_n = 15L,
+  c_profile_refine = 3L,
+  c_profile_window = 5L
 )
 }
 \arguments{
@@ -148,6 +152,34 @@ changes how replicates are grouped for dispatch, never which
 its position in the full sequence, not from the chunk it lands in), so
 bootstrap output is identical across chunk sizes for the same seed. Set
 explicitly to override, e.g. \code{1L} to restore the pre-J.2 default.}
+
+\item{c_search}{How \eqn{C_{EV}} is searched for (round13d B1).
+\code{"ascent"} (the default) is the ECME algorithm of Randahl and
+Vegelius (2024): EM steps at a fixed \eqn{C_{EV}} alternate with a grid
+update of \eqn{C_{EV}} that holds every other parameter fixed. This is
+coordinate ascent, and it can stop at a local optimum in \eqn{C_{EV}}.
+\code{"profile"} computes the exact profile likelihood instead: the EM is
+run to convergence at each of about \code{c_profile_n} quantile-spaced
+candidates, every candidate between the neighbours of the best
+\code{c_profile_refine} of them is then evaluated too, and the full fit
+starts from the best point found. The candidates run in parallel through
+the active \pkg{future} plan. The exact profile is stored on the model
+(see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
+\code{"profile"} searches a wider range (see Details). Each bootstrap
+replicate profiles only the \code{c_profile_window} candidates either side
+of the full-sample \eqn{C_{EV}}, not the whole grid, to keep its cost
+bounded. With \code{n_starts > 1} the profile search runs from the default
+start; the perturbed starts use \code{"ascent"}.}
+
+\item{c_profile_n}{Number of quantile-spaced candidates in the coarse grid
+of \code{c_search = "profile"}.}
+
+\item{c_profile_refine}{How many of the best coarse candidates
+\code{c_search = "profile"} refines around.}
+
+\item{c_profile_window}{Number of candidates either side of the
+full-sample \eqn{C_{EV}} that each bootstrap replicate profiles under
+\code{c_search = "profile"}.}
 }
 \value{
 A list of class \code{"evinf_control"}.
@@ -165,6 +197,11 @@ When \code{c.lim = NULL}, \code{evzinb()} / \code{evinb()} choose a
   third-largest unique response value; if fewer than 10 unique positive values
   lie in that range the lower bound drops to the 75th percentile. The chosen
   range is printed with a message and stored in \code{object$control$c.lim}.
+
+  With \code{c_search = "profile"} and \code{c.lim = NULL}, the range is
+  wider: from the median of the positive response values up to the larger of
+  the range above and the value below the 10th-largest observation. Like the
+  default range, it is printed and stored in \code{object$control$c.lim}.
 }
 \examples{
 evinf_control(max.no.em.steps = 300, c.lim = c(20, 500))

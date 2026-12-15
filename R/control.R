@@ -91,6 +91,30 @@
 #'   its position in the full sequence, not from the chunk it lands in), so
 #'   bootstrap output is identical across chunk sizes for the same seed. Set
 #'   explicitly to override, e.g. \code{1L} to restore the pre-J.2 default.
+#' @param c_search How \eqn{C_{EV}} is searched for (round13d B1).
+#'   \code{"ascent"} (the default) is the ECME algorithm of Randahl and
+#'   Vegelius (2024): EM steps at a fixed \eqn{C_{EV}} alternate with a grid
+#'   update of \eqn{C_{EV}} that holds every other parameter fixed. This is
+#'   coordinate ascent, and it can stop at a local optimum in \eqn{C_{EV}}.
+#'   \code{"profile"} computes the exact profile likelihood instead: the EM is
+#'   run to convergence at each of about \code{c_profile_n} quantile-spaced
+#'   candidates, every candidate between the neighbours of the best
+#'   \code{c_profile_refine} of them is then evaluated too, and the full fit
+#'   starts from the best point found. The candidates run in parallel through
+#'   the active \pkg{future} plan. The exact profile is stored on the model
+#'   (see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
+#'   \code{"profile"} searches a wider range (see Details). Each bootstrap
+#'   replicate profiles only the \code{c_profile_window} candidates either side
+#'   of the full-sample \eqn{C_{EV}}, not the whole grid, to keep its cost
+#'   bounded. With \code{n_starts > 1} the profile search runs from the default
+#'   start; the perturbed starts use \code{"ascent"}.
+#' @param c_profile_n Number of quantile-spaced candidates in the coarse grid
+#'   of \code{c_search = "profile"}.
+#' @param c_profile_refine How many of the best coarse candidates
+#'   \code{c_search = "profile"} refines around.
+#' @param c_profile_window Number of candidates either side of the
+#'   full-sample \eqn{C_{EV}} that each bootstrap replicate profiles under
+#'   \code{c_search = "profile"}.
 #' @param alpha_floor,coef_limit Thresholds for flagging a bootstrap replicate
 #'   as \emph{degenerate} (\code{$degenerate}, \code{$degenerate_reason}), so it
 #'   is excluded from bootstrap summaries by default (see
@@ -111,6 +135,11 @@
 #'   third-largest unique response value; if fewer than 10 unique positive values
 #'   lie in that range the lower bound drops to the 75th percentile. The chosen
 #'   range is printed with a message and stored in \code{object$control$c.lim}.
+#'
+#'   With \code{c_search = "profile"} and \code{c.lim = NULL}, the range is
+#'   wider: from the median of the positive response values up to the larger of
+#'   the range above and the value below the 10th-largest observation. Like the
+#'   default range, it is printed and stored in \code{object$control$c.lim}.
 #'
 #' @return A list of class \code{"evinf_control"}.
 #' @export
@@ -144,9 +173,14 @@ evinf_control <- function(
   alpha_pl_floor = 0.01,
   n_starts = 1L,
   start_jitter = 0.5,
-  chunk_size = NULL
+  chunk_size = NULL,
+  c_search = c("ascent", "profile"),
+  c_profile_n = 15L,
+  c_profile_refine = 3L,
+  c_profile_window = 5L
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
+  c_search <- match.arg(c_search)
   control <- list(
     max.diff.par = max.diff.par,
     max.no.em.steps = max.no.em.steps,
@@ -174,7 +208,11 @@ evinf_control <- function(
     alpha_pl_floor = alpha_pl_floor,
     n_starts = n_starts,
     start_jitter = start_jitter,
-    chunk_size = chunk_size
+    chunk_size = chunk_size,
+    c_search = c_search,
+    c_profile_n = c_profile_n,
+    c_profile_refine = c_profile_refine,
+    c_profile_window = c_profile_window
   )
   validate_evinf_control(control)
 }
@@ -207,6 +245,36 @@ validate_evinf_control <- function(control) {
   }
   if (is.null(control$start_jitter)) {
     control$start_jitter <- 0.5
+  }
+  # round13d B1: a control object saved before c_search existed keeps the
+  # coordinate-ascent search it was fitted with.
+  if (is.null(control$c_search)) {
+    control$c_search <- "ascent"
+  }
+  if (is.null(control$c_profile_n)) {
+    control$c_profile_n <- 15L
+  }
+  if (is.null(control$c_profile_refine)) {
+    control$c_profile_refine <- 3L
+  }
+  if (is.null(control$c_profile_window)) {
+    control$c_profile_window <- 5L
+  }
+  if (!(is.character(control$c_search) && length(control$c_search) == 1L &&
+        control$c_search %in% c("ascent", "profile"))) {
+    stop("evinf_control(): `c_search` must be \"ascent\" or \"profile\".",
+         call. = FALSE)
+  }
+  for (nm in c("c_profile_n", "c_profile_refine", "c_profile_window")) {
+    v <- control[[nm]]
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 || v != round(v)) {
+      stop("evinf_control(): `", nm, "` must be a single positive integer.",
+           call. = FALSE)
+    }
+    control[[nm]] <- as.integer(v)
+  }
+  if (control$c_profile_n < 3L) {
+    stop("evinf_control(): `c_profile_n` must be at least 3.", call. = FALSE)
   }
   # round10 J.2: NULL (the default, "auto") is left as-is, including for a
   # control object saved before this argument existed -- only an explicit,
@@ -339,6 +407,11 @@ default_c_lim <- function(y) {
 evinf_resolve_c <- function(control, y) {
   if (is.null(control$c.lim)) {
     control$c.lim <- default_c_lim(y)
+    # round13d B1: the exact profile search is cheap enough per candidate to
+    # search a wider range than the coordinate ascent's default.
+    if (identical(control$c_search, "profile")) {
+      control$c.lim <- range(evinf_profile_candidates(y, control$c.lim))
+    }
     control$c_lim_default <- TRUE
     message(
       "evinf: using a data-driven candidate range for C_EV: [",
@@ -364,7 +437,8 @@ evinf_resolve_c <- function(control, y) {
 print.evinf_control <- function(x, ...) {
   cat("<evinf_control>\n")
   show <- c("max.diff.par", "max.no.em.steps", "max.no.em.steps.warmup",
-            "c.lim", "prune.c.range", "pdf.pl.type", "init.Alpha.NB", "init.C")
+            "c.lim", "prune.c.range", "pdf.pl.type", "init.Alpha.NB", "init.C",
+            "c_search")
   for (nm in show) {
     v <- x[[nm]]
     cat(sprintf("  %-24s %s\n", nm,

@@ -10,12 +10,27 @@ c_profile(object)
 \item{object}{A fitted \code{evzinb} / \code{evinb} object.}
 }
 \value{
-A tibble with columns \code{c} and \code{loglik}.
+A tibble with columns \code{c} and \code{loglik}; under
+  \code{c_search = "profile"} also \code{converged} (the EM at that
+  candidate stopped on its tolerance), \code{min_alpha_pl} (the smallest
+  fitted Pareto shape there) and \code{n_ge_C} (observations at or above
+  it). The attribute \code{"type"} is \code{"exact"} or
+  \code{"conditional"}.
 }
 \description{
-Returns the log-likelihood evaluated at each candidate value of \eqn{C_{EV}}
-from the final EM iteration. Use it to judge whether \eqn{C_{EV}} is well
-identified and whether the candidate range (\code{c.lim}) is wide enough.
+Returns the log-likelihood evaluated at each candidate value of \eqn{C_{EV}}.
+Use it to judge whether \eqn{C_{EV}} is well identified and whether the
+candidate range (\code{c.lim}) is wide enough.
+}
+\details{
+Under the default \code{c_search = "ascent"} (see
+\code{\link{evinf_control}}) this is the \emph{conditional} profile from the
+final EM iteration: every other parameter is held at its final estimate, so
+it shows only how \eqn{C_{EV}} trades off given those estimates. Under
+\code{c_search = "profile"} it is the \emph{exact} profile: at each
+candidate searched, the EM was run to convergence, so the log-likelihood is
+maximised over every other parameter. Only the candidates the search
+evaluated are included.
 }
 \examples{
 \donttest{

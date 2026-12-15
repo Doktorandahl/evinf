@@ -344,7 +344,7 @@ bootrun_evinb <- function(
   Ini.Val$Alpha.NB <- object$coef$Alpha.NB %||% object$control$init.Alpha.NB %||% 0.01
   Ini.Val$C <- object$coef$C
   capture.output(
-    evinb_boot <- em_fit(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evinb",
+    evinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evinb",
                          full_sample = FALSE, family = object$family %||% evinf_family())
   )
 
@@ -393,6 +393,7 @@ bootrun_evinb <- function(
   evinb_boot$median.pl.vec <- NULL
   evinb_boot$mean.pl.vec <- NULL
   evinb_boot$c_profile <- NULL  # keep bootstraps small; c_trace is enough (4.5)
+  evinb_boot$c_profile_type <- NULL
   # round10 G.3 (audit §5.10): converge/c_converged/c_warmup_capped already
   # survive here as-is (em_fit()'s own return, never nulled below); n_em_steps
   # is the one derived field run_evinb() computes that bootstraps didn't get.

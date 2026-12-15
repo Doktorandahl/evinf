@@ -5,10 +5,14 @@
 # run_evinb() already do this for verbose = FALSE; the multi-start path below
 # always suppresses it (n_starts interleaved EM traces are unreadable), and
 # `verbose` there instead controls evinf_pmap()'s progress bar.
-evinf_em_fit_silent <- function(y, x.obj, ini.val, control, model, family) {
+# round13d B1: search = TRUE goes through em_fit_search(), which is em_fit()
+# itself unless control$c_search = "profile".
+evinf_em_fit_silent <- function(y, x.obj, ini.val, control, model, family,
+                                search = TRUE) {
   out <- NULL
+  fn <- if (search) em_fit_search else em_fit
   utils::capture.output(
-    out <- em_fit(y, x.obj, ini.val, control, model = model, family = family)
+    out <- fn(y, x.obj, ini.val, control, model = model, family = family)
   )
   out
 }
@@ -60,7 +64,7 @@ evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
 
   if (n_starts <= 1L) {
     best <- if (verbose) {
-      em_fit(y, x.obj, ini.val, control, model = model, family = family)
+      em_fit_search(y, x.obj, ini.val, control, model = model, family = family)
     } else {
       evinf_em_fit_silent(y, x.obj, ini.val, control, model, family)
     }
@@ -115,7 +119,10 @@ evinf_run_one_start <- function(i, ini.val, y, x.obj, control, model, family,
   } else {
     evinf_jitter_ini_val(ini.val, start_jitter, c_candidates)
   }
-  fit <- evinf_em_fit_silent(y, x.obj, iv, control, model, family)
+  # round13d B1: under c_search = "profile" only the default start runs the
+  # exact-profile search; the perturbed starts keep the coordinate ascent.
+  fit <- evinf_em_fit_silent(y, x.obj, iv, control, model, family,
+                             search = i == 1L)
   fit$start_ini_C <- iv$C
   fit
 }

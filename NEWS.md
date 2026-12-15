@@ -102,6 +102,22 @@ readiness review and prepares the package for submission.
 
 ## New features
 
+* `evinf_control()` gains `c_search`. The default, `"ascent"`, is the
+  existing algorithm, unchanged: EM steps at a fixed `C_EV` alternate with a
+  grid update of `C_EV` that holds every other parameter fixed. That is
+  coordinate ascent, and it can stop at a local optimum in `C_EV`, or at the
+  edge of the data-driven `c.lim` when the optimum lies outside it (on
+  `genevzinb2`, `C_EV = 184` with log-likelihood -254.03, against 170 and
+  -251.27 at the best point). `c_search = "profile"` maximises the exact
+  profile likelihood instead: the EM runs to convergence at about
+  `c_profile_n = 15` quantile-spaced candidates, then at every candidate
+  around the best `c_profile_refine = 3` of them, in parallel, and the full
+  fit starts from the best point. With a data-driven `c.lim` it searches a
+  wider range, from the median positive count. Bootstrap replicates profile
+  only `c_profile_window = 5` candidates either side of the full-sample
+  `C_EV`. `c_profile()` and `plot_c_profile()` show the exact profile for
+  these fits (round13d).
+
 * `compare_models()` gains `hurdle_comparison`, a `pscl::hurdle()` competitor
   (count distribution matching the fitted model's own -- negative binomial
   or Poisson -- and `zero.dist = "binomial"`), defaulting to `TRUE` when the
