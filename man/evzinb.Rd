@@ -73,7 +73,11 @@ on a shape parameter has no clear reading.}
 
 \item{bootstrap}{Should bootstrapping be performed. Needed to obtain standard errors and p-values}
 
-\item{n_bootstraps}{Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient}
+\item{n_bootstraps}{Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient.
+A high share of degenerate replicates (see \code{\link{failed_bootstraps}()}
+and \code{\link{check_evinf}()}) signals a thin tail sample: few
+observations at or above \eqn{C_{EV}} in many resamples, too few to pin
+down the Pareto shape (consider a simpler \code{formula_pareto}).}
 
 \item{multicore}{Bootstrap parallelisation shortcut. The default
 (\code{NULL}) respects whatever \code{future} plan is currently set (see
@@ -201,6 +205,13 @@ Any \code{future} backend works (\code{multisession}, \code{cluster},
 single call and restores the previous plan on exit. Large models may need
 \code{options(future.globals.maxSize = <bytes>)} to raise the default limit
 on the data shipped to each worker.
+
+A fitted model keeps its formulas, and each formula keeps the environment
+it was written in, as with \code{\link[stats]{lm}()}. Fitted inside a
+function, that environment is the function's frame, so every large object
+the frame holds (a big data set, an earlier fit) travels with the model to
+every parallel worker, and into \code{saveRDS()}. Fit at top level, or keep
+large objects out of the fitting function's frame.
 }
 
 \section{Reproducibility}{

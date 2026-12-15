@@ -6,6 +6,18 @@
 # c.lim default; tests of that default pass their own control. hks tests are
 # marked skip_on_cran() in the test file itself.
 
+# Under devtools::test(), pkgload sources this file into the attached
+# `package:evinf` environment, so a default formula argument below would
+# capture the helper's call frame -- whose parent is `package:evinf`.
+# Serialising such a formula (furrr sizes `...`; multisession ships it) then
+# warns "'package:evinf' may not be available when loading". Every variable in
+# the default formula is a column of `data`, so home it at top level instead.
+# (Under R CMD check helpers live in a child of the namespace; no issue there.)
+.rehome_default_formula <- function(f) {
+  environment(f) <- globalenv()
+  f
+}
+
 # Pin the pre-0.10.0 defaults (fixed c.lim and init.C) for reproducibility.
 .fast_control <- function(...) {
   evinf::evinf_control(c.lim = c(50, 1000), init.C = 200, ...)
@@ -16,6 +28,7 @@ fit_evzinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,
                             control = .fast_control(),
                             bootstrap = TRUE,
                             n_bootstraps = 5) {
+  if (missing(formula_nb)) formula_nb <- .rehome_default_formula(formula_nb)
   data(genevzinb2, package = "evinf", envir = environment())
   suppressMessages(evinf::evzinb(
     formula_nb,
@@ -35,6 +48,7 @@ fit_evinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,
                            control = .fast_control(),
                            bootstrap = TRUE,
                            n_bootstraps = 5) {
+  if (missing(formula_nb)) formula_nb <- .rehome_default_formula(formula_nb)
   data(genevzinb2, package = "evinf", envir = environment())
   suppressMessages(evinf::evinb(
     formula_nb,

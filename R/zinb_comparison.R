@@ -139,14 +139,22 @@ compare_models <- function(object, nb_comparison = TRUE, zinb_comparison = TRUE,
   rhs_nb <- deparse_rhs(object$formulas$formula_nb)
   rhs_zi <- deparse_rhs(object$formulas$formula_zi)
 
+  # round13c B: the two-part competitor formulas live in the user's model
+  # formula environment, so their variables resolve where the user's own call
+  # resolved them. Built with as.formula()'s default they enclosed this frame,
+  # which holds `object` and so every evinf bootstrap replicate: each chunk
+  # evinf_pmap() dispatched, and the returned comparison object (through the
+  # competitor fits' terms), carried all of them.
+  fenv <- environment(object$formulas$formula_nb) %||% parent.frame()
+
 if(zinb_comparison){
-  f_zinb <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi))
+  f_zinb <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi), env = fenv)
 }
 if(zip_comparison){
-  f_zip <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi))
+  f_zip <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi), env = fenv)
 }
 if(hurdle_comparison){
-  f_hurdle <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi))
+  f_hurdle <- as.formula(paste(dv_f, '~', rhs_nb, '|', rhs_zi), env = fenv)
   # round12 B1: match the hurdle competitor's count distribution to the
   # fitted model's own (Poisson stays Poisson; every other count family in
   # evinf is negative-binomial-based).
@@ -603,12 +611,14 @@ count_from_znb <- function(znb,
 znb_formula_extractor <- function(formula){
   tmp <- as.character(formula)[3]
   strs <- trimws(strsplit(tmp, '|', fixed = TRUE)[[1]])
+  # round13c B: keep the competitor formula's own (the user's) environment.
+  fenv <- environment(formula) %||% parent.frame()
 
   if(identical(strs[1],strs[2]) | length(strs) == 1){
-    return(as.formula(paste0('~',strs[1])))
+    return(as.formula(paste0('~',strs[1]), env = fenv))
   }else{
-    return(list(nb = as.formula(paste0('~',strs[1])),
-                zi = as.formula(paste0('~',strs[2]))))
+    return(list(nb = as.formula(paste0('~',strs[1]), env = fenv),
+                zi = as.formula(paste0('~',strs[2]), env = fenv)))
   }
 }
 
