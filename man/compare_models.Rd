@@ -87,6 +87,16 @@ An object of class \code{evzinbcomp}: a list whose first element
   \code{evzinb} for backwards compatibility), followed by the compared
   \code{nb} / \code{zinb} / \code{hurdle} models (and their
   winsorized/razorized variants when requested).
+
+  Each competitor's \code{full_run} and bootstrap fits are the objects
+  \code{MASS::glm.nb()}, \code{pscl::zeroinfl()} etc. return, slimmed: a
+  fit's \code{call} names the function and the data the model was fitted
+  to (\code{object$call$data}), so \code{update()} on a competitor refits
+  on that data, where it is called. A bootstrap fit was fitted to a
+  resample of it (rows \code{model$bootstraps[[i]]$boot_id}). The calls
+  of winsorized/razorized competitors name \code{data_winsor} /
+  \code{data_razor}: pass \code{data = cmp$nb_winsor$data} (say) to
+  \code{update()}.
 }
 \description{
 Function to compare evzinb or evinb models with zinb and nb models

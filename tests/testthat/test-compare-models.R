@@ -157,7 +157,8 @@ test_that("boot_refit_one() remaps a resample onto data_razor's own rows (audit0
              keep = keep, y_orig = data_razor$y)
 
   testthat::local_mocked_bindings(
-    inner_nb = function(bootstrap, data, formulas, init_theta, y_orig, weights_col = NULL) bootstrap$boot_id,
+    inner_nb = function(bootstrap, data, formulas, init_theta, y_orig, weights_col = NULL,
+                        data_expr = NULL) bootstrap$boot_id,
     .package = "evinf"
   )
   got <- evinf:::boot_refit_one(sp, boot_id)
