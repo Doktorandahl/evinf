@@ -65,7 +65,12 @@ readiness review and prepares the package for submission.
   last 5 steps closed less than 1% of that gap, is stopped and flagged
   `abandoned` in `c_profile()` (round13f A3). The second coarse pass fits
   again only the coarse candidates within 5 log-likelihood units of the
-  best and their neighbours (round13f A4).
+  best and their neighbours (round13f A4). The refinement no longer fits
+  every candidate around the best coarse points: two cheap conditional
+  profiles over all candidates, one at the ascent's estimates and one at the
+  best coarse fit's, pick the `c_profile_refine` best candidates each (now 5
+  by default, was 3 coarse points), and only those are fitted exactly
+  (round13f A5). On `hks` the search evaluates 24 candidates instead of 67.
 
 ## Bug fixes
 

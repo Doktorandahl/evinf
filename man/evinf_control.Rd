@@ -34,7 +34,7 @@ evinf_control(
   chunk_size = NULL,
   c_search = c("profile", "ascent"),
   c_profile_n = 15L,
-  c_profile_refine = 3L,
+  c_profile_refine = 5L,
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
@@ -179,10 +179,12 @@ candidates, each started from the ascent estimates; those within 5
 log-likelihood units of the best, and their neighbours, are fitted a
 second time from the best of those fits, keeping the better fit at each
 candidate (the EM at a fixed \eqn{C_{EV}} can end at different maxima
-from different starts). Every candidate between the neighbours of the best
-\code{c_profile_refine} of them is then evaluated too, in order away
-from the better of its two neighbours, each started from the fit before
-it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
+from different starts). Two cheap \emph{conditional} profiles then screen
+every candidate, one at the ascent estimates and one at the best coarse
+fit's (every other parameter held fixed), and the best
+\code{c_profile_refine} candidates of each are evaluated exactly too, in
+order away from the better of their two coarse neighbours, each started
+from the fit before it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
 stop at \code{max.diff.par}; the best three are then re-fitted at
 \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 between them is not decided by where each EM happened to stop. The full
@@ -197,8 +199,10 @@ start; each perturbed start jitters the coefficients it found, at the
 \item{c_profile_n}{Number of quantile-spaced candidates in the coarse grid
 of \code{c_search = "profile"}.}
 
-\item{c_profile_refine}{How many of the best coarse candidates
-\code{c_search = "profile"} refines around.}
+\item{c_profile_refine}{How many of the best candidates of each
+conditional-profile screen \code{c_search = "profile"} evaluates
+exactly (round 13f; until then, how many of the best coarse candidates
+it refined around).}
 
 \item{c_profile_maxit}{The most EM steps a fit inside the
 \code{c_search = "profile"} search takes (round 13f); the final fit

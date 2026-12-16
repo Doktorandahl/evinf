@@ -240,7 +240,7 @@ test_that("refinement runs as a continuation inside each interval (round13e A2)"
     .package = "evinf"
   )
   ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
-                        c_profile_n = 4L, c_profile_refine = 1L)
+                        c_profile_n = 4L, c_profile_refine = 5L)
   m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl)
   y <- m$data$y
   cand <- sort(unique(y[y >= 30 & y <= 263]))
@@ -299,6 +299,44 @@ test_that("the second coarse pass covers the points within 5 units of the best a
   expect_equal(evinf:::evinf_second_pass_points(c(-1, -50, -60, -70)), c(1, 2))
   expect_equal(evinf:::evinf_second_pass_points(c(-50, -60, -1)), c(2, 3))
   expect_equal(evinf:::evinf_second_pass_points(c(-Inf, -3, -Inf)), 1:3)
+})
+
+test_that("the refinement fits the best candidates of the conditional-profile screens (round13f A5)", {
+  m <- fit_evzinb_fast(bootstrap = FALSE)
+  y <- m$data$y
+  xo <- evinf:::evinf_object_xobj(m)
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  par <- evinf:::evinf_object_ini_val(m)
+  ll <- evinf:::em_profile_c(y, xo, par, cand)$profile$loglik
+  expect_equal(evinf:::evinf_profile_screen(y, xo, list(par, NULL), cand, evinf::evinf_family()),
+               sort(cand[order(ll, decreasing = TRUE)[1:5]]))
+
+  screened <- NULL
+  fitted_C <- numeric(0)
+  real_screen <- evinf:::evinf_profile_screen
+  real_at <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_profile_screen = function(...) {
+      screened <<- real_screen(...)
+      screened
+    },
+    evinf_fit_at_c = function(C, ...) {
+      fitted_C <<- c(fitted_C, C)
+      real_at(C, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(20, 263), init.C = 200, c_profile_n = 5L)
+  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  coarse <- evinf:::evinf_coarse_c_grid(sort(unique(y[y >= 20 & y <= 263])), 5L)
+  expect_gt(length(screened), 0L)
+  expect_lte(length(screened), 10L)
+  # Off the coarse grid, the search fits only screened candidates (and the
+  # ascent's own C_EV).
+  off <- setdiff(unique(fitted_C), coarse)
+  expect_true(all(off %in% c(screened, m$c_profile$c)))
+  expect_true(all(setdiff(screened, coarse) %in% fitted_C))
+  expect_lte(length(setdiff(off, screened)), 1L)
 })
 
 test_that("evinf_profile_polish() keeps the best of the re-fits (round13f A1)", {

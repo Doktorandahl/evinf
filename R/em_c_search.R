@@ -50,9 +50,9 @@ evinf_par_as_ini <- function(par) {
 #      the better of the two fits at each C (the fixed-C EM ends at different
 #      maxima from different starts: round 13d, failure mode 4); since
 #      round13f A4 only near the best (evinf_second_pass_points());
-#   4. every candidate strictly between the coarse neighbours of the best
-#      `c_profile_refine` coarse points, in a continuation from the better of
-#      its two coarse neighbours (round13e A2);
+#   4. the best `c_profile_refine` candidates of two conditional-profile
+#      screens (round13f A5, evinf_profile_screen()), each in a continuation
+#      from the better of its two coarse neighbours (round13e A2);
 #   5. the best few candidates again at a tighter tolerance (round13f A1,
 #      evinf_profile_polish()).
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
@@ -112,9 +112,14 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   }
   ll <- ll_of(fits)
 
-  # 4. Refine between the coarse neighbours of the best coarse points.
+  # 4. Refine: the best candidates of the conditional-profile screens
+  # (round13f A5), as continuations from their coarse neighbours.
+  screened <- evinf_profile_screen(
+    y, x.obj, list(if (!is.null(asc)) asc$par.mat, fits[[which.max(ll)]]$par),
+    cand, family, control$c_profile_refine
+  )
   fits <- c(fits, evinf_profile_refine(
-    fits, ll, coarse, cand, control,
+    fits, ll, coarse, cand, control, between = screened,
     map_chains = function(chains) evinf_pmap(
       chains, evinf_fit_chain,
       y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
@@ -208,18 +213,15 @@ evinf_profile_polish <- function(fits, refit) {
   fits
 }
 
-# The refinement stage of a profile search: every candidate strictly between
-# the coarse neighbours of the best `c_profile_refine` coarse points, as one
-# continuation chain per interval (round13e A2), run through `map_chains`
-# (evinf_pmap() for the full sample, lapply() inside a bootstrap replicate).
-evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
-  top <- utils::head(order(ll, decreasing = TRUE), control$c_profile_refine)
-  between <- numeric(0)
-  for (k in top) {
-    lo <- if (k > 1L) coarse[k - 1L] else coarse[k]
-    hi <- if (k < length(coarse)) coarse[k + 1L] else coarse[k]
-    between <- c(between, cand[cand > lo & cand < hi & !(cand %in% coarse)])
-  }
+# The refinement stage of a profile search: the candidates `between` (the
+# screened ones, round13f A5; until then every candidate between the coarse
+# neighbours of the best coarse points), as one continuation chain per
+# interval between coarse points (round13e A2), run through `map_chains`.
+evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains,
+                                 between) {
+  # Only candidates strictly inside the coarse range and not on the grid.
+  between <- between[between > min(coarse) & between < max(coarse) &
+                       !(between %in% coarse)]
   between <- sort(unique(between))
   if (!length(between)) {
     return(list())
@@ -237,6 +239,23 @@ evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
          abandon = ab)
   }))
   unlist(map_chains(chains), recursive = FALSE)
+}
+
+# The candidates the refinement fits under round13f A5: the best `n`
+# (c_profile_refine) candidates of each conditional profile (em_profile_c()'s
+# one log_lik_profile_fun() call over every candidate, every other parameter
+# held fixed), one per parameter list in `pars` (the ascent's estimates and
+# the best coarse fit's; NULL entries are skipped).
+evinf_profile_screen <- function(y, x.obj, pars, cand, family, n = 5L) {
+  out <- numeric(0)
+  for (par in Filter(Negate(is.null), pars)) {
+    prof <- em_profile_c(y, x.obj, par, cand, family = family, keep_c = par$C)
+    ll <- prof$profile$loglik
+    ll[!is.finite(ll)] <- -Inf
+    top <- utils::head(order(ll, decreasing = TRUE), n)
+    out <- c(out, cand[top[is.finite(ll[top])]])
+  }
+  sort(unique(out))
 }
 
 # A chain of exact-profile points (round13e A2): `chain$Cs` in order, the
