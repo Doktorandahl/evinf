@@ -44,6 +44,14 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* `predict()` on a `compare_models()` competitor (`zinbboot`, `zipboot`,
+  `hurdleboot`, `nbboot`, `poissonboot`) without `newdata` works for formulas
+  with transforms such as `sq(x1)` or `poly(x1, 2)`. It used to rebuild the
+  design from the stored model frame, whose columns are already transformed:
+  that failed for `sq(x1)` and was wrong for `poly()`. Each competitor now
+  keeps the data it was fitted to, and `predict()` without `newdata` equals
+  `predict()` on that data (round13e C1).
+
 * `evzinb()` and `evinb()` accept formulas that use a variable that is not a
   column of `data`, such as `d` in `poly(x1, d)`. Every formula variable used
   to be looked up as a column, which failed. Only the variables that are

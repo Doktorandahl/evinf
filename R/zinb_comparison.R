@@ -347,7 +347,11 @@ boot_refit_family <- function(specs, boots, seed) {
     fitted <- flat[grid$si == si]
     names(fitted) <- names(boots)
     fitted <- purrr::map(fitted, mr_inner)
-    structure(list(full_run = sp$full, bootstraps = fitted), class = sp$class)
+    # round13e C1: the data the competitor was fitted to (raw columns, not
+    # the model frame), so predict() without newdata can rebuild the design
+    # through the formula.
+    structure(list(full_run = sp$full, bootstraps = fitted, data = sp$data),
+              class = sp$class)
   }), names(specs))
 }
 
@@ -559,6 +563,19 @@ mr_inner <- function(obj){
 }
 
 
+# round13e C1: predict() on a competitor without `newdata` predicts for the
+# data it was fitted to, rebuilt through its formula from the raw columns.
+# The stored model frame (`$model`) holds the already-transformed columns, so
+# re-applying the formula to it fails for a transform such as sq(x1) (no `x1`
+# column) and is wrong for poly(x1, 2). A comparison object from before round
+# 13e carries no `$data`; `newdata` then stays NULL, as before.
+evinf_competitor_newdata <- function(object, newdata) {
+  if (!is.null(newdata)) {
+    return(newdata)
+  }
+  object$data
+}
+
 # Function to obtain predicted probabilities for zeroinfl
 prob_from_znb <- function(znb,
                           newdata=NULL){
@@ -755,6 +772,8 @@ predict.zinbboot <- function(object,newdata=NULL, type = c('predicted','counts',
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
   
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
+
+  newdata <- evinf_competitor_newdata(object, newdata)  # round13e C1
   
   if(type %in% c('states','all') & confint){
     stop('Confidence interval prediction only available for vector outputs')
@@ -951,6 +970,8 @@ predict.hurdleboot <- function(object,newdata=NULL, type = c('predicted','counts
 
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
 
+  newdata <- evinf_competitor_newdata(object, newdata)  # round13e C1
+
   if(type %in% c('states','all') & confint){
     stop('Confidence interval prediction only available for vector outputs')
   }
@@ -1141,6 +1162,8 @@ predict.zipboot <- function(object,newdata=NULL, type = c('predicted','counts','
 
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
 
+  newdata <- evinf_competitor_newdata(object, newdata)  # round13e C1
+
   if(type %in% c('states','all') & confint){
     stop('Confidence interval prediction only available for vector outputs')
   }
@@ -1327,6 +1350,8 @@ predict.nbboot <- function(object,newdata=NULL, type = c('predicted','all', 'qua
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
   
   type <- match.arg(type,c('predicted','all', 'quantile'))
+
+  newdata <- evinf_competitor_newdata(object, newdata)  # round13e C1
   
   if(type %in% c('states','all') & confint){
     stop('Confidence interval prediction only available for vector outputs')
@@ -1463,6 +1488,8 @@ predict.poissonboot <- function(object,newdata=NULL, type = c('predicted','all',
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
 
   type <- match.arg(type,c('predicted','all', 'quantile'))
+
+  newdata <- evinf_competitor_newdata(object, newdata)  # round13e C1
 
   if(type %in% c('states','all') & confint){
     stop('Confidence interval prediction only available for vector outputs')
