@@ -154,7 +154,7 @@ test_that("clamp_alpha_pl fixes the hks explog blowup (round11 A4)", {
 
   m <- suppressMessages(evzinb(
     f_hks4, data = hks, n_bootstraps = 2, multicore = FALSE,
-    bootstrap = TRUE, verbose = FALSE
+    bootstrap = TRUE, verbose = FALSE, control = .legacy_control(f_hks4, hks)
   ))
   expect_lt(glance(m)$min_alpha_pl, 0.1)
 
@@ -212,7 +212,7 @@ test_that("hks with a four-covariate specification yields finite predictions des
 
   m <- suppressMessages(suppressWarnings(evzinb(
     f_hks4, data = hks, formula_pareto = f_hks_pareto,
-    bootstrap = FALSE, verbose = FALSE
+    bootstrap = FALSE, verbose = FALSE, control = .legacy_control(f_hks4, hks)
   )))
 
   expect_true(is.finite(glance(m)$min_alpha_pl))

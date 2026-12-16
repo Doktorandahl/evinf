@@ -4,7 +4,7 @@
 # the pre-refactor code by tests/testthat/fixtures/make_baselines.R. The refactor
 # must reproduce them exactly.
 
-ctrl_id <- function() evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+ctrl_id <- function() .ascent_control(c.lim = c(50, 1000), init.C = 200)
 
 fit_z_id <- function(formula, data, ...) {
   suppressMessages(suppressWarnings(

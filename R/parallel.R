@@ -324,6 +324,7 @@ evinf_boot_spec <- function(full_run) {
   spec$family    <- full_run$family
   spec$control   <- full_run$control
   spec$coef      <- full_run$coef
+  spec$c_boot_window <- full_run$c_boot_window  # round13e B3
   spec$formulas  <- full_run$formulas
   spec$terms     <- full_run$terms
   spec$xlevels   <- full_run$xlevels

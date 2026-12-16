@@ -9,7 +9,7 @@ fit_evzinb_poisson_fast <- function(...) {
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, family = "poisson", n_bootstraps = 4, boot_seed = 1,
     multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }

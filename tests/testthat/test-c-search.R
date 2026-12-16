@@ -19,13 +19,14 @@ test_that("c_profile_full() returns the exact profile over the candidates (round
 # ---- B1: c_search = "profile" ----------------------------------------------
 
 test_that("evinf_control() validates c_search and its settings (round13d B1)", {
-  expect_identical(evinf_control()$c_search, "ascent")
-  expect_identical(evinf_control(c_search = "profile")$c_search, "profile")
-  expect_error(evinf_control(c_search = "grid"))
-  expect_error(evinf_control(c_profile_n = 2), "at least 3")
-  expect_error(evinf_control(c_profile_window = 0), "positive integer")
+  expect_identical(evinf::evinf_control()$c_search, "profile")
+  expect_identical(evinf::evinf_control(c_search = "ascent")$c_search, "ascent")
+  expect_identical(.ascent_control(c_search = "profile")$c_search, "profile")
+  expect_error(.ascent_control(c_search = "grid"))
+  expect_error(.ascent_control(c_profile_n = 2), "at least 3")
+  expect_error(.ascent_control(c_profile_window = 0), "positive integer")
   # A control object saved before c_search existed keeps the ascent.
-  old <- unclass(evinf_control())
+  old <- unclass(.ascent_control())
   old$c_search <- NULL
   expect_identical(evinf:::validate_evinf_control(old)$c_search, "ascent")
 })
@@ -45,22 +46,23 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb
   f <- .rehome_default_formula(y ~ x1 + x2 + x3)
   for (fp in list(NULL, ~1)) {
     if (!is.null(fp)) environment(fp) <- globalenv()
+    # round13e: the pre-13e default (the ascent over the legacy c.lim)
+    # against the new default (the profile search over the new c.lim).
     m_def <- suppressMessages(suppressWarnings(evzinb(
-      f, formula_pareto = fp, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
+      f, formula_pareto = fp, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
+      control = .legacy_control(f, genevzinb2)
     )))
     m_pro <- suppressMessages(suppressWarnings(evzinb(
-      f, formula_pareto = fp, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
-      control = evinf_control(c_search = "profile")
+      f, formula_pareto = fp, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
     )))
     full <- evinf:::c_profile_full(m_def)
     best <- full[which.max(full$loglik), ]
     expect_equal(best$C, 170)
     expect_equal(m_pro$coef$C, best$C)
     expect_gt(m_pro$log.lik, best$loglik - 0.05)
-    # The ascent stays inside the data-driven c.lim, which excludes 170.
+    # The ascent stays inside the legacy c.lim, which excludes 170.
     expect_lt(m_def$log.lik, best$loglik - 2)
-    # The data-driven range is widened under "profile", and the widened
-    # range is what the fit records.
+    # The new data-driven range is wider, and is what the fit records.
     expect_lt(m_pro$control$c.lim[1], m_def$control$c.lim[1])
     expect_true(isTRUE(m_pro$c_lim_default))
 
@@ -77,19 +79,25 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb
 })
 
 test_that("c_search = \"profile\" reaches the exact-profile maximum on the bench data (round13d B1)", {
+  # A few minutes sequentially since round 13e (A1, A3): run locally
+  # (NOT_CRAN=true) on 4 workers, not on CI.
   skip_on_cran()
+  skip_on_ci()
+  skip_if(parallel::detectCores() < 4L)
+  old_plan <- future::plan(future::multisession, workers = 4L)
+  on.exit(future::plan(old_plan), add = TRUE)
   bench <- evinf_bench_data(n = 5000, seed = 1)
   f <- .rehome_default_formula(y ~ x1 + x2 + x3)
-  # 125 candidates in the widened range, and no "more than 100 values"
-  # warning: under "profile" the range's size is the package's choice.
+  # The default fit.
   expect_no_warning(
-    m_pro <- suppressMessages(evzinb(f, data = bench, bootstrap = FALSE, verbose = FALSE,
-                                     control = evinf_control(c_search = "profile")))
+    m_pro <- suppressMessages(evzinb(f, data = bench, bootstrap = FALSE, verbose = FALSE))
   )
-  # The same with that range passed explicitly, as lr_test() refits do.
+  # No "more than 100 values" warning with a wide range passed explicitly
+  # (125 candidates), as lr_test() refits of a round 13d fit do: under
+  # "profile" the range's size is the package's choice.
   expect_no_warning(suppressMessages(evzinb(
     f, data = bench, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c_search = "profile", c.lim = m_pro$control$c.lim)
+    control = .ascent_control(c_search = "profile", c.lim = c(4, 484))
   )))
   # Global maximiser of c_profile_full() on these data: C = 50, log-likelihood
   # -11073.87 from the default fit's estimates (dev/round13d/a2_profiles.R).
@@ -98,9 +106,13 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on the bench
 })
 
 test_that("c_search = \"profile\" reaches the exact-profile maximum on hks (round13d B1)", {
-  # About 2 minutes sequentially: run locally (NOT_CRAN=true), not on CI.
+  # Several minutes sequentially since round 13e (A1, A3): run locally
+  # (NOT_CRAN=true) on 4 workers, not on CI.
   skip_on_cran()
   skip_on_ci()
+  skip_if(parallel::detectCores() < 4L)
+  old_plan <- future::plan(future::multisession, workers = 4L)
+  on.exit(future::plan(old_plan), add = TRUE)
   data(hks, package = "evinf", envir = environment())
   f <- osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
     lntpop + brv_AllLag_log + osvAllLagDum + incomp
@@ -109,7 +121,7 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on hks (roun
   environment(fp) <- globalenv()
   m_pro <- suppressMessages(evzinb(f, formula_pareto = fp, data = hks, bootstrap = FALSE,
                                    verbose = FALSE,
-                                   control = evinf_control(c_search = "profile")))
+                                   control = .ascent_control(c_search = "profile")))
   # Global maximiser of c_profile_full() on hks: C = 195, log-likelihood
   # -5574.75 (dev/round13d/a2_profiles.R); the default fit has C = 209,
   # -5579.68, and c.lim = [209, 8586].
@@ -127,12 +139,14 @@ test_that("bootstrap replicates under \"profile\" search a local window (round13
     },
     .package = "evinf"
   )
-  m <- fit_evzinb_fast(control = .fast_control(c_search = "profile", c_profile_window = 2),
-                       n_bootstraps = 3)
-  n_full <- nrow(c_profile(m))
-  # The full sample profiles its coarse grid plus refinement; each replicate
-  # at most 2 * 2 + 1 candidates around the full-sample C_EV. (The runtime
-  # estimate runs min(4, n_bootstraps) replicates once more.)
+  ctrl <- .fast_control(c_search = "profile", c_profile_window = 2)
+  fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  n_full <- n_eval
+  n_eval <- 0L
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
+  # Beyond the full-sample search, each replicate profiles at most 2 * 2 + 1
+  # candidates around the full-sample C_EV. (The runtime estimate runs
+  # min(4, n_bootstraps) replicates once more.)
   expect_lte(n_eval - n_full, 2L * 3L * (2L * 2L + 1L))
   expect_length(m$bootstraps, 3L)
   for (b in m$bootstraps) {
@@ -147,4 +161,274 @@ test_that("evinb() supports c_search = \"profile\" (round13d B1)", {
   cp <- c_profile(m)
   expect_identical(attr(cp, "type"), "exact")
   expect_gte(m$log.lik, max(cp$loglik) - 0.05)
+})
+
+# ---- Round 13e A1: warm starts in the full-sample profile search ------------
+
+test_that("the profile search warm-starts its coarse grid from an ascent fit, twice (round13e A1)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  calls <- list()
+  real <- evinf:::evinf_fit_at_c_item
+  local_mocked_bindings(
+    evinf_fit_at_c_item = function(item, ...) {
+      out <- real(item, ...)
+      calls[[length(calls) + 1L]] <<- list(C = item$C, ini = item$ini, loglik = out$loglik)
+      out
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                        c_profile_n = 6L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl)
+  # The ascent fit the coarse grid starts from (the same em_fit() call).
+  ini <- list(Beta.multinom.ZC = rep(0, 4), Beta.multinom.PL = rep(0, 4),
+              Beta.NB = rep(0, 4), Alpha.NB = 0.01, Beta.PL = rep(0, 4), C = 200)
+  asc <- NULL
+  utils::capture.output(asc <- suppressWarnings(evinf:::em_fit(
+    m$data$y, evinf:::evinf_object_xobj(m), ini, ctrl, full_sample = FALSE
+  )))
+  y <- m$data$y
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  coarse <- evinf:::evinf_coarse_c_grid(cand, 6L)
+  first <- calls[seq_along(coarse)]
+  expect_equal(vapply(first, `[[`, numeric(1), "C"), coarse)
+  for (f in first) {
+    expect_equal(as.numeric(f$ini$Beta.PL), as.numeric(asc$par.mat$Beta.PL))
+    expect_equal(as.numeric(f$ini$Beta.NB), as.numeric(asc$par.mat$Beta.NB))
+  }
+  # The second pass: every other coarse point, from the best first-pass fit.
+  ll1 <- vapply(first, `[[`, numeric(1), "loglik")
+  second <- calls[length(coarse) + seq_len(length(coarse) - 1L)]
+  expect_equal(vapply(second, `[[`, numeric(1), "C"), coarse[-which.max(ll1)])
+  # The stored profile keeps the better of the two fits at each coarse C.
+  cp <- c_profile(m)
+  for (k in seq_along(coarse)) {
+    both <- vapply(Filter(function(f) f$C == coarse[k], calls[seq_len(2L * length(coarse) - 1L)]),
+                   `[[`, numeric(1), "loglik")
+    expect_equal(cp$loglik[cp$c == coarse[k]], max(both))
+  }
+  # The search never ends below the ascent.
+  expect_gte(m$log.lik, asc$log.lik - 1e-6)
+})
+
+test_that("refinement runs as a continuation inside each interval (round13e A2)", {
+  calls <- list()
+  real <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, ...) {
+      out <- real(C, y, x.obj, ini.val, ...)
+      calls[[length(calls) + 1L]] <<- list(C = C, ini = ini.val$Beta.PL, par = out$par$Beta.PL)
+      out
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                        c_profile_n = 4L, c_profile_refine = 1L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl)
+  y <- m$data$y
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  coarse <- evinf:::evinf_coarse_c_grid(cand, 4L)
+  refine <- calls[-seq_len(2L * length(coarse) - 1L)]
+  refine <- Filter(function(f) !(f$C %in% coarse), refine)
+  expect_gt(length(refine), 2L)
+  # Within an interval, each candidate after the first starts from the fit
+  # before it, and the candidates run monotonically in C.
+  iv <- vapply(refine, function(f) max(which(coarse < f$C)), integer(1))
+  n_chained <- 0L
+  for (i in seq_along(refine)[-1]) {
+    if (iv[i] == iv[i - 1L]) {
+      expect_equal(as.numeric(refine[[i]]$ini), as.numeric(refine[[i - 1L]]$par))
+      n_chained <- n_chained + 1L
+    }
+  }
+  expect_gt(n_chained, 0L)
+})
+
+test_that("fixed-C fits inside the search use a tolerance ten times tighter (round13e A3)", {
+  tol_in <- numeric(0)
+  tol_final <- numeric(0)
+  real_at <- evinf:::evinf_fit_at_c
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, control, ...) {
+      tol_in <<- c(tol_in, control$max.diff.par)
+      real_at(C, y, x.obj, ini.val, control, ...)
+    },
+    em_fit = function(y, x.obj, ini.val, control, ...) {
+      tol_final <<- c(tol_final, control$max.diff.par)
+      real_em(y, x.obj, ini.val, control, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .fast_control(c_search = "profile", c_profile_window = 1L, max.diff.par = 0.02)
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 2)
+  expect_gt(length(tol_in), 0L)
+  expect_true(all(tol_in == 0.002))
+  # The ascent warm start, the final fits and the replicates' final fits keep
+  # max.diff.par itself.
+  expect_true(all(tol_final == 0.02))
+  expect_identical(m$control$max.diff.par, 0.02)
+})
+
+# ---- Round 13e B2: the data-driven c.lim ----------------------------------
+
+test_that("evinf_c_lim_default() runs from the median positive count to below the 10th-largest (round13e B2)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  y <- genevzinb2$y
+  cl <- evinf::evinf_c_lim_default(y)
+  expect_equal(cl, c(30, 173))
+  pos <- y[y > 0]
+  expect_equal(cl[1], min(unique(y)[unique(y) >= stats::median(pos)]))
+  expect_equal(sum(y > cl[2]), 10L)
+  # The pre-13e rule, kept as evinf_c_lim_legacy().
+  expect_equal(evinf::evinf_c_lim_legacy(y), c(173, 263))
+  # Too few distinct values above the median: the legacy rule.
+  tiny <- c(0, 0, 1, 2, 3, 5)
+  expect_equal(evinf::evinf_c_lim_default(tiny), evinf::evinf_c_lim_legacy(tiny))
+})
+
+test_that("the default fit uses evinf_c_lim_default() (round13e B2)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  expect_message(
+    m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
+                control = .ascent_control(c_search = "ascent")),
+    "\\[30, 173\\]"
+  )
+  expect_equal(m$control$c.lim, c(30, 173))
+  expect_true(isTRUE(m$c_lim_default))
+})
+
+test_that("the legacy recipe reproduces the pre-13e default fit (round13e B2)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
+              control = evinf::evinf_control(
+                c_search = "ascent", c.lim = evinf::evinf_c_lim_legacy(genevzinb2$y)))
+  # The values evinf at round 13d (main, e298d23) gave with the default control.
+  expect_identical(m$coef$C, 184)
+  expect_identical(m$control$init.C, 207)
+  expect_equal(m$log.lik, -254.033894491577, tolerance = 1e-12)
+})
+
+# ---- Round 13e B3: bootstrap replicates under "profile" ---------------------
+
+test_that("evinf_control() takes c_boot_search and an \"auto\" window (round13e B3)", {
+  ctl <- evinf::evinf_control()
+  expect_identical(ctl$c_boot_search, "window")
+  expect_identical(ctl$c_profile_window, 3L)
+  expect_identical(ctl$c_window_delta, 3)
+  expect_identical(ctl$c_window_max, 25L)
+  expect_identical(evinf::evinf_control(c_profile_window = "auto")$c_profile_window, "auto")
+  expect_error(evinf::evinf_control(c_profile_window = "wide"), "auto")
+  expect_error(evinf::evinf_control(c_boot_search = "grid"))
+  expect_error(evinf::evinf_control(c_window_delta = 0), "positive")
+  expect_error(evinf::evinf_control(c_window_max = 2), "at least 3")
+})
+
+test_that("a \"window\" replicate stays inside its window around the full-sample C_EV (round13e B3)", {
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200)
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 4)
+  for (b in m$bootstraps) {
+    w <- b$c_window
+    expect_length(w, 2L)
+    y_b <- m$data$y[b$boot_id]
+    cand <- sort(unique(y_b[y_b >= 30 & y_b <= 263]))
+    centre <- which.min(abs(cand - m$coef$C))
+    expect_equal(w, cand[c(max(1L, centre - 3L), min(length(cand), centre + 3L))])
+    expect_gte(b$coef$C, w[1])
+    expect_lte(b$coef$C, w[2])
+  }
+})
+
+test_that("c_boot_search = \"ascent\" runs no fixed-C fits in the replicates (round13e B3)", {
+  n_eval <- 0L
+  real <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_fit_at_c = function(...) {
+      n_eval <<- n_eval + 1L
+      real(...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .fast_control(c_search = "profile", c_boot_search = "ascent")
+  fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  n_full <- n_eval
+  n_eval <- 0L
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
+  expect_identical(n_eval, n_full)
+  for (b in m$bootstraps) expect_null(b$c_window)
+})
+
+test_that("c_profile_window = \"auto\" follows the flat part of the full-sample profile (round13e B3)", {
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                        c_profile_window = "auto", c_window_delta = 3)
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
+  cp <- c_profile(m)
+  near <- cp$c[cp$loglik >= max(cp$loglik) - 3]
+  y <- m$data$y
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  expect_true(all(cand[cand >= min(near) & cand <= max(near)] %in% m$c_boot_window))
+  expect_true(m$coef$C %in% m$c_boot_window)
+  # At least one candidate either side of C_EV.
+  i <- match(m$coef$C, cand)
+  expect_true(all(cand[c(max(1L, i - 1L), min(length(cand), i + 1L))] %in% m$c_boot_window))
+  for (b in m$bootstraps) {
+    expect_gte(b$coef$C, b$c_window[1])
+    expect_lte(b$coef$C, b$c_window[2])
+  }
+  # A narrow delta gives a narrower window.
+  m2 <- fit_evzinb_fast(control = .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                                                c_profile_window = "auto", c_window_delta = 0.01),
+                        bootstrap = FALSE)
+  expect_lte(length(m2$c_boot_window), length(m$c_boot_window))
+})
+
+test_that("an \"auto\" window wider than c_window_max is searched coarse-then-refine (round13e B3)", {
+  n_eval <- 0L
+  real <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_fit_at_c = function(...) {
+      n_eval <<- n_eval + 1L
+      real(...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(1, 263), init.C = 200, c_profile_window = "auto",
+                        c_window_delta = 1e6, c_window_max = 5L, c_profile_n = 4L,
+                        c_profile_refine = 1L)
+  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  n_full <- n_eval
+  expect_gt(length(m$c_boot_window), 5L)
+  n_eval <- 0L
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 1)
+  # The (1 + 1 runtime-estimate) replicates: each at most 4 coarse points plus
+  # the candidates between the best one's neighbours, fewer than the window.
+  per_rep <- (n_eval - n_full) / 2
+  expect_lt(per_rep, length(m$c_boot_window))
+})
+
+# ---- Round 13e B4: n_starts > 1 under "profile" ------------------------------
+
+test_that("perturbed starts under \"profile\" jitter the coefficients at the profile's C_EV (round13e B4)", {
+  seen_C <- numeric(0)
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    # The ascent's starts draw C_EV from the grid; under "profile" they must not.
+    evinf_jitter_ini_val = function(...) stop("an ascent-style start was drawn"),
+    em_fit = function(y, x.obj, ini.val, control, ...) {
+      seen_C <<- c(seen_C, ini.val$C)
+      real_em(y, x.obj, ini.val, control, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                          n_starts = 3L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl, start_seed = 1L)
+  expect_equal(nrow(m$starts), 3L)
+  # em_fit() runs: the profile search's ascent warm start, its final fit, and
+  # one per perturbed start, each from the C_EV the profile search chose.
+  expect_length(seen_C, 4L)
+  expect_equal(seen_C[3:4], rep(m$starts$C[1], 2L))
+  expect_equal(m$log.lik, max(m$starts$loglik))
+  # The stored profile is the default start's.
+  expect_identical(attr(c_profile(m), "type"), "exact")
 })

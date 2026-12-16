@@ -83,7 +83,7 @@ test_that("evinf_estimate_boot_runtime()'s probe does not change the real dispat
   # identical boot_id sequences (the actual resampling, which is what the
   # real dispatch's reproducibility promise is about).
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m1 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 8,
     multicore = FALSE, boot_seed = 999, control = ctrl, verbose = FALSE
@@ -109,10 +109,10 @@ test_that("evinf_pmap()'s default chunk_size doesn't change results, and neither
 })
 
 test_that("evinf_control(chunk_size = )'s default is NULL (\"auto\"), and it validates an explicit override", {
-  expect_null(evinf_control()$chunk_size)
-  expect_identical(evinf_control(chunk_size = 3L)$chunk_size, 3L)
-  expect_error(evinf_control(chunk_size = -1), "positive integer")
-  expect_error(evinf_control(chunk_size = 1.5), "positive integer")
+  expect_null(.ascent_control()$chunk_size)
+  expect_identical(.ascent_control(chunk_size = 3L)$chunk_size, 3L)
+  expect_error(.ascent_control(chunk_size = -1), "positive integer")
+  expect_error(.ascent_control(chunk_size = 1.5), "positive integer")
 })
 
 test_that("evzinb()'s bootstrap replicates are identical across chunk_size = 1, 3 and the auto default (round10 J.2)", {
@@ -121,7 +121,7 @@ test_that("evzinb()'s bootstrap replicates are identical across chunk_size = 1, 
     suppressMessages(suppressWarnings(evzinb(
       y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 12,
       multicore = FALSE, boot_seed = 555,
-      control = evinf_control(c.lim = c(50, 1000), init.C = 200, chunk_size = cs),
+      control = .ascent_control(c.lim = c(50, 1000), init.C = 200, chunk_size = cs),
       verbose = FALSE
     )))
   }
@@ -137,7 +137,7 @@ test_that("evzinb()'s bootstrap replicates are identical across chunk_size = 1, 
 
 test_that("evzinb()/evinb() bootstrap dispatch: no message for a short run, and a message under verbose = TRUE for n_bootstraps > 4", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
 
   expect_no_message(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 8,

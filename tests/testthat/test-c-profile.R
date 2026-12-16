@@ -29,7 +29,7 @@ test_that("the fixed default c.lim still works when passed explicitly", {
   data(genevzinb2, package = "evinf", envir = environment())
   m <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
                                bootstrap = FALSE, verbose = FALSE,
-                               control = evinf_control(c.lim = c(50, 1000))))
+                               control = .ascent_control(c.lim = c(50, 1000))))
   expect_equal(m$control$c.lim, c(50, 1000))
   expect_false(isTRUE(m$c_lim_default))
 })
@@ -55,8 +55,8 @@ test_that("bootstrap objects keep only c_trace, not the full profile", {
 
 test_that("prune.c.range now thins the candidate set for evinb too (round 3, Part B)", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctl_full  <- evinf_control(c.lim = c(2, 1000), init.C = 50)
-  ctl_prune <- evinf_control(c.lim = c(2, 1000), init.C = 50, prune.c.range = 0.5)
+  ctl_full  <- .ascent_control(c.lim = c(2, 1000), init.C = 50)
+  ctl_prune <- .ascent_control(c.lim = c(2, 1000), init.C = 50, prune.c.range = 0.5)
 
   set.seed(1)
   m_full  <- suppressWarnings(suppressMessages(

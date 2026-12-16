@@ -39,21 +39,14 @@ evinf_object_ini_val <- function(object) {
 }
 
 # The default candidate set of c_profile_full(): every unique observed value
-# from the median of the positive counts up to, but not including, the 10th
-# largest observation. Wide on purpose -- it is meant to contain the optimum
-# whatever the data-driven c.lim is -- while leaving at least 10 observations
-# at or above every candidate.
+# in the default data-driven c.lim (evinf_c_lim_default()), from the median of
+# the positive counts up to, but not including, the 10th largest observation.
 evinf_wide_c_candidates <- function(y) {
   y <- y[is.finite(y)]
-  pos <- y[y > 0]
-  if (!length(pos)) {
+  if (!any(y > 0)) {
     return(numeric(0))
   }
-  lo <- stats::quantile(pos, 0.5, names = FALSE)
-  ys <- sort(y, decreasing = TRUE)
-  hi <- ys[min(10L, length(ys))]
-  uy <- sort(unique(y))
-  uy[uy >= lo & uy < hi]
+  suppressWarnings(em_c_candidates(y, evinf_c_lim_default(y), FALSE))
 }
 
 # The candidate set an exact profile searches: the wide set above together

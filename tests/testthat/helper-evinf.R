@@ -18,9 +18,27 @@
   f
 }
 
+# round13e B1: c_search = "profile" is the package default, but most of the
+# suite was written for, and pins its numbers under, the coordinate ascent.
+# Tests build their controls with .ascent_control(), which defaults to the
+# ascent; a test of the profile search asks for it, and a test of the real
+# default calls evinf::evinf_control() or passes no control at all. (Not a
+# mask named evinf_control(): under devtools::test() this file is sourced
+# into package:evinf, behind the namespace's own evinf_control().)
+.ascent_control <- function(..., c_search = "ascent") {
+  evinf::evinf_control(..., c_search = c_search)
+}
+
+# round13e B2: the pre-13e default control for a formula and data set -- the
+# ascent over the legacy data-driven c.lim (see ?evinf_c_lim_legacy).
+.legacy_control <- function(formula, data, ...) {
+  y <- stats::model.response(stats::model.frame(formula, data))
+  .ascent_control(c.lim = evinf::evinf_c_lim_legacy(y), ...)
+}
+
 # Pin the pre-0.10.0 defaults (fixed c.lim and init.C) for reproducibility.
 .fast_control <- function(...) {
-  evinf::evinf_control(c.lim = c(50, 1000), init.C = 200, ...)
+  .ascent_control(c.lim = c(50, 1000), init.C = 200, ...)
 }
 
 fit_evzinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,

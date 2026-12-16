@@ -105,7 +105,7 @@ test_that("a large-count model fits without -Inf (audit0.10 §1.11)", {
 
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = d,
-    control = evinf_control(c.lim = c(50 * 1e6, 1000 * 1e6)),
+    control = .ascent_control(c.lim = c(50 * 1e6, 1000 * 1e6)),
     bootstrap = FALSE, verbose = FALSE
   )))
   expect_true(is.finite(m$log.lik))

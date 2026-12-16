@@ -8,7 +8,49 @@ change since 0.8.10 -- see `cran-comments.md` for that framing. This round
 (round 11) closes the five release blockers found in a post-round-10 CRAN-
 readiness review and prepares the package for submission.
 
+## Breaking changes
+
+* **Default results change** (round 13e). `C_EV` is now found by the exact
+  profile likelihood by default, `evinf_control(c_search = "profile")`, and
+  no longer by the coordinate ascent of Randahl and Vegelius (2024),
+  `c_search = "ascent"`. The ascent can stop at a local optimum in `C_EV`;
+  on `genevzinb2` it gave `C_EV = 184` with log-likelihood -254.03, against
+  `C_EV = 170` and -251.26 at the profile maximum. Fits with the default
+  `control` therefore give different `C_EV`, coefficients and
+  log-likelihoods than before, and take longer (round13e B1).
+
+* **The data-driven `c.lim` is wider** (round 13e). With `c.lim = NULL` the
+  candidates for `C_EV` now run from the median of the positive counts up to
+  the largest observed value below the 10th-largest observation,
+  `evinf_c_lim_default(y)`. They used to start at the 90th percentile,
+  falling back to the 75th, which on `genevzinb2` (`[173, 263]`) and `hks`
+  (`[209, 8586]`) excluded the maximum. The candidates are still the unique
+  observed values: between two of them the likelihood is monotone in `C`, so
+  searching them is exact. This applies to both searches (round13e B2).
+
+* **To reproduce a fit from before round 13e**, restore both defaults. The
+  old range is `evinf_c_lim_legacy(y)`, where `y` is the response of the
+  rows the model uses:
+
+  ```r
+  y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
+  evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+         control = evinf_control(c_search = "ascent",
+                                 c.lim = evinf_c_lim_legacy(y)))
+  ```
+
+  This reproduces the earlier fits exactly, bootstrap replicates included
+  (round13e B2).
+
 ## Bug fixes
+
+* `predict()` on a `compare_models()` competitor (`zinbboot`, `zipboot`,
+  `hurdleboot`, `nbboot`, `poissonboot`) without `newdata` works for formulas
+  with transforms such as `sq(x1)` or `poly(x1, 2)`. It used to rebuild the
+  design from the stored model frame, whose columns are already transformed:
+  that failed for `sq(x1)` and was wrong for `poly()`. Each competitor now
+  keeps the data it was fitted to, and `predict()` without `newdata` equals
+  `predict()` on that data (round13e C1).
 
 * `evzinb()` and `evinb()` accept formulas that use a variable that is not a
   column of `data`, such as `d` in `poly(x1, d)`. Every formula variable used
@@ -126,11 +168,54 @@ readiness review and prepares the package for submission.
   `C_EV`. `c_profile()` and `plot_c_profile()` show the exact profile for
   these fits (round13d).
 
+* `c_search = "profile"` warm-starts its search. An ascent fit runs first;
+  every coarse-grid candidate starts from its estimates, and then again from
+  the best coarse fit, keeping the better fit at each candidate. Each
+  refinement interval is a continuation: its candidates run in order away
+  from the better of its two coarse neighbours, each starting from the fit
+  before it (round13e A2). The ascent's own `C_EV` is profiled too, so the search never ends
+  below the ascent. Started from the initial values, as before, the EM at a
+  fixed `C_EV` far from the optimum could end well short of its maximum
+  there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1). The
+  fixed-`C_EV` fits inside the search run to `max.diff.par / 10`, so that
+  candidates are compared at convergence rather than where each EM
+  stopped; the final fit keeps `max.diff.par` (round13e A3).
+
+* `evinf_control()` gains `c_boot_search`, which sets how bootstrap
+  replicates search for `C_EV` under `c_search = "profile"`. The default,
+  `"window"`, profiles the `c_profile_window` candidates either side of the
+  full-sample `C_EV` (now 3 by default, 5 in round 13d), each from the
+  full-sample estimates, and keeps the replicate's final fit inside that
+  window. `"ascent"` is the cheap alternative; it understates the bootstrap
+  spread of `C_EV`, since the ascent tends to stay where it starts.
+  `c_profile_window = "auto"` sizes the window from the full-sample profile
+  instead: every candidate between the lowest and highest point within
+  `c_window_delta` (3) log-likelihood units of the maximum, searched
+  coarse-then-refine beyond `c_window_max` (25) candidates. It is stored as
+  `object$c_boot_window`, and each replicate's window as `$c_window`
+  (round13e B3).
+
+* `n_starts > 1` under `c_search = "profile"`: the default start runs the
+  profile search, and each perturbed start jitters the coefficients it found
+  at the `C_EV` it chose and reruns the final fit from there, so
+  `object$starts` holds one kind of fit. In round 13d the perturbed starts
+  ran the ascent from a random `C_EV`. The kept fit carries the default
+  start's exact profile (round13e B4).
+
+* A verbose fit under `c_search = "profile"` says, once, how many candidates
+  it will profile and about how many fits that takes, and suggests
+  `future::plan()` when a long search would run sequentially. The hks
+  examples use the ascent: the default search takes minutes on hks without
+  a parallel plan (round13e B5).
+
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
   boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
   full sample or that many replicates are on a boundary, it suggests
-  `c_search = "profile"` or a wider `c.lim` (round13d).
+  `c_search = "profile"` or a wider `c.lim` (round13d). It also counts the
+  replicates whose `C_EV` ended on the edge of their bootstrap window, and
+  is a note suggesting a larger `c_profile_window` or `"auto"` when that is
+  more than a quarter of them (round13e B5).
 
 * `compare_models()` gains `hurdle_comparison`, a `pscl::hurdle()` competitor
   (count distribution matching the fitted model's own -- negative binomial

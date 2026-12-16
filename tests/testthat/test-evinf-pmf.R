@@ -9,7 +9,7 @@ fit_family <- function(count, zero, ...) {
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     family = evinf_family(count = count, zero = zero),
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200), ...
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200), ...
   )))
 }
 
@@ -28,7 +28,7 @@ test_that("evinf_pmf() rows sum to ~1 over a wide support, for every family", {
   }
   mi <- suppressMessages(suppressWarnings(evinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   pmf <- evinf:::evinf_pmf(mi, support = wide)
   rs <- rowSums(pmf)

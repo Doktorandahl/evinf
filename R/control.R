@@ -71,7 +71,13 @@
 #'   depending on floating-point accumulation order, and multiple starts are
 #'   the principled response. Every replicate's outcome is recorded in
 #'   \code{object$starts}; bootstrap replicates warm-start from the winning
-#'   solution, same as they would from a single-start fit.
+#'   solution, same as they would from a single-start fit. Under
+#'   \code{c_search = "profile"} (the default) the default start runs the
+#'   profile search, and the perturbed starts jitter the coefficients it
+#'   found at the \eqn{C_{EV}} it chose and rerun the final fit from there,
+#'   so every start begins at the profile's \eqn{C_{EV}}; under
+#'   \code{"ascent"} each perturbed start also draws its starting
+#'   \eqn{C_{EV}} from the candidate grid.
 #' @param start_jitter Standard deviation of the \code{N(0, start_jitter^2)}
 #'   perturbation applied to each component's starting coefficients for the
 #'   \code{n_starts - 1} perturbed starts; their starting \eqn{C_{EV}} is
@@ -92,29 +98,63 @@
 #'   bootstrap output is identical across chunk sizes for the same seed. Set
 #'   explicitly to override, e.g. \code{1L} to restore the pre-J.2 default.
 #' @param c_search How \eqn{C_{EV}} is searched for (round13d B1).
-#'   \code{"ascent"} (the default) is the ECME algorithm of Randahl and
-#'   Vegelius (2024): EM steps at a fixed \eqn{C_{EV}} alternate with a grid
-#'   update of \eqn{C_{EV}} that holds every other parameter fixed. This is
-#'   coordinate ascent, and it can stop at a local optimum in \eqn{C_{EV}}.
-#'   \code{"profile"} computes the exact profile likelihood instead: the EM is
-#'   run to convergence at each of about \code{c_profile_n} quantile-spaced
-#'   candidates, every candidate between the neighbours of the best
-#'   \code{c_profile_refine} of them is then evaluated too, and the full fit
-#'   starts from the best point found. The candidates run in parallel through
+#'   \code{"profile"} (the default since round 13e) maximises the exact
+#'   profile likelihood in \eqn{C_{EV}}. \code{"ascent"} is the ECME
+#'   algorithm of Randahl and Vegelius (2024), and was the default before:
+#'   EM steps at a fixed \eqn{C_{EV}} alternate with a grid update of
+#'   \eqn{C_{EV}} that holds every other parameter fixed. This is coordinate
+#'   ascent, and it can stop at a local optimum in \eqn{C_{EV}}. Between two
+#'   observed values the likelihood is monotone in \eqn{C_{EV}}, so every
+#'   local maximum is at an observed value and the profile is a sawtooth
+#'   with its teeth there; searching the observed values is exact.
+#'   \code{"profile"} works as follows. An
+#'   ascent fit runs first, as a warm start. The EM is then run to
+#'   convergence at each of about \code{c_profile_n} quantile-spaced
+#'   candidates, each started from the ascent estimates, and a second time
+#'   from the best of those fits, keeping the better fit at each candidate
+#'   (the EM at a fixed \eqn{C_{EV}} can end at different maxima from
+#'   different starts). Every candidate between the neighbours of the best
+#'   \code{c_profile_refine} of them is then evaluated too, in order away
+#'   from the better of its two neighbours, each started from the fit before
+#'   it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
+#'   use a tolerance of \code{max.diff.par / 10}, so that the comparison
+#'   between candidates is not decided by where each EM happened to stop. The full fit starts from the best point found. The candidates run in parallel through
 #'   the active \pkg{future} plan. The exact profile is stored on the model
-#'   (see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
-#'   \code{"profile"} searches a wider range (see Details). Each bootstrap
-#'   replicate profiles only the \code{c_profile_window} candidates either side
-#'   of the full-sample \eqn{C_{EV}}, not the whole grid, to keep its cost
+#'   (see \code{\link{c_profile}()}). Bootstrap replicates search as
+#'   \code{c_boot_search} says, not over the whole grid, to keep their cost
 #'   bounded. With \code{n_starts > 1} the profile search runs from the default
-#'   start; the perturbed starts use \code{"ascent"}.
+#'   start; each perturbed start jitters the coefficients it found, at the
+#'   \eqn{C_{EV}} it chose, and reruns its final fit (see \code{n_starts}).
 #' @param c_profile_n Number of quantile-spaced candidates in the coarse grid
 #'   of \code{c_search = "profile"}.
 #' @param c_profile_refine How many of the best coarse candidates
 #'   \code{c_search = "profile"} refines around.
-#' @param c_profile_window Number of candidates either side of the
-#'   full-sample \eqn{C_{EV}} that each bootstrap replicate profiles under
-#'   \code{c_search = "profile"}.
+#' @param c_boot_search How a bootstrap replicate searches for
+#'   \eqn{C_{EV}} under \code{c_search = "profile"} (round 13e).
+#'   \code{"window"} (the default) profiles the candidates in a window around
+#'   the full-sample \eqn{C_{EV}} (see \code{c_profile_window}), each fit
+#'   warm-started from the full-sample estimates, and the replicate's final
+#'   fit stays inside that window. This reflects the uncertainty about the
+#'   threshold. \code{"ascent"} is cheaper: each replicate runs the
+#'   coordinate ascent warm-started at the full-sample estimates. The ascent
+#'   tends to stay at the \eqn{C_{EV}} it starts from, so it understates the
+#'   bootstrap spread of \eqn{C_{EV}}. Under \code{c_search = "ascent"} every
+#'   replicate uses the ascent and this argument is unused.
+#' @param c_profile_window The bootstrap window of \code{c_boot_search =
+#'   "window"}: either a number of candidates either side of the full-sample
+#'   \eqn{C_{EV}} (default 3), or \code{"auto"}. A fixed window counts
+#'   candidate \emph{positions}, so its span in counts depends on how
+#'   densely the observed values lie near \eqn{C_{EV}}. \code{"auto"}
+#'   follows the flatness of the full-sample profile instead: the window runs
+#'   from the lowest to the highest profiled candidate whose log-likelihood is
+#'   within \code{c_window_delta} of the maximum, and holds every candidate
+#'   in between, at least one either side of \eqn{C_{EV}}. It is stored as
+#'   \code{object$c_boot_window}. A window of more than \code{c_window_max}
+#'   candidates is searched coarse-then-refine. Each replicate's own window is
+#'   stored as \code{$c_window} on the replicate.
+#' @param c_window_delta,c_window_max The log-likelihood distance from the
+#'   maximum, and the largest number of candidates searched one by one, of
+#'   \code{c_profile_window = "auto"}.
 #' @param alpha_floor,coef_limit Thresholds for flagging a bootstrap replicate
 #'   as \emph{degenerate} (\code{$degenerate}, \code{$degenerate_reason}), so it
 #'   is excluded from bootstrap summaries by default (see
@@ -130,16 +170,13 @@
 #'   already extreme.
 #'
 #' @details When \code{c.lim = NULL}, \code{evzinb()} / \code{evinb()} choose a
-#'   range from the data: the lower bound is the 90th percentile of the positive
-#'   response values (rounded down to an observed value), the upper bound is the
-#'   third-largest unique response value; if fewer than 10 unique positive values
-#'   lie in that range the lower bound drops to the 75th percentile. The chosen
-#'   range is printed with a message and stored in \code{object$control$c.lim}.
-#'
-#'   With \code{c_search = "profile"} and \code{c.lim = NULL}, the range is
-#'   wider: from the median of the positive response values up to the larger of
-#'   the range above and the value below the 10th-largest observation. Like the
-#'   default range, it is printed and stored in \code{object$control$c.lim}.
+#'   range from the data with \code{\link{evinf_c_lim_default}()}: from the
+#'   median of the positive response values up to the largest observed value
+#'   below the 10th-largest observation. The chosen range is printed with a
+#'   message and stored in \code{object$control$c.lim}. Before round 13e the
+#'   range started at the 90th (or 75th) percentile; see
+#'   \code{\link{evinf_c_lim_legacy}()} for that rule and for how to reproduce
+#'   earlier fits.
 #'
 #' @return A list of class \code{"evinf_control"}.
 #' @export
@@ -174,13 +211,17 @@ evinf_control <- function(
   n_starts = 1L,
   start_jitter = 0.5,
   chunk_size = NULL,
-  c_search = c("ascent", "profile"),
+  c_search = c("profile", "ascent"),
   c_profile_n = 15L,
   c_profile_refine = 3L,
-  c_profile_window = 5L
+  c_profile_window = 3L,
+  c_boot_search = c("window", "ascent"),
+  c_window_delta = 3,
+  c_window_max = 25L
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
   c_search <- match.arg(c_search)
+  c_boot_search <- match.arg(c_boot_search)
   control <- list(
     max.diff.par = max.diff.par,
     max.no.em.steps = max.no.em.steps,
@@ -212,7 +253,10 @@ evinf_control <- function(
     c_search = c_search,
     c_profile_n = c_profile_n,
     c_profile_refine = c_profile_refine,
-    c_profile_window = c_profile_window
+    c_profile_window = c_profile_window,
+    c_boot_search = c_boot_search,
+    c_window_delta = c_window_delta,
+    c_window_max = c_window_max
   )
   validate_evinf_control(control)
 }
@@ -258,23 +302,48 @@ validate_evinf_control <- function(control) {
     control$c_profile_refine <- 3L
   }
   if (is.null(control$c_profile_window)) {
-    control$c_profile_window <- 5L
+    control$c_profile_window <- 3L
   }
+  # round13e B3.
+  if (is.null(control$c_boot_search)) {
+    control$c_boot_search <- "window"
+  }
+  if (is.null(control$c_window_delta)) {
+    control$c_window_delta <- 3
+  }
+  if (is.null(control$c_window_max)) {
+    control$c_window_max <- 25L
+  }
+  if (!(is.character(control$c_boot_search) && length(control$c_boot_search) == 1L &&
+        control$c_boot_search %in% c("window", "ascent"))) {
+    stop("evinf_control(): `c_boot_search` must be \"window\" or \"ascent\".",
+         call. = FALSE)
+  }
+  auto_window <- identical(control$c_profile_window, "auto")
   if (!(is.character(control$c_search) && length(control$c_search) == 1L &&
         control$c_search %in% c("ascent", "profile"))) {
     stop("evinf_control(): `c_search` must be \"ascent\" or \"profile\".",
          call. = FALSE)
   }
-  for (nm in c("c_profile_n", "c_profile_refine", "c_profile_window")) {
+  for (nm in c("c_profile_n", "c_profile_refine",
+               if (!auto_window) "c_profile_window", "c_window_max")) {
     v <- control[[nm]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 || v != round(v)) {
-      stop("evinf_control(): `", nm, "` must be a single positive integer.",
-           call. = FALSE)
+      stop("evinf_control(): `", nm, "` must be a single positive integer",
+           if (nm == "c_profile_window") " or \"auto\"", ".", call. = FALSE)
     }
     control[[nm]] <- as.integer(v)
   }
   if (control$c_profile_n < 3L) {
     stop("evinf_control(): `c_profile_n` must be at least 3.", call. = FALSE)
+  }
+  if (control$c_window_max < 3L) {
+    stop("evinf_control(): `c_window_max` must be at least 3.", call. = FALSE)
+  }
+  dl <- control$c_window_delta
+  if (!is.numeric(dl) || length(dl) != 1L || !is.finite(dl) || dl <= 0) {
+    stop("evinf_control(): `c_window_delta` must be a single positive number.",
+         call. = FALSE)
   }
   # round10 J.2: NULL (the default, "auto") is left as-is, including for a
   # control object saved before this argument existed -- only an explicit,
@@ -378,8 +447,70 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
   validate_evinf_control(control)
 }
 
-# Data-driven candidate range for C_EV (audit 4.5), used when control$c.lim is NULL.
-default_c_lim <- function(y) {
+#' Data-driven candidate ranges for C_EV
+#'
+#' \code{evinf_c_lim_default()} is the candidate range for \eqn{C_{EV}} that
+#' \code{\link{evzinb}()} and \code{\link{evinb}()} search when
+#' \code{evinf_control(c.lim = NULL)}, the default. \code{evinf_c_lim_legacy()}
+#' is the rule used before round 13e, kept so earlier fits can be reproduced.
+#'
+#' \code{evinf_c_lim_default()} runs from the median of the positive
+#' response values (the smallest observed value at or above it) up to the
+#' largest observed value below the 10th-largest observation, so at least 10
+#' observations lie above every candidate. It is close to the package's
+#' original behaviour, which searched every unique value. When that range
+#' holds fewer than two observed values (very small or almost constant
+#' data), the legacy rule is used instead.
+#'
+#' \code{evinf_c_lim_legacy()} starts at the 90th percentile of the positive
+#' response values (rounded down to an observed value) and ends at the
+#' third-largest unique value; if fewer than 10 unique positive values lie in
+#' that range, the lower bound drops to the 75th percentile.
+#'
+#' @section Reproducing fits from before round 13e:
+#' Round 13e changed two defaults at once: the \eqn{C_{EV}} search
+#' (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
+#' To reproduce an earlier default fit, restore both:
+#' \preformatted{
+#' y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
+#' evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+#'        control = evinf_control(c_search = "ascent",
+#'                                c.lim = evinf_c_lim_legacy(y)))
+#' }
+#' \code{y} must be the response of the rows the model uses, that is, after
+#' rows with a missing value in any model variable are dropped (as
+#' \code{model.frame()} does above). Bootstrap replicates are reproduced as
+#' well, with the same \code{boot_seed}.
+#'
+#' @param y The response vector.
+#' @return A numeric vector of length 2, the lower and upper end of the range.
+#' @seealso \code{\link{evinf_control}()}
+#' @export
+#'
+#' @examples
+#' data(genevzinb2)
+#' evinf_c_lim_default(genevzinb2$y)
+#' evinf_c_lim_legacy(genevzinb2$y)
+evinf_c_lim_default <- function(y) {
+  y <- as.numeric(y)
+  y <- y[is.finite(y)]
+  pos <- y[y > 0]
+  uy <- sort(unique(y))
+  if (length(pos)) {
+    lo <- min(uy[uy >= stats::quantile(pos, 0.5, names = FALSE)])
+    tenth <- sort(y, decreasing = TRUE)[min(10L, length(y))]
+    below <- uy[uy < tenth]
+    if (length(below) && max(below) > lo) {
+      return(c(lo, max(below)))
+    }
+  }
+  evinf_c_lim_legacy(y)
+}
+
+#' @rdname evinf_c_lim_default
+#' @export
+evinf_c_lim_legacy <- function(y) {
+  y <- as.numeric(y)
   y <- y[is.finite(y)]
   pos <- y[y > 0]
   uniq_pos <- sort(unique(pos))
@@ -406,12 +537,9 @@ default_c_lim <- function(y) {
 # Resolve NULL c.lim / init.C against the response, message once, flag the default.
 evinf_resolve_c <- function(control, y) {
   if (is.null(control$c.lim)) {
-    control$c.lim <- default_c_lim(y)
-    # round13d B1: the exact profile search is cheap enough per candidate to
-    # search a wider range than the coordinate ascent's default.
-    if (identical(control$c_search, "profile")) {
-      control$c.lim <- range(evinf_profile_candidates(y, control$c.lim))
-    }
+    # round13e B2: one rule for both searches (evinf_c_lim_legacy() is the
+    # pre-13e rule).
+    control$c.lim <- evinf_c_lim_default(y)
     control$c_lim_default <- TRUE
     message(
       "evinf: using a data-driven candidate range for C_EV: [",

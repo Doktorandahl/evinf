@@ -485,11 +485,17 @@ run_evzinb <- function(
 #' # for the Pareto (extreme-value) component (see `?hks`).
 #' \donttest{
 #' data(hks)
+#' # The default C_EV search (c_search = "profile") over the default range
+#' # takes minutes on hks without a parallel plan, so this example searches a
+#' # narrow range around the profile maximum (C_EV = 195) with the cheaper
+#' # ascent. Set future::plan(future::multisession) and drop `control` for
+#' # the default search.
 #' hks_mod <- evzinb(
 #'   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
 #'     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
 #'   formula_pareto = ~ log1p(troopLag),
-#'   data = hks, n_bootstraps = 2, multicore = FALSE
+#'   data = hks, n_bootstraps = 2, multicore = FALSE,
+#'   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 #' )
 #' summary(hks_mod)
 #' glance(hks_mod)
@@ -672,7 +678,8 @@ bootrun_evzinb <- function(
   Ini.Val$C <- object$coef$C
   capture.output(
     evzinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evzinb",
-                          full_sample = FALSE, family = object$family %||% evinf_family())
+                          full_sample = FALSE, family = object$family %||% evinf_family(),
+                          boot_window = object$c_boot_window)
   )
   evzinb_boot$par.mat$Beta.multinom.ZC <- as.numeric(
     evzinb_boot$par.mat$Beta.multinom.ZC

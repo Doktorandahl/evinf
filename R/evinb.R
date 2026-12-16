@@ -350,7 +350,8 @@ bootrun_evinb <- function(
   Ini.Val$C <- object$coef$C
   capture.output(
     evinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evinb",
-                         full_sample = FALSE, family = object$family %||% evinf_family())
+                         full_sample = FALSE, family = object$family %||% evinf_family(),
+                          boot_window = object$c_boot_window)
   )
 
   evinb_boot$par.mat$Beta.multinom.PL <- as.numeric(
@@ -474,11 +475,17 @@ bootrun_evinb <- function(
 #'
 #' \donttest{
 #' data(hks)
+#' # The default C_EV search (c_search = "profile") over the default range
+#' # takes minutes on hks without a parallel plan, so this example searches a
+#' # narrow range around the profile maximum (C_EV = 195) with the cheaper
+#' # ascent. Set future::plan(future::multisession) and drop `control` for
+#' # the default search.
 #' hks_mod <- evinb(
 #'   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
 #'     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
 #'   formula_pareto = ~ log1p(troopLag),
-#'   data = hks, n_bootstraps = 2, multicore = FALSE
+#'   data = hks, n_bootstraps = 2, multicore = FALSE,
+#'   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 #' )
 #' }
 evinb <- function(

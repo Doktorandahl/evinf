@@ -14,7 +14,7 @@ test_that("n_starts = 1 is bit-identical to a plain fit (round10 G.1)", {
   )))
   m_explicit <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 1)
+    control = evinf::evinf_control(n_starts = 1)
   )))
   expect_identical(m_plain$log.lik, m_explicit$log.lik)
   expect_identical(unname(m_plain$coef$Beta.NB), unname(m_explicit$coef$Beta.NB))
@@ -27,9 +27,9 @@ test_that("n_starts = 10 recovers at least the known-good optimum on the factor 
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 10, start_jitter = 0.5)
+    control = .legacy_control(y ~ x1 + g, d, n_starts = 10, start_jitter = 0.5)
   )))
-  # round8/round9 review history: the good optimum on this example is
+  # round8/round9 review history (under the pre-13e default control): the good optimum on this example is
   # log-lik ~= -253.555; a worse accumulation path can land near -253.68 or
   # below. n_starts = 10 should reach at least the good one (often better).
   expect_gt(m10$log.lik, -253.6)
@@ -47,7 +47,7 @@ test_that("n_starts reproduces with the same start_seed", {
   d <- genevzinb2_factor()
   fit <- function(seed) suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE, multicore = FALSE,
-    start_seed = seed, control = evinf_control(n_starts = 4, start_jitter = 0.5)
+    start_seed = seed, control = .ascent_control(n_starts = 4, start_jitter = 0.5)
   )))
   m_a <- fit(123)
   m_b <- fit(123)
@@ -59,7 +59,7 @@ test_that("glance()/print() report n_starts / n_starts_at_best (round10 G.1)", {
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   g <- glance(m10)
   expect_equal(g$n_starts, 5L)
@@ -79,7 +79,7 @@ test_that("bootstraps warm-start from the winning (not the default) start (round
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-    verbose = FALSE, control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    verbose = FALSE, control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   expect_length(m10$bootstraps, 2L)
   ok <- !vapply(m10$bootstraps, inherits, logical(1), "try-error")
@@ -97,7 +97,7 @@ test_that("plot(type = 'trace') works for single- and multi-start fits (round10 
   d <- genevzinb2_factor()
   m5 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   p5 <- plot(m5, type = "trace")
   expect_s3_class(p5, "ggplot")
@@ -178,7 +178,7 @@ test_that("check_evinf() adds a start-agreement row only when n_starts > 1 (roun
   d <- genevzinb2_factor()
   m5 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   expect_true("Multiple starts agree" %in% check_evinf(m5)$check)
 })
@@ -194,7 +194,7 @@ test_that("check_evinf() adds an OOB-fraction row only for the block schemes (ro
   m_block <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, block = id, time = tm, bootstrap_scheme = "moving_block",
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true("Out-of-bag fraction (block scheme)" %in% check_evinf(m_block)$check)
 })
@@ -297,4 +297,65 @@ test_that("check_evinf()'s boundary row suggests c_search = \"profile\" (round13
   r <- row(m)
   expect_false(grepl("c_search", r$detail))
   expect_match(r$detail, "wider c.lim", fixed = TRUE)
+})
+
+test_that("check_evinf()'s boundary row counts replicates on their window's edge (round13e B5)", {
+  row <- function(m) {
+    cc <- check_evinf(m)
+    cc[cc$check == "C_EV on candidate-grid boundary", ]
+  }
+  m <- fit_evzinb_fast(n_bootstraps = 4)
+  m$coef$C <- stats::median(m$c_profile$c)
+  m$n_c_on_boundary <- 0L
+  m$control$c_search <- "profile"
+  win <- function(m, edges) {
+    for (i in seq_along(m$bootstraps)) {
+      C <- m$bootstraps[[i]]$coef$C
+      m$bootstraps[[i]]$c_window <- if (edges[i]) c(C, C + 10) else c(C - 10, C + 10)
+    }
+    m
+  }
+  # One of 4 on the edge (25%, not more): ok, with the count.
+  r <- row(win(m, c(TRUE, FALSE, FALSE, FALSE)))
+  expect_equal(r$status, "ok")
+  expect_match(r$detail, "1 of 4 bootstrap replicates' C_EV lies on the edge of its search window.",
+               fixed = TRUE)
+  # Two of 4: a note pointing at the window.
+  r <- row(win(m, c(TRUE, TRUE, FALSE, FALSE)))
+  expect_equal(r$status, "note")
+  expect_match(r$detail, "c_profile_window = \"auto\"", fixed = TRUE)
+  # Replicates without a window (the ascent) add nothing.
+  expect_no_match(row(m)$detail, "search window", fixed = TRUE)
+})
+
+test_that("a verbose profile fit says how many candidates and fits it will run (round13e B5)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  msgs <- character(0)
+  withCallingHandlers(
+    utils::capture.output(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
+                                 verbose = TRUE)),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  hit <- grep("profiling C_EV over", msgs, value = TRUE)
+  expect_length(hit, 1L)
+  expect_match(hit, "over 9 candidates in [30, 173]: about 17 fixed-C_EV fits, on 1 worker.",
+               fixed = TRUE)
+  # A long sequential search gets the future::plan() hint.
+  ctl <- .ascent_control(c_search = "profile", c.lim = c(1, 1e4))
+  ctl$c.lim <- c(1, 1e4)
+  y <- c(seq_len(300), rep(0, 50))
+  expect_message(evinf:::evinf_profile_message(y, ctl), "future::plan")
+  # Not verbose: no message.
+  msgs <- character(0)
+  withCallingHandlers(
+    suppressWarnings(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE)),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_false(any(grepl("profiling C_EV", msgs)))
 })

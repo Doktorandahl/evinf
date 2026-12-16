@@ -10,7 +10,7 @@ fit_evzinb_hurdle_fast <- function(...) {
     y ~ x1 + x2 + x3, data = genevzinb2,
     family = evinf_family(zero = "hurdle"), n_bootstraps = 4, boot_seed = 1,
     multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }
@@ -21,7 +21,7 @@ fit_evzinb_hurdle_poisson_fast <- function(...) {
     y ~ x1 + x2 + x3, data = genevzinb2,
     family = evinf_family(count = "poisson", zero = "hurdle"),
     n_bootstraps = 4, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }
@@ -188,7 +188,7 @@ test_that("a weighted hurdle fit's competitor is weighted, matching a pscl::hurd
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
   d$w <- w_int
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
 
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = d, weights = w,
@@ -218,7 +218,7 @@ test_that("predict() on an asymmetric-formula hurdle competitor works for every 
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, formula_zi = ~x1, data = genevzinb2,
     family = evinf_family(zero = "hurdle"),
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     n_bootstraps = 4, boot_seed = 1, multicore = FALSE, verbose = FALSE
   )))
   comp <- suppressWarnings(compare_models(m, multicore = FALSE))
@@ -268,7 +268,7 @@ test_that("an offset model's hurdle competitor keeps the offset", {
     y ~ x1 + x2 + offset(log(ex)), data = d,
     family = evinf_family(zero = "hurdle"),
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   comp <- suppressWarnings(compare_models(m, multicore = FALSE))
 
