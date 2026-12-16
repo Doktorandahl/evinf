@@ -298,3 +298,64 @@ test_that("check_evinf()'s boundary row suggests c_search = \"profile\" (round13
   expect_false(grepl("c_search", r$detail))
   expect_match(r$detail, "wider c.lim", fixed = TRUE)
 })
+
+test_that("check_evinf()'s boundary row counts replicates on their window's edge (round13e B5)", {
+  row <- function(m) {
+    cc <- check_evinf(m)
+    cc[cc$check == "C_EV on candidate-grid boundary", ]
+  }
+  m <- fit_evzinb_fast(n_bootstraps = 4)
+  m$coef$C <- stats::median(m$c_profile$c)
+  m$n_c_on_boundary <- 0L
+  m$control$c_search <- "profile"
+  win <- function(m, edges) {
+    for (i in seq_along(m$bootstraps)) {
+      C <- m$bootstraps[[i]]$coef$C
+      m$bootstraps[[i]]$c_window <- if (edges[i]) c(C, C + 10) else c(C - 10, C + 10)
+    }
+    m
+  }
+  # One of 4 on the edge (25%, not more): ok, with the count.
+  r <- row(win(m, c(TRUE, FALSE, FALSE, FALSE)))
+  expect_equal(r$status, "ok")
+  expect_match(r$detail, "1 of 4 bootstrap replicates' C_EV lies on the edge of its search window.",
+               fixed = TRUE)
+  # Two of 4: a note pointing at the window.
+  r <- row(win(m, c(TRUE, TRUE, FALSE, FALSE)))
+  expect_equal(r$status, "note")
+  expect_match(r$detail, "c_profile_window = \"auto\"", fixed = TRUE)
+  # Replicates without a window (the ascent) add nothing.
+  expect_no_match(row(m)$detail, "search window", fixed = TRUE)
+})
+
+test_that("a verbose profile fit says how many candidates and fits it will run (round13e B5)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  msgs <- character(0)
+  withCallingHandlers(
+    utils::capture.output(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
+                                 verbose = TRUE)),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  hit <- grep("profiling C_EV over", msgs, value = TRUE)
+  expect_length(hit, 1L)
+  expect_match(hit, "over 9 candidates in [30, 173]: about 17 fixed-C_EV fits, on 1 worker.",
+               fixed = TRUE)
+  # A long sequential search gets the future::plan() hint.
+  ctl <- .ascent_control(c_search = "profile", c.lim = c(1, 1e4))
+  ctl$c.lim <- c(1, 1e4)
+  y <- c(seq_len(300), rep(0, 50))
+  expect_message(evinf:::evinf_profile_message(y, ctl), "future::plan")
+  # Not verbose: no message.
+  msgs <- character(0)
+  withCallingHandlers(
+    suppressWarnings(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE)),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_false(any(grepl("profiling C_EV", msgs)))
+})

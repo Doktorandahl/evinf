@@ -17,6 +17,36 @@ evinf_em_fit_silent <- function(y, x.obj, ini.val, control, model, family,
   out
 }
 
+# The one message a verbose full-sample fit under c_search = "profile" gives
+# before it starts (round13e B5): the number of candidates and about how many
+# fixed-C_EV fits the search will run, with a hint to set a parallel plan
+# when a long search would run sequentially.
+evinf_profile_message <- function(y, control) {
+  cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
+  n <- length(cand)
+  n_coarse <- min(n, control$c_profile_n)
+  # Coarse grid twice, the refinement intervals around the best coarse points
+  # (about c_profile_refine of them, each two coarse gaps wide), and the
+  # ascent's own C_EV when it can lie off the coarse grid.
+  n_refine <- if (n > n_coarse) {
+    min(n - n_coarse,
+        control$c_profile_refine * 2L * ceiling((n - n_coarse) / max(1L, n_coarse - 1L)))
+  } else {
+    0L
+  }
+  n_fits <- 2L * n_coarse - 1L + n_refine + as.integer(n > n_coarse)
+  workers <- future::nbrOfWorkers()
+  message(
+    "evinf: profiling C_EV over ", n, " candidates in [", control$c.lim[1], ", ",
+    control$c.lim[2], "]: about ", n_fits, " fixed-C_EV fits, on ", workers,
+    " worker", if (workers != 1L) "s", ".",
+    if (workers == 1L && n_fits > 50L) {
+      paste0("\nevinf: set future::plan(future::multisession) to run them in ",
+             "parallel.")
+    }
+  )
+}
+
 # Perturb one starting point (round10 G.1): each component's coefficients
 # jittered by N(0, start_jitter^2); C_EV drawn uniformly from the candidate
 # grid instead of jittered, since it must stay one of the discrete candidates.
@@ -61,6 +91,9 @@ evinf_jitter_ini_val <- function(ini.val, start_jitter, c_candidates) {
 evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
                              verbose = FALSE, start_seed = NULL) {
   n_starts <- control$n_starts %||% 1L
+  if (verbose && identical(control$c_search, "profile")) {
+    evinf_profile_message(y, control)
+  }
 
   if (n_starts <= 1L) {
     best <- if (verbose) {

@@ -194,11 +194,20 @@ readiness review and prepares the package for submission.
   ran the ascent from a random `C_EV`. The kept fit carries the default
   start's exact profile (round13e B4).
 
+* A verbose fit under `c_search = "profile"` says, once, how many candidates
+  it will profile and about how many fits that takes, and suggests
+  `future::plan()` when a long search would run sequentially. The hks
+  examples use the ascent: the default search takes minutes on hks without
+  a parallel plan (round13e B5).
+
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
   boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
   full sample or that many replicates are on a boundary, it suggests
-  `c_search = "profile"` or a wider `c.lim` (round13d).
+  `c_search = "profile"` or a wider `c.lim` (round13d). It also counts the
+  replicates whose `C_EV` ended on the edge of their bootstrap window, and
+  is a note suggesting a larger `c_profile_window` or `"auto"` when that is
+  more than a quarter of them (round13e B5).
 
 * `compare_models()` gains `hurdle_comparison`, a `pscl::hurdle()` competitor
   (count distribution matching the fitted model's own -- negative binomial

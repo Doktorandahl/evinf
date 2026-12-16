@@ -75,11 +75,16 @@ check_evinf <- function(object) {
     0
   }
   many_boot_bnd <- boot_share_bnd > 0.25
-  suggestion <- if (identical(object$control$c_search, "profile")) {
+  # round13e B5: under c_boot_search = "window" a replicate's C_EV on the edge
+  # of its own window says the window was too narrow for that resample.
+  n_win <- evinf_c_window_edge_count(object$bootstraps)
+  many_win_edge <- isTRUE(n_win$n > 0) && n_win$edge / n_win$n > 0.25
+  profile <- identical(object$control$c_search, "profile")
+  suggestion <- if (profile) {
     " Consider a wider c.lim in evinf_control()."
   } else {
-    paste0(" Consider c_search = \"profile\" (an exact-profile search for C_EV) ",
-           "or a wider c.lim in evinf_control().")
+    paste0(" Consider c_search = \"profile\" (an exact-profile search for C_EV, ",
+           "the default) or a wider c.lim in evinf_control().")
   }
   boundary_detail <- if (on_boundary) {
     paste0("The fitted C_EV (", object$coef$C, ") lies on the edge of the candidate range.")
@@ -95,8 +100,20 @@ check_evinf <- function(object) {
   if (on_boundary || many_boot_bnd) {
     boundary_detail <- paste0(boundary_detail, suggestion)
   }
+  if (isTRUE(n_win$n > 0)) {
+    boundary_detail <- paste0(
+      boundary_detail, " ", n_win$edge, " of ", n_win$n,
+      " bootstrap replicates' C_EV lies on the edge of its search window",
+      if (many_win_edge) {
+        paste0(" -- the window may be too narrow; consider a larger ",
+               "c_profile_window, or c_profile_window = \"auto\".")
+      } else {
+        "."
+      }
+    )
+  }
   add("C_EV on candidate-grid boundary",
-      if (on_boundary) "warning" else if (many_boot_bnd) "note" else "ok",
+      if (on_boundary) "warning" else if (many_boot_bnd || many_win_edge) "note" else "ok",
       boundary_detail)
 
   # --- Fitted Pareto shape vs the floor -------------------------------------
@@ -183,4 +200,15 @@ print.evinf_check <- function(x, ...) {
     cat("         ", x$detail[i], "\n", sep = "")
   }
   invisible(x)
+}
+
+# round13e B5: how many usable-or-not (but not failed) bootstrap replicates
+# searched a C_EV window (c_boot_search = "window"), and how many of them
+# ended on its edge. A window of a single candidate is not counted.
+evinf_c_window_edge_count <- function(boots) {
+  w <- Filter(function(b) !inherits(b, "try-error") && length(b$c_window) == 2L &&
+                b$c_window[2] > b$c_window[1], boots %||% list())
+  edge <- vapply(w, function(b) b$coef$C <= b$c_window[1] || b$coef$C >= b$c_window[2],
+                 logical(1))
+  list(n = length(w), edge = sum(edge))
 }
