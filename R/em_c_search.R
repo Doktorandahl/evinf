@@ -48,7 +48,8 @@ evinf_par_as_ini <- function(par) {
 #   2. the coarse grid, every point warm-started from the ascent estimates;
 #   3. the coarse grid again, warm-started from the best coarse fit, keeping
 #      the better of the two fits at each C (the fixed-C EM ends at different
-#      maxima from different starts: round 13d, failure mode 4);
+#      maxima from different starts: round 13d, failure mode 4); since
+#      round13f A4 only near the best (evinf_second_pass_points());
 #   4. every candidate strictly between the coarse neighbours of the best
 #      `c_profile_refine` coarse points, in a continuation from the better of
 #      its two coarse neighbours (round13e A2);
@@ -93,11 +94,13 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   ab <- evinf_abandon_rule(asc$log.lik, control)
   fits <- run(lapply(coarse, function(C) list(C = C, ini = ini_asc, abandon = ab)))
 
-  # 3. Again from the best coarse fit; keep the better fit at each C.
+  # 3. Again from the best coarse fit; keep the better fit at each C. Only
+  # the coarse points within 5 log-likelihood units of the best, and their
+  # coarse neighbours, are fitted again (round13f A4).
   best1 <- which.max(ll_of(fits))
   if (length(best1) && length(coarse) > 1L) {
     ini_b <- evinf_par_as_ini(fits[[best1]]$par)
-    redo <- setdiff(seq_along(coarse), best1)
+    redo <- setdiff(evinf_second_pass_points(ll_of(fits)), best1)
     ab <- evinf_abandon_rule(max(ll_of(fits)), control)
     fits2 <- run(lapply(coarse[redo], function(C) list(C = C, ini = ini_b, abandon = ab)))
     for (j in seq_along(redo)) {
@@ -163,6 +166,16 @@ evinf_profile_continue <- function(fits, control, refit) {
     }
   }
   fits
+}
+
+# The coarse points the second coarse pass fits again (round13f A4): those
+# within 5 log-likelihood units of the best first-pass fit, and each one's
+# immediate coarse neighbours. Far below the best, a better fit from another
+# start would not change which candidate wins.
+evinf_second_pass_points <- function(ll, delta = 5) {
+  near <- which(ll >= max(ll) - delta)
+  k <- sort(unique(c(near - 1L, near, near + 1L)))
+  k[k >= 1L & k <= length(ll)]
 }
 
 # The number of best candidates evinf_profile_polish() re-fits.

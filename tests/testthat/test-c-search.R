@@ -166,14 +166,15 @@ test_that("evinb() supports c_search = \"profile\" (round13d B1)", {
 
 # ---- Round 13e A1: warm starts in the full-sample profile search ------------
 
-test_that("the profile search warm-starts its coarse grid from an ascent fit, twice (round13e A1)", {
+test_that("the profile search warm-starts its coarse grid from an ascent fit, then near the best again (round13e A1, round13f A4)", {
   data(genevzinb2, package = "evinf", envir = environment())
   calls <- list()
   real <- evinf:::evinf_fit_at_c_item
   local_mocked_bindings(
     evinf_fit_at_c_item = function(item, ...) {
       out <- real(item, ...)
-      calls[[length(calls) + 1L]] <<- list(C = item$C, ini = item$ini, loglik = out$loglik)
+      calls[[length(calls) + 1L]] <<- list(C = item$C, ini = item$ini, loglik = out$loglik,
+                                           par = out$par)
       out
     },
     .package = "evinf"
@@ -197,16 +198,25 @@ test_that("the profile search warm-starts its coarse grid from an ascent fit, tw
     expect_equal(as.numeric(f$ini$Beta.PL), as.numeric(asc$par.mat$Beta.PL))
     expect_equal(as.numeric(f$ini$Beta.NB), as.numeric(asc$par.mat$Beta.NB))
   }
-  # The second pass: every other coarse point, from the best first-pass fit.
+  # The second pass, from the best first-pass fit: the coarse points within
+  # 5 log-likelihood units of the best and their neighbours (round13f A4).
   ll1 <- vapply(first, `[[`, numeric(1), "loglik")
-  second <- calls[length(coarse) + seq_len(length(coarse) - 1L)]
-  expect_equal(vapply(second, `[[`, numeric(1), "C"), coarse[-which.max(ll1)])
+  near <- which(ll1 >= max(ll1) - 5)
+  redo <- setdiff(intersect(sort(unique(c(near - 1L, near, near + 1L))), seq_along(coarse)),
+                  which.max(ll1))
+  expect_lt(length(redo), length(coarse) - 1L)
+  second <- calls[length(coarse) + seq_along(redo)]
+  expect_equal(vapply(second, `[[`, numeric(1), "C"), coarse[redo])
+  for (f in second) {
+    expect_equal(as.numeric(f$ini$Beta.PL),
+                 as.numeric(first[[which.max(ll1)]]$par$Beta.PL))
+  }
   # The stored profile keeps the better of the two fits at each coarse C
   # (or, for the best three candidates, their tighter re-fit, round13f A1).
   cp <- c_profile(m)
   polished <- vapply(utils::tail(calls, 3L), `[[`, numeric(1), "C")
   for (k in seq_along(coarse)) {
-    both <- vapply(Filter(function(f) f$C == coarse[k], calls[seq_len(2L * length(coarse) - 1L)]),
+    both <- vapply(Filter(function(f) f$C == coarse[k], calls[seq_len(length(coarse) + length(redo))]),
                    `[[`, numeric(1), "loglik")
     if (coarse[k] %in% polished) {
       expect_gte(cp$loglik[cp$c == coarse[k]], max(both))
@@ -281,6 +291,14 @@ test_that("search fits use max.diff.par and only the best 3 are re-fitted tighte
   # The selected C_EV is the best of the re-fitted three.
   cp <- c_profile(m)
   expect_equal(m$coef$C, cp$c[which.max(cp$loglik)])
+})
+
+test_that("the second coarse pass covers the points within 5 units of the best and their neighbours (round13f A4)", {
+  ll <- c(-100, -30, -12, -10, -14, -16, -40, -11)
+  expect_equal(evinf:::evinf_second_pass_points(ll), c(2, 3, 4, 5, 6, 7, 8))
+  expect_equal(evinf:::evinf_second_pass_points(c(-1, -50, -60, -70)), c(1, 2))
+  expect_equal(evinf:::evinf_second_pass_points(c(-50, -60, -1)), c(2, 3))
+  expect_equal(evinf:::evinf_second_pass_points(c(-Inf, -3, -Inf)), 1:3)
 })
 
 test_that("evinf_profile_polish() keeps the best of the re-fits (round13f A1)", {

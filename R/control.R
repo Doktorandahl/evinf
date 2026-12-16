@@ -110,10 +110,11 @@
 #'   \code{"profile"} works as follows. An
 #'   ascent fit runs first, as a warm start. The EM is then run to
 #'   convergence at each of about \code{c_profile_n} quantile-spaced
-#'   candidates, each started from the ascent estimates, and a second time
-#'   from the best of those fits, keeping the better fit at each candidate
-#'   (the EM at a fixed \eqn{C_{EV}} can end at different maxima from
-#'   different starts). Every candidate between the neighbours of the best
+#'   candidates, each started from the ascent estimates; those within 5
+#'   log-likelihood units of the best, and their neighbours, are fitted a
+#'   second time from the best of those fits, keeping the better fit at each
+#'   candidate (the EM at a fixed \eqn{C_{EV}} can end at different maxima
+#'   from different starts). Every candidate between the neighbours of the best
 #'   \code{c_profile_refine} of them is then evaluated too, in order away
 #'   from the better of its two neighbours, each started from the fit before
 #'   it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits

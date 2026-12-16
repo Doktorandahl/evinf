@@ -63,7 +63,9 @@ readiness review and prepares the package for submission.
   After 20 EM steps, a search fit more than `c_profile_abandon = 10`
   log-likelihood units below the best of the search's previous stage, whose
   last 5 steps closed less than 1% of that gap, is stopped and flagged
-  `abandoned` in `c_profile()` (round13f A3).
+  `abandoned` in `c_profile()` (round13f A3). The second coarse pass fits
+  again only the coarse candidates within 5 log-likelihood units of the
+  best and their neighbours (round13f A4).
 
 ## Bug fixes
 
