@@ -53,26 +53,17 @@ Bootstrap coefficient extractor
 \examples{
 \donttest{
 data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-coefficient_extractor(model, component = 'all')
-}
-\donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-zinb_comp <- compare_models(model)
-coefficient_extractor(zinb_comp$zinb)
-}
-\donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2,
-                 family = evinf_family(zero = "hurdle"), n_bootstraps = 5)
-hurdle_comp <- compare_models(model)
-coefficient_extractor(hurdle_comp$hurdle)
-}
-\donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-zinb_comp <- compare_models(model)
-coefficient_extractor(zinb_comp$nb)
+model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
+# The four components of the model, one at a time or all together.
+coefficient_extractor(model, component = "count")
+coefficient_extractor(model, component = "zero")
+coefficient_extractor(model, component = "evi")
+coefficient_extractor(model, component = "pareto")
+coefficient_extractor(model, component = "all")
+# The competitors of compare_models(), from the same fit.
+comp <- compare_models(model, hurdle_comparison = TRUE)
+coefficient_extractor(comp$zinb)
+coefficient_extractor(comp$hurdle)
+coefficient_extractor(comp$nb)
 }
 }
