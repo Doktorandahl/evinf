@@ -323,7 +323,7 @@ test_that("check_evinf()'s boundary row counts replicates on their window's edge
   # Two of 4: a note pointing at the window.
   r <- row(win(m, c(TRUE, TRUE, FALSE, FALSE)))
   expect_equal(r$status, "note")
-  expect_match(r$detail, "c_profile_window = \"auto\"", fixed = TRUE)
+  expect_match(r$detail, "c_boot_search = \"ascent\"", fixed = TRUE)
   # Replicates without a window (the ascent) add nothing.
   expect_no_match(row(m)$detail, "search window", fixed = TRUE)
 })

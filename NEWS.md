@@ -228,12 +228,12 @@ readiness review and prepares the package for submission.
   full-sample estimates, and keeps the replicate's final fit inside that
   window. `"ascent"` is the cheap alternative; it understates the bootstrap
   spread of `C_EV`, since the ascent tends to stay where it starts.
-  `c_profile_window = "auto"` sizes the window from the full-sample profile
-  instead: every candidate between the lowest and highest point within
-  `c_window_delta` (3) log-likelihood units of the maximum, searched
-  coarse-then-refine beyond `c_window_max` (25) candidates. It is stored as
-  `object$c_boot_window`, and each replicate's window as `$c_window`
-  (round13e B3).
+  Each replicate's window is stored as `$c_window` (round13e B3). Round 13e
+  also had `c_profile_window = "auto"`, a window sized from the flat part of
+  the full-sample profile, with `c_window_delta` and `c_window_max`; it is
+  removed again (round13f B2). It reproduced the window of 1 on `genevzinb2`,
+  took 136 minutes for 300 `hks` replicates, and put about a third of the
+  replicates on the window's edge on both data sets.
 
 * `n_starts > 1` under `c_search = "profile"`: the default start runs the
   profile search, and each perturbed start jitters the coefficients it found

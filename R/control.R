@@ -157,20 +157,11 @@
 #'   bootstrap spread of \eqn{C_{EV}}. Under \code{c_search = "ascent"} every
 #'   replicate uses the ascent and this argument is unused.
 #' @param c_profile_window The bootstrap window of \code{c_boot_search =
-#'   "window"}: either a number of candidates either side of the full-sample
-#'   \eqn{C_{EV}} (default 3), or \code{"auto"}. A fixed window counts
-#'   candidate \emph{positions}, so its span in counts depends on how
-#'   densely the observed values lie near \eqn{C_{EV}}. \code{"auto"}
-#'   follows the flatness of the full-sample profile instead: the window runs
-#'   from the lowest to the highest profiled candidate whose log-likelihood is
-#'   within \code{c_window_delta} of the maximum, and holds every candidate
-#'   in between, at least one either side of \eqn{C_{EV}}. It is stored as
-#'   \code{object$c_boot_window}. A window of more than \code{c_window_max}
-#'   candidates is searched coarse-then-refine. Each replicate's own window is
-#'   stored as \code{$c_window} on the replicate.
-#' @param c_window_delta,c_window_max The log-likelihood distance from the
-#'   maximum, and the largest number of candidates searched one by one, of
-#'   \code{c_profile_window = "auto"}.
+#'   "window"}: the number of candidates either side of the full-sample
+#'   \eqn{C_{EV}} (default 3). It counts candidate \emph{positions}, so its
+#'   span in counts depends on how densely the observed values lie near
+#'   \eqn{C_{EV}}. Each replicate's window is stored as \code{$c_window} on
+#'   the replicate.
 #' @param alpha_floor,coef_limit Thresholds for flagging a bootstrap replicate
 #'   as \emph{degenerate} (\code{$degenerate}, \code{$degenerate_reason}), so it
 #'   is excluded from bootstrap summaries by default (see
@@ -233,9 +224,7 @@ evinf_control <- function(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("window", "ascent"),
-  c_window_delta = 3,
-  c_window_max = 25L
+  c_boot_search = c("window", "ascent")
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
   c_search <- match.arg(c_search)
@@ -274,9 +263,7 @@ evinf_control <- function(
     c_profile_maxit = c_profile_maxit,
     c_profile_abandon = c_profile_abandon,
     c_profile_window = c_profile_window,
-    c_boot_search = c_boot_search,
-    c_window_delta = c_window_delta,
-    c_window_max = c_window_max
+    c_boot_search = c_boot_search
   )
   validate_evinf_control(control)
 }
@@ -339,42 +326,27 @@ validate_evinf_control <- function(control) {
   if (is.null(control$c_boot_search)) {
     control$c_boot_search <- "window"
   }
-  if (is.null(control$c_window_delta)) {
-    control$c_window_delta <- 3
-  }
-  if (is.null(control$c_window_max)) {
-    control$c_window_max <- 25L
-  }
   if (!(is.character(control$c_boot_search) && length(control$c_boot_search) == 1L &&
         control$c_boot_search %in% c("window", "ascent"))) {
     stop("evinf_control(): `c_boot_search` must be \"window\" or \"ascent\".",
          call. = FALSE)
   }
-  auto_window <- identical(control$c_profile_window, "auto")
   if (!(is.character(control$c_search) && length(control$c_search) == 1L &&
         control$c_search %in% c("ascent", "profile"))) {
     stop("evinf_control(): `c_search` must be \"ascent\" or \"profile\".",
          call. = FALSE)
   }
   for (nm in c("c_profile_n", "c_profile_refine", "c_profile_maxit",
-               if (!auto_window) "c_profile_window", "c_window_max")) {
+               "c_profile_window")) {
     v <- control[[nm]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 || v != round(v)) {
-      stop("evinf_control(): `", nm, "` must be a single positive integer",
-           if (nm == "c_profile_window") " or \"auto\"", ".", call. = FALSE)
+      stop("evinf_control(): `", nm, "` must be a single positive integer.",
+           call. = FALSE)
     }
     control[[nm]] <- as.integer(v)
   }
   if (control$c_profile_n < 3L) {
     stop("evinf_control(): `c_profile_n` must be at least 3.", call. = FALSE)
-  }
-  if (control$c_window_max < 3L) {
-    stop("evinf_control(): `c_window_max` must be at least 3.", call. = FALSE)
-  }
-  dl <- control$c_window_delta
-  if (!is.numeric(dl) || length(dl) != 1L || !is.finite(dl) || dl <= 0) {
-    stop("evinf_control(): `c_window_delta` must be a single positive number.",
-         call. = FALSE)
   }
   # round10 J.2: NULL (the default, "auto") is left as-is, including for a
   # control object saved before this argument existed -- only an explicit,

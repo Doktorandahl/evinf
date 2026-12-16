@@ -350,8 +350,7 @@ bootrun_evinb <- function(
   Ini.Val$C <- object$coef$C
   capture.output(
     evinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evinb",
-                         full_sample = FALSE, family = object$family %||% evinf_family(),
-                          boot_window = object$c_boot_window)
+                         full_sample = FALSE, family = object$family %||% evinf_family())
   )
 
   evinb_boot$par.mat$Beta.multinom.PL <- as.numeric(

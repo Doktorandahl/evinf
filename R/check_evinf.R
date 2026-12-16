@@ -106,7 +106,7 @@ check_evinf <- function(object) {
       " bootstrap replicates' C_EV lies on the edge of its search window",
       if (many_win_edge) {
         paste0(" -- the window may be too narrow; consider a larger ",
-               "c_profile_window, or c_profile_window = \"auto\".")
+               "c_profile_window, or c_boot_search = \"ascent\".")
       } else {
         "."
       }

@@ -190,17 +190,9 @@ evinf_run_starts_profile <- function(y, x.obj, ini.val, control, model, family,
     chunk_size = control$chunk_size
   )
   res <- evinf_starts_result(c(list(first), rest), start_seed)
-  # Whichever start wins, the exact profile is the default start's, and an
-  # "auto" bootstrap window is centred on the winner's C_EV.
+  # Whichever start wins, the exact profile is the default start's.
   res$best$c_profile <- first$c_profile
   res$best$c_profile_type <- first$c_profile_type
-  if (!is.null(first$c_boot_window)) {
-    cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
-    res$best$c_boot_window <- evinf_auto_c_window(
-      first$c_profile$c, first$c_profile$loglik, cand, res$best$par.mat$C,
-      control$c_window_delta
-    )
-  }
   res
 }
 

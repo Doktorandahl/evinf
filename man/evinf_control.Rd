@@ -38,9 +38,7 @@ evinf_control(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("window", "ascent"),
-  c_window_delta = 3,
-  c_window_max = 25L
+  c_boot_search = c("window", "ascent")
 )
 }
 \arguments{
@@ -218,17 +216,11 @@ closed less than 1\% of that gap, is stopped and flagged
 bound. \code{Inf} never abandons.}
 
 \item{c_profile_window}{The bootstrap window of \code{c_boot_search =
-"window"}: either a number of candidates either side of the full-sample
-\eqn{C_{EV}} (default 3), or \code{"auto"}. A fixed window counts
-candidate \emph{positions}, so its span in counts depends on how
-densely the observed values lie near \eqn{C_{EV}}. \code{"auto"}
-follows the flatness of the full-sample profile instead: the window runs
-from the lowest to the highest profiled candidate whose log-likelihood is
-within \code{c_window_delta} of the maximum, and holds every candidate
-in between, at least one either side of \eqn{C_{EV}}. It is stored as
-\code{object$c_boot_window}. A window of more than \code{c_window_max}
-candidates is searched coarse-then-refine. Each replicate's own window is
-stored as \code{$c_window} on the replicate.}
+"window"}: the number of candidates either side of the full-sample
+\eqn{C_{EV}} (default 3). It counts candidate \emph{positions}, so its
+span in counts depends on how densely the observed values lie near
+\eqn{C_{EV}}. Each replicate's window is stored as \code{$c_window} on
+the replicate.}
 
 \item{c_boot_search}{How a bootstrap replicate searches for
 \eqn{C_{EV}} under \code{c_search = "profile"} (round 13e).
@@ -241,10 +233,6 @@ coordinate ascent warm-started at the full-sample estimates. The ascent
 tends to stay at the \eqn{C_{EV}} it starts from, so it understates the
 bootstrap spread of \eqn{C_{EV}}. Under \code{c_search = "ascent"} every
 replicate uses the ascent and this argument is unused.}
-
-\item{c_window_delta, c_window_max}{The log-likelihood distance from the
-maximum, and the largest number of candidates searched one by one, of
-\code{c_profile_window = "auto"}.}
 }
 \value{
 A list of class \code{"evinf_control"}.

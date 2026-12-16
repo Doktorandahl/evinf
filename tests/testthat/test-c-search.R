@@ -139,7 +139,8 @@ test_that("bootstrap replicates under \"profile\" search a local window (round13
     },
     .package = "evinf"
   )
-  ctrl <- .fast_control(c_search = "profile", c_profile_window = 2)
+  ctrl <- .fast_control(c_search = "profile", c_profile_window = 2,
+                        c_boot_search = "window")
   fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
   n_full <- n_eval
   n_eval <- 0L
@@ -443,21 +444,21 @@ test_that("the legacy recipe reproduces the pre-13e default fit (round13e B2)", 
 
 # ---- Round 13e B3: bootstrap replicates under "profile" ---------------------
 
-test_that("evinf_control() takes c_boot_search and an \"auto\" window (round13e B3)", {
+test_that("evinf_control() takes c_boot_search and a numeric window (round13e B3, round13f B2)", {
   ctl <- evinf::evinf_control()
-  expect_identical(ctl$c_boot_search, "window")
   expect_identical(ctl$c_profile_window, 3L)
-  expect_identical(ctl$c_window_delta, 3)
-  expect_identical(ctl$c_window_max, 25L)
-  expect_identical(evinf::evinf_control(c_profile_window = "auto")$c_profile_window, "auto")
-  expect_error(evinf::evinf_control(c_profile_window = "wide"), "auto")
   expect_error(evinf::evinf_control(c_boot_search = "grid"))
-  expect_error(evinf::evinf_control(c_window_delta = 0), "positive")
-  expect_error(evinf::evinf_control(c_window_max = 2), "at least 3")
+  # round13f B2: the "auto" window and its settings are gone.
+  expect_error(evinf::evinf_control(c_profile_window = "auto"), "positive integer")
+  expect_null(ctl$c_window_delta)
+  expect_null(ctl$c_window_max)
+  expect_false(any(c("c_window_delta", "c_window_max") %in% names(formals(evinf::evinf_control))))
+  expect_error(evinf::evinf_control(c_window_delta = 3), "unused argument")
 })
 
 test_that("a \"window\" replicate stays inside its window around the full-sample C_EV (round13e B3)", {
-  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200)
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                          c_boot_search = "window")
   m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 4)
   for (b in m$bootstraps) {
     w <- b$c_window
@@ -488,54 +489,6 @@ test_that("c_boot_search = \"ascent\" runs no fixed-C fits in the replicates (ro
   m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
   expect_identical(n_eval, n_full)
   for (b in m$bootstraps) expect_null(b$c_window)
-})
-
-test_that("c_profile_window = \"auto\" follows the flat part of the full-sample profile (round13e B3)", {
-  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
-                        c_profile_window = "auto", c_window_delta = 3)
-  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
-  cp <- c_profile(m)
-  near <- cp$c[cp$loglik >= max(cp$loglik) - 3]
-  y <- m$data$y
-  cand <- sort(unique(y[y >= 30 & y <= 263]))
-  expect_true(all(cand[cand >= min(near) & cand <= max(near)] %in% m$c_boot_window))
-  expect_true(m$coef$C %in% m$c_boot_window)
-  # At least one candidate either side of C_EV.
-  i <- match(m$coef$C, cand)
-  expect_true(all(cand[c(max(1L, i - 1L), min(length(cand), i + 1L))] %in% m$c_boot_window))
-  for (b in m$bootstraps) {
-    expect_gte(b$coef$C, b$c_window[1])
-    expect_lte(b$coef$C, b$c_window[2])
-  }
-  # A narrow delta gives a narrower window.
-  m2 <- fit_evzinb_fast(control = .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
-                                                c_profile_window = "auto", c_window_delta = 0.01),
-                        bootstrap = FALSE)
-  expect_lte(length(m2$c_boot_window), length(m$c_boot_window))
-})
-
-test_that("an \"auto\" window wider than c_window_max is searched coarse-then-refine (round13e B3)", {
-  n_eval <- 0L
-  real <- evinf:::evinf_fit_at_c
-  local_mocked_bindings(
-    evinf_fit_at_c = function(...) {
-      n_eval <<- n_eval + 1L
-      real(...)
-    },
-    .package = "evinf"
-  )
-  ctrl <- .ascent_control(c_search = "profile", c.lim = c(1, 263), init.C = 200, c_profile_window = "auto",
-                        c_window_delta = 1e6, c_window_max = 5L, c_profile_n = 4L,
-                        c_profile_refine = 1L)
-  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
-  n_full <- n_eval
-  expect_gt(length(m$c_boot_window), 5L)
-  n_eval <- 0L
-  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 1)
-  # The (1 + 1 runtime-estimate) replicates: each at most 4 coarse points plus
-  # the candidates between the best one's neighbours, fewer than the window.
-  per_rep <- (n_eval - n_full) / 2
-  expect_lt(per_rep, length(m$c_boot_window))
 })
 
 # ---- Round 13e B4: n_starts > 1 under "profile" ------------------------------

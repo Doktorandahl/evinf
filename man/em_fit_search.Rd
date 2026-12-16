@@ -11,8 +11,7 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family(),
-  boot_window = NULL
+  family = evinf_family()
 )
 }
 \arguments{
