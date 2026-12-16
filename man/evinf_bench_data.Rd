@@ -86,8 +86,9 @@ The states are drawn from a multinomial logit with the count
 }
 \examples{
 d <- evinf_bench_data(200)
-# The call that reproduces the bundled sim_evzinb:
-identical(evinf_bench_data(1000, seed = 1, scenario = "example"),
+# The call that reproduces the bundled sim_evzinb (bit-for-bit on the
+# platform that wrote it; elsewhere rnorm() can differ in the last bit):
+all.equal(evinf_bench_data(1000, seed = 1, scenario = "example"),
           sim_evzinb)
 # A heavier tail:
 d2 <- evinf_bench_data(500, scenario = "example",
