@@ -129,8 +129,9 @@ readiness review and prepares the package for submission.
 * `c_search = "profile"` warm-starts its search. An ascent fit runs first;
   every coarse-grid candidate starts from its estimates, and then again from
   the best coarse fit, keeping the better fit at each candidate. Each
-  refinement candidate starts from the better of its two coarse neighbours,
-  and the ascent's own `C_EV` is profiled too, so the search never ends
+  refinement interval is a continuation: its candidates run in order away
+  from the better of its two coarse neighbours, each starting from the fit
+  before it (round13e A2). The ascent's own `C_EV` is profiled too, so the search never ends
   below the ascent. Started from the initial values, as before, the EM at a
   fixed `C_EV` far from the optimum could end well short of its maximum
   there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1).

@@ -103,9 +103,9 @@
 #'   from the best of those fits, keeping the better fit at each candidate
 #'   (the EM at a fixed \eqn{C_{EV}} can end at different maxima from
 #'   different starts). Every candidate between the neighbours of the best
-#'   \code{c_profile_refine} of them is then evaluated too, each started from
-#'   the better of its two neighbours, and so is the ascent's own
-#'   \eqn{C_{EV}}. The full fit starts from the best point found. The candidates run in parallel through
+#'   \code{c_profile_refine} of them is then evaluated too, in order away
+#'   from the better of its two neighbours, each started from the fit before
+#'   it; so is the ascent's own \eqn{C_{EV}}. The full fit starts from the best point found. The candidates run in parallel through
 #'   the active \pkg{future} plan. The exact profile is stored on the model
 #'   (see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
 #'   \code{"profile"} searches a wider range (see Details). Each bootstrap

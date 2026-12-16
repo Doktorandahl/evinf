@@ -38,8 +38,8 @@ evinf_par_as_ini <- function(par) {
 #      the better of the two fits at each C (the fixed-C EM ends at different
 #      maxima from different starts: round 13d, failure mode 4);
 #   4. every candidate strictly between the coarse neighbours of the best
-#      `c_profile_refine` coarse points, each warm-started from the better of
-#      its two coarse neighbours.
+#      `c_profile_refine` coarse points, in a continuation from the better of
+#      its two coarse neighbours (round13e A2).
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
@@ -93,15 +93,42 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     between <- c(between, cand[cand > lo & cand < hi & !(cand %in% coarse)])
   }
   between <- sort(unique(between))
-  items <- lapply(between, function(C) {
-    nb <- c(max(which(coarse < C)), min(which(coarse > C)))
-    list(C = C, ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par))
-  })
+  # One chain per interval between coarse neighbours, run in parallel: its
+  # candidates are evaluated in order away from the better neighbour, the
+  # first warm-started from that neighbour's fit and each later one from the
+  # fit before it (round13e A2).
+  iv <- vapply(between, function(C) max(which(coarse < C)), integer(1))
+  chains <- unname(lapply(split(between, iv), function(Cs) {
+    nb <- c(max(which(coarse < Cs[1])), min(which(coarse > Cs[1])))
+    list(Cs = if (ll[nb[2]] > ll[nb[1]]) rev(Cs) else Cs,
+         ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par))
+  }))
+  if (length(chains)) {
+    fits <- c(fits, unlist(evinf_pmap(
+      chains, evinf_fit_chain,
+      y = y, x.obj = x.obj, control = control, fixed_zc = fixed_zc,
+      family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
+      chunk_size = 1L
+    ), recursive = FALSE))
+  }
+  items <- list()
   # The ascent's own C_EV, unless already profiled.
   if (!(asc$par.mat$C %in% c(coarse, between))) {
     items <- c(items, list(list(C = asc$par.mat$C, ini = ini_asc)))
   }
   c(fits, run(items))
+}
+
+# A chain of exact-profile points (round13e A2): `chain$Cs` in order, the
+# first from `chain$ini`, each later one warm-started from the fit before it.
+evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
+  ini <- chain$ini
+  out <- vector("list", length(chain$Cs))
+  for (i in seq_along(chain$Cs)) {
+    out[[i]] <- evinf_fit_at_c(chain$Cs[i], y, x.obj, ini, control, fixed_zc, family)
+    ini <- evinf_par_as_ini(out[[i]]$par)
+  }
+  out
 }
 
 # em_fit() as the warm start of the profile search: console output captured,

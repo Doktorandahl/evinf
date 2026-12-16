@@ -198,3 +198,36 @@ test_that("the profile search warm-starts its coarse grid from an ascent fit, tw
   # The search never ends below the ascent.
   expect_gte(m$log.lik, asc$log.lik - 1e-6)
 })
+
+test_that("refinement runs as a continuation inside each interval (round13e A2)", {
+  calls <- list()
+  real <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, ...) {
+      out <- real(C, y, x.obj, ini.val, ...)
+      calls[[length(calls) + 1L]] <<- list(C = C, ini = ini.val$Beta.PL, par = out$par$Beta.PL)
+      out
+    },
+    .package = "evinf"
+  )
+  ctrl <- evinf_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                        c_profile_n = 4L, c_profile_refine = 1L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl)
+  y <- m$data$y
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  coarse <- evinf:::evinf_coarse_c_grid(cand, 4L)
+  refine <- calls[-seq_len(2L * length(coarse) - 1L)]
+  refine <- Filter(function(f) !(f$C %in% coarse), refine)
+  expect_gt(length(refine), 2L)
+  # Within an interval, each candidate after the first starts from the fit
+  # before it, and the candidates run monotonically in C.
+  iv <- vapply(refine, function(f) max(which(coarse < f$C)), integer(1))
+  n_chained <- 0L
+  for (i in seq_along(refine)[-1]) {
+    if (iv[i] == iv[i - 1L]) {
+      expect_equal(as.numeric(refine[[i]]$ini), as.numeric(refine[[i - 1L]]$par))
+      n_chained <- n_chained + 1L
+    }
+  }
+  expect_gt(n_chained, 0L)
+})
