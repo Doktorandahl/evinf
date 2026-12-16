@@ -247,7 +247,11 @@ readiness review and prepares the package for submission.
   the replicates' `C_EV` search, and the ways to shorten the run (more
   workers through `future::plan()`, fewer bootstraps, and, when
   `c_boot_search = "window"` is in use, `c_boot_search = "ascent"`, with
-  the speed-up measured on one replicate of this run) (round13g D1).
+  the speed-up measured on one replicate of this run). The projection under
+  a parallel plan was about `min(4, workers)` times too short: the four
+  probe replicates run at the same time there, and their wall time was
+  divided by four before the projection divided by the workers (round13g
+  D1).
 
 * `evinf_control()` gains `c_profile_parallel_min` (default 0.05 s). When
   the warm-start ascent of `c_search = "profile"` took less than that, the

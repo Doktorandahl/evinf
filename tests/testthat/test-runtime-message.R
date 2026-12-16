@@ -86,3 +86,12 @@ test_that("evinf_long_boot_message() quotes no speed-up the measurement does not
   expect_match(msg, "c_search = \"ascent\"", fixed = TRUE)
   expect_false(grepl("evinf_control(c_boot_search", msg, fixed = TRUE))
 })
+
+test_that("the probe's per-replicate cost accounts for replicates run at the same time", {
+  # 4 probe replicates, sequential: a quarter of the wall time each.
+  expect_equal(evinf:::evinf_probe_per_rep(8, 4L, 1L), 2)
+  # On 10 workers they run at once: the wall time is one replicate's cost.
+  expect_equal(evinf:::evinf_probe_per_rep(2, 4L, 10L), 2)
+  # On 2 workers, two rounds.
+  expect_equal(evinf:::evinf_probe_per_rep(4, 4L, 2L), 2)
+})

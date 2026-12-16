@@ -205,7 +205,7 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
   ))
   probe <- timed$value
   workers <- max(1L, future::nbrOfWorkers())
-  per_rep <- timed$secs / k
+  per_rep <- evinf_probe_per_rep(timed$secs, k, workers)
   # The k probe replicates are already done (round13f C2).
   projected <- per_rep * (n_bootstraps - k) / workers
 
@@ -227,6 +227,16 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
     )
   }
   invisible(probe)
+}
+
+# The cost of one replicate from the probe's wall time (round13g D1): the k
+# probe replicates run ceiling(k / workers) at a time, so on 4 or more
+# workers the probe's wall time is about one replicate's cost. Until round
+# 13g it was divided by k whatever the plan, which, with the projection's own
+# division by the workers, made a parallel run's projection about
+# min(k, workers) times too short.
+evinf_probe_per_rep <- function(secs, k, workers) {
+  secs / ceiling(k / max(1L, workers))
 }
 
 # round13g D1: the projected time of the remaining replicates above which the
