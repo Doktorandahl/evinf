@@ -61,7 +61,7 @@ testthat::skip_on_cran()
 
 test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on genevzinb2", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evzinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
                  verbose = FALSE, bootstrap = FALSE)
@@ -71,7 +71,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
 
 test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on an evinb fit", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
                 verbose = FALSE, bootstrap = FALSE)
@@ -83,7 +83,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
   data(genevzinb2, package = "evinf", envir = environment())
   d <- genevzinb2
   d$loff <- log(2)
-  ctrl <- evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evzinb(y ~ x1 + x2 + x3 + offset(loff), data = d, control = ctrl,
                  verbose = FALSE, bootstrap = FALSE)
@@ -106,7 +106,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
 
 test_that("log_lik_profile_fun() handles a single-element candidate vector", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evzinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
                  verbose = FALSE, bootstrap = FALSE)
@@ -134,7 +134,7 @@ test_that("em_profile_c()'s selected c_hat is unchanged on all 6 identity fixtur
   # Not just close -- the fixtures' c_ev came from a discrete candidate grid,
   # so log_lik_profile_fun() must pick exactly the same candidate as the old
   # vapply(candidates, log_lik_fun, ...), not merely a numerically close one.
-  ctrl_id <- function() evinf::evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl_id <- function() evinf_control(c.lim = c(50, 1000), init.C = 200)
   fit_z_id <- function(formula, data, ...) {
     suppressMessages(suppressWarnings(
       evinf::evzinb(formula, data = data, control = ctrl_id(), verbose = FALSE, ...)

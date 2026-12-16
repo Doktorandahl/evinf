@@ -32,7 +32,7 @@ evinf_control(
   n_starts = 1L,
   start_jitter = 0.5,
   chunk_size = NULL,
-  c_search = c("ascent", "profile"),
+  c_search = c("profile", "ascent"),
   c_profile_n = 15L,
   c_profile_refine = 3L,
   c_profile_window = 5L
@@ -154,11 +154,16 @@ bootstrap output is identical across chunk sizes for the same seed. Set
 explicitly to override, e.g. \code{1L} to restore the pre-J.2 default.}
 
 \item{c_search}{How \eqn{C_{EV}} is searched for (round13d B1).
-\code{"ascent"} (the default) is the ECME algorithm of Randahl and
-Vegelius (2024): EM steps at a fixed \eqn{C_{EV}} alternate with a grid
-update of \eqn{C_{EV}} that holds every other parameter fixed. This is
-coordinate ascent, and it can stop at a local optimum in \eqn{C_{EV}}.
-\code{"profile"} computes the exact profile likelihood instead. An
+\code{"profile"} (the default since round 13e) maximises the exact
+profile likelihood in \eqn{C_{EV}}. \code{"ascent"} is the ECME
+algorithm of Randahl and Vegelius (2024), and was the default before:
+EM steps at a fixed \eqn{C_{EV}} alternate with a grid update of
+\eqn{C_{EV}} that holds every other parameter fixed. This is coordinate
+ascent, and it can stop at a local optimum in \eqn{C_{EV}}. Between two
+observed values the likelihood is monotone in \eqn{C_{EV}}, so every
+local maximum is at an observed value and the profile is a sawtooth
+with its teeth there; searching the observed values is exact.
+\code{"profile"} works as follows. An
 ascent fit runs first, as a warm start. The EM is then run to
 convergence at each of about \code{c_profile_n} quantile-spaced
 candidates, each started from the ascent estimates, and a second time

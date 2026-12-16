@@ -19,7 +19,8 @@ test_that("c_profile_full() returns the exact profile over the candidates (round
 # ---- B1: c_search = "profile" ----------------------------------------------
 
 test_that("evinf_control() validates c_search and its settings (round13d B1)", {
-  expect_identical(evinf_control()$c_search, "ascent")
+  expect_identical(evinf::evinf_control()$c_search, "profile")
+  expect_identical(evinf::evinf_control(c_search = "ascent")$c_search, "ascent")
   expect_identical(evinf_control(c_search = "profile")$c_search, "profile")
   expect_error(evinf_control(c_search = "grid"))
   expect_error(evinf_control(c_profile_n = 2), "at least 3")

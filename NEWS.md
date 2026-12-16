@@ -8,6 +8,17 @@ change since 0.8.10 -- see `cran-comments.md` for that framing. This round
 (round 11) closes the five release blockers found in a post-round-10 CRAN-
 readiness review and prepares the package for submission.
 
+## Breaking changes
+
+* **Default results change** (round 13e). `C_EV` is now found by the exact
+  profile likelihood by default, `evinf_control(c_search = "profile")`, and
+  no longer by the coordinate ascent of Randahl and Vegelius (2024),
+  `c_search = "ascent"`. The ascent can stop at a local optimum in `C_EV`;
+  on `genevzinb2` it gave `C_EV = 184` with log-likelihood -254.03, against
+  `C_EV = 170` and -251.26 at the profile maximum. Fits with the default
+  `control` therefore give different `C_EV`, coefficients and
+  log-likelihoods than before, and take longer (round13e B1).
+
 ## Bug fixes
 
 * `evzinb()` and `evinb()` accept formulas that use a variable that is not a
