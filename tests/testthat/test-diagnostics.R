@@ -259,3 +259,42 @@ test_that("check_evinf() reads a degenerate share as a thin tail sample (round13
   m_err$bootstraps[[1]] <- try(stop("boom"), silent = TRUE)
   expect_no_match(detail(m_err), "thin tail", fixed = TRUE)
 })
+
+test_that("check_evinf()'s boundary row suggests c_search = \"profile\" (round13d B2)", {
+  row <- function(m) {
+    cc <- check_evinf(m)
+    cc[cc$check == "C_EV on candidate-grid boundary", ]
+  }
+  m <- fit_evzinb_fast(n_bootstraps = 4)
+  m$coef$C <- stats::median(m$c_profile$c)
+
+  # Inside the range, no replicate on a boundary: ok, no suggestion.
+  m$n_c_on_boundary <- 0L
+  r <- row(m)
+  expect_equal(r$status, "ok")
+  expect_false(grepl("c_search", r$detail))
+
+  # One replicate of 4 (25%, not more): still ok.
+  m$n_c_on_boundary <- 1L
+  expect_equal(row(m)$status, "ok")
+
+  # Two of 4 (more than 25%): a note suggesting c_search = "profile".
+  m$n_c_on_boundary <- 2L
+  r <- row(m)
+  expect_equal(r$status, "note")
+  expect_match(r$detail, "2 of 4 bootstrap replicates landed on a boundary", fixed = TRUE)
+  expect_match(r$detail, "c_search = \"profile\"", fixed = TRUE)
+  expect_match(r$detail, "wider c.lim", fixed = TRUE)
+
+  # Full sample on the boundary: the existing warning, now with the suggestion.
+  m$coef$C <- min(m$c_profile$c)
+  r <- row(m)
+  expect_equal(r$status, "warning")
+  expect_match(r$detail, "c_search = \"profile\"", fixed = TRUE)
+
+  # A fit that already used c_search = "profile" is pointed at c.lim only.
+  m$control$c_search <- "profile"
+  r <- row(m)
+  expect_false(grepl("c_search", r$detail))
+  expect_match(r$detail, "wider c.lim", fixed = TRUE)
+})

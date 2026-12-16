@@ -10,6 +10,14 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* `evzinb()` and `evinb()` accept formulas that use a variable that is not a
+  column of `data`, such as `d` in `poly(x1, d)`. Every formula variable used
+  to be looked up as a column, which failed. Only the variables that are
+  columns are now taken from `data`; the rest resolve in the formula's
+  environment, as in `lm()`. This applies to every component formula. The
+  default `variables` of `marginal_effects()`, and the variables
+  `predict_grid()` accepts, are likewise only the data columns (round13d).
+
 * `compare_models()` builds its zero-inflated, zero-inflated Poisson and
   hurdle competitor formulas in the environment of the model's own formula,
   as the user's call did, instead of in its own frame. That frame held the
@@ -101,6 +109,28 @@ readiness review and prepares the package for submission.
   unhid it (round11 B1 follow-up).
 
 ## New features
+
+* `evinf_control()` gains `c_search`. The default, `"ascent"`, is the
+  existing algorithm, unchanged: EM steps at a fixed `C_EV` alternate with a
+  grid update of `C_EV` that holds every other parameter fixed. That is
+  coordinate ascent, and it can stop at a local optimum in `C_EV`, or at the
+  edge of the data-driven `c.lim` when the optimum lies outside it (on
+  `genevzinb2`, `C_EV = 184` with log-likelihood -254.03, against 170 and
+  -251.27 at the best point). `c_search = "profile"` maximises the exact
+  profile likelihood instead: the EM runs to convergence at about
+  `c_profile_n = 15` quantile-spaced candidates, then at every candidate
+  around the best `c_profile_refine = 3` of them, in parallel, and the full
+  fit starts from the best point. With a data-driven `c.lim` it searches a
+  wider range, from the median positive count. Bootstrap replicates profile
+  only `c_profile_window = 5` candidates either side of the full-sample
+  `C_EV`. `c_profile()` and `plot_c_profile()` show the exact profile for
+  these fits (round13d).
+
+* `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
+  more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
+  boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
+  full sample or that many replicates are on a boundary, it suggests
+  `c_search = "profile"` or a wider `c.lim` (round13d).
 
 * `compare_models()` gains `hurdle_comparison`, a `pscl::hurdle()` competitor
   (count distribution matching the fitted model's own -- negative binomial

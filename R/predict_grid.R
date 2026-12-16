@@ -64,10 +64,7 @@ predict_grid <- function(object, variable, values = NULL, n = 50, at = list(),
     stop("`object` must be a fitted evzinb / evinb model.", call. = FALSE)
   }
   dat <- object$data$data
-  raw_vars <- setdiff(
-    unique(unlist(lapply(object$formulas, all.vars))),
-    all.vars(object$formulas$formula_nb)[1]
-  )
+  raw_vars <- evinf_raw_vars(object)  # round13d D1
   if (!variable %in% raw_vars) {
     stop("`variable` must be one of: ", paste(raw_vars, collapse = ", "), ".",
          call. = FALSE)

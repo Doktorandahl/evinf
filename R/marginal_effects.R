@@ -272,10 +272,7 @@ marginal_effects <- function(object, variables = NULL,
   nd <- if (is.null(newdata)) object$data$data else newdata
   for (v in names(at)) nd[[v]] <- at[[v]]
 
-  raw_vars <- setdiff(
-    unique(unlist(lapply(object$formulas, all.vars))),
-    all.vars(object$formulas$formula_nb)[1]
-  )
+  raw_vars <- evinf_raw_vars(object)  # round13d D1
   if (is.null(variables)) {
     variables <- raw_vars
   } else {

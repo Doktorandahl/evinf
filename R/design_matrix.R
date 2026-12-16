@@ -54,6 +54,30 @@ evinf_check_response <- function(y) {
   invisible(y)
 }
 
+# round13d D1: the formula variables to take from `data` -- those that are
+# columns of it. `required` (block / weights / time, which name columns
+# directly) must all be columns. Everything else is left to model.frame(),
+# which looks in the formula's environment, as lm() does.
+evinf_data_vars <- function(vars, data, required = NULL) {
+  missing_req <- setdiff(required, names(data))
+  if (length(missing_req)) {
+    stop("Column(s) not found in `data`: ", paste(missing_req, collapse = ", "),
+         ".", call. = FALSE)
+  }
+  intersect(vars, names(data))
+}
+
+# The covariates of a fitted model that are columns of its data (round13d D1):
+# the formula variables minus the response, and minus anything resolved in
+# the formula's environment instead (e.g. `d` in poly(x1, d)).
+evinf_raw_vars <- function(object) {
+  intersect(
+    setdiff(unique(unlist(lapply(object$formulas, all.vars))),
+            all.vars(object$formulas$formula_nb)[1]),
+    names(object$data$data)
+  )
+}
+
 #' @noRd
 evinf_design <- function(formula, data) {
   mf <- stats::model.frame(formula, data, na.action = stats::na.pass)

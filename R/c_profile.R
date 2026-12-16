@@ -1,11 +1,25 @@
 #' Log-likelihood profile over the candidate values of C_EV
 #'
-#' Returns the log-likelihood evaluated at each candidate value of \eqn{C_{EV}}
-#' from the final EM iteration. Use it to judge whether \eqn{C_{EV}} is well
-#' identified and whether the candidate range (\code{c.lim}) is wide enough.
+#' Returns the log-likelihood evaluated at each candidate value of \eqn{C_{EV}}.
+#' Use it to judge whether \eqn{C_{EV}} is well identified and whether the
+#' candidate range (\code{c.lim}) is wide enough.
+#'
+#' Under the default \code{c_search = "ascent"} (see
+#' \code{\link{evinf_control}}) this is the \emph{conditional} profile from the
+#' final EM iteration: every other parameter is held at its final estimate, so
+#' it shows only how \eqn{C_{EV}} trades off given those estimates. Under
+#' \code{c_search = "profile"} it is the \emph{exact} profile: at each
+#' candidate searched, the EM was run to convergence, so the log-likelihood is
+#' maximised over every other parameter. Only the candidates the search
+#' evaluated are included.
 #'
 #' @param object A fitted \code{evzinb} / \code{evinb} object.
-#' @return A tibble with columns \code{c} and \code{loglik}.
+#' @return A tibble with columns \code{c} and \code{loglik}; under
+#'   \code{c_search = "profile"} also \code{converged} (the EM at that
+#'   candidate stopped on its tolerance), \code{min_alpha_pl} (the smallest
+#'   fitted Pareto shape there) and \code{n_ge_C} (observations at or above
+#'   it). The attribute \code{"type"} is \code{"exact"} or
+#'   \code{"conditional"}.
 #' @export
 #'
 #' @examples
@@ -22,7 +36,9 @@ c_profile <- function(object) {
     stop("This model does not carry a C_EV profile (refit with evinf >= 0.10.0).",
          call. = FALSE)
   }
-  tibble::as_tibble(object$c_profile)
+  out <- tibble::as_tibble(object$c_profile)
+  attr(out, "type") <- object$c_profile_type %||% "conditional"
+  out
 }
 
 #' Plot the log-likelihood profile over the candidate values of C_EV
@@ -43,13 +59,20 @@ plot_c_profile <- function(object) {
   c_ev <- object$coef$C
   on_boundary <- c_ev <= min(prof$c) || c_ev >= max(prof$c)
 
+  exact <- identical(attr(prof, "type"), "exact")
+
   p <- ggplot2::ggplot(prof, ggplot2::aes(x = .data$c, y = .data$loglik)) +
     ggplot2::geom_line() +
     ggplot2::geom_point(size = 0.8) +
     ggplot2::geom_vline(xintercept = c_ev, linetype = "dashed") +
     ggplot2::labs(
-      x = expression(C[EV]), y = "log-likelihood",
-      title = "Log-likelihood profile over the candidate range for C_EV",
+      x = expression(C[EV]),
+      y = if (exact) "profile log-likelihood" else "log-likelihood",
+      title = if (exact) {
+        "Exact profile log-likelihood for C_EV (c_search = \"profile\")"
+      } else {
+        "Log-likelihood profile over the candidate range for C_EV"
+      },
       subtitle = if (on_boundary) {
         "Warning: the estimate lies on the boundary of c.lim - widen it."
       } else {
