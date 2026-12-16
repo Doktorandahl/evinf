@@ -20,6 +20,9 @@
 #' @param fixed_zc When \code{TRUE} (EVINB) the zero-inflation multinomial block
 #'   is held at \code{ini.val$Beta.multinom.ZC}.
 #' @param family An \code{\link{evinf_family}()} object (round9 E.1).
+#' @param abandon \code{NULL}, or \code{list(ref, delta)} for the early
+#'   abandonment of a fit inside the profile search (round13f A3; see
+#'   \code{evinf_control(c_profile_abandon = )}).
 #'
 #' @return A list with
 #'   \describe{
@@ -31,13 +34,14 @@
 #'     \item{log.lik}{the final log-likelihood;}
 #'     \item{converge}{\code{TRUE} if the loop stopped on the tolerance, not the
 #'       iteration cap;}
-#'     \item{n_em_steps}{the number of EM steps taken.}
+#'     \item{n_em_steps}{the number of EM steps taken;}
+#'     \item{abandoned}{with \code{abandon}: whether the fit was abandoned.}
 #'   }
 #'
 #' @seealso \code{\link{em_fit}}, \code{\link{evzinb}()}, \code{\link{evinb}()}
 #' @keywords internal
 em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
-                           family = evinf_family()) {
+                           family = evinf_family(), abandon = NULL) {
   ext <- em_extend_design(x_obj, length(y))
 
   par <- list(
@@ -53,6 +57,7 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   i_em <- 1L
   log_lik_vec <- c()
   step <- NULL
+  abandoned <- FALSE
 
   while (i_em < control$max.no.em.steps &&
          max_abs_par_diff > control$max.diff.par) {
@@ -68,9 +73,13 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
       sep = ""
     )
     i_em <- i_em + 1L
+    if (!is.null(abandon) && evinf_abandon_fit(log_lik_vec, abandon)) {
+      abandoned <- TRUE
+      break
+    }
   }
 
-  list(
+  out <- list(
     par.mat = list(
       Props            = step$upd_obj$prop,
       Beta.multinom.ZC = par$Beta.multinom.ZC,
@@ -84,7 +93,26 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     resp        = step$upd_obj$resp,
     log.lik.vec = log_lik_vec,
     log.lik     = step$log_lik,
-    converge    = i_em < control$max.no.em.steps,
+    converge    = i_em < control$max.no.em.steps && !abandoned,
     n_em_steps  = i_em - 1L
   )
+  if (!is.null(abandon)) {
+    out$abandoned <- abandoned
+  }
+  out
+}
+
+# Early abandonment of a fit inside the profile search (round13f A3). After
+# `abandon$after` (20) EM steps, a fit is stopped when its log-likelihood is
+# more than `abandon$delta` units below `abandon$ref` (the best value of the
+# search's previous stage) and its last 5 steps together closed less than 1%
+# of that gap: it would not reach the best before the iteration cap.
+evinf_abandon_fit <- function(ll, abandon) {
+  n <- length(ll)
+  if (n < (abandon$after %||% 20L) || n < 6L) {
+    return(FALSE)
+  }
+  gap <- abandon$ref - ll[n]
+  gain <- ll[n] - ll[n - 5L]
+  isTRUE(is.finite(gap) && gap > abandon$delta && gain < 0.01 * gap)
 }

@@ -350,8 +350,7 @@ bootrun_evinb <- function(
   Ini.Val$C <- object$coef$C
   capture.output(
     evinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evinb",
-                         full_sample = FALSE, family = object$family %||% evinf_family(),
-                          boot_window = object$c_boot_window)
+                         full_sample = FALSE, family = object$family %||% evinf_family())
   )
 
   evinb_boot$par.mat$Beta.multinom.PL <- as.numeric(
@@ -476,9 +475,9 @@ bootrun_evinb <- function(
 #' \donttest{
 #' data(hks)
 #' # The default C_EV search (c_search = "profile") over the default range
-#' # takes minutes on hks without a parallel plan, so this example searches a
-#' # narrow range around the profile maximum (C_EV = 195) with the cheaper
-#' # ascent. Set future::plan(future::multisession) and drop `control` for
+#' # takes about 30 s on hks without a parallel plan, so this example
+#' # searches a narrow range around the profile maximum (C_EV = 195) with the
+#' # cheaper ascent. Set future::plan(future::multisession) and drop `control` for
 #' # the default search.
 #' hks_mod <- evinb(
 #'   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
@@ -567,15 +566,10 @@ evinb <- function(
       # full-sample fit's own time x n_bootstraps (the old proxy -- it
       # ignored parallelism, and a replicate's fit time can differ
       # substantially from the full-sample fit's).
-      evinf_estimate_boot_runtime(
-        bootrun_evinb, boot_spec, block2, time2, n_bootstraps, boot_seed, verbose
-      )
-      evinf_pmap(
-        seq_len(n_bootstraps),
-        evinf_boot_one,
-        runner = bootrun_evinb, spec = boot_spec, blk = block2, tv = time2,
-        seed = boot_seed, label = "bootstrap", verbose = verbose,
-        chunk_size = ctrl$chunk_size
+      # round13f C2: the probe's replicates are the first ones of the run.
+      evinf_boot_dispatch(
+        bootrun_evinb, boot_spec, block2, time2, n_bootstraps, boot_seed, verbose,
+        ctrl$chunk_size
       )
     })
     names(boots) <- paste0("bootstrap_", seq_along(boots))

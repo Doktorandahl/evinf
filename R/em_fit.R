@@ -85,6 +85,11 @@ em_fit <- function(y, x.obj, ini.val, control,
   est.obj <- NULL
 
   fixed_zc <- model == "evinb"
+  # round13f C1: when the log-likelihood is non-finite at every candidate
+  # (e.g. the NB dispersion stepped below zero on data with no extreme tail),
+  # the C_EV update keeps the current C_EV instead of stopping; this records
+  # whether the last update did.
+  c_profile_nonfinite <- FALSE
 
   # --- warm-up phase -------------------------------------------------------
   cat("Begin warm-up", "\n", sep = "")
@@ -97,15 +102,19 @@ em_fit <- function(y, x.obj, ini.val, control,
     log.lik.vec.all <- c(log.lik.vec.all, est.obj$log.lik.vec)
     prel.val <- est.obj$par.mat
 
-    prof <- em_profile_c(y, x.obj, prel.val, c.range, family = family)
+    prof <- em_profile_c(y, x.obj, prel.val, c.range, family = family,
+                         keep_c = prel.val$C)
     log.lik.vec <- prof$profile$loglik
     c.pl.new <- prof$c_hat
     c_trace <- c(c_trace, c.pl.new)
+    c_profile_nonfinite <- isTRUE(prof$nonfinite)
 
     c.abs.diff <- abs(c.pl.new - prel.val$C)
     prel.val$C <- c.pl.new
     func.val <- max(log.lik.vec)
-    log.lik.vec.all <- c(log.lik.vec.all, func.val)
+    if (!c_profile_nonfinite) {
+      log.lik.vec.all <- c(log.lik.vec.all, func.val)
+    }
     cat("The new c is ", c.pl.new, ". The function value is ",
         round(func.val, 4), "\n", sep = "")
     prel.val$C <- c.pl.new
@@ -139,17 +148,19 @@ em_fit <- function(y, x.obj, ini.val, control,
   cat("End warm-up. Run until convergence", "\n", sep = "")
   c.abs.diff <- 100
   n.c.iter.conv <- 0L
-  while (c.abs.diff > 0 && n.c.iter.conv < max_c_iter) {
+  while (c.abs.diff > 0 && n.c.iter.conv < max_c_iter && !c_profile_nonfinite) {
     n.c.iter.conv <- n.c.iter.conv + 1L
     est.obj <- em_fit_fixed_c(y, x.obj, prel.val, control, fixed_zc = fixed_zc,
                               family = family)
     log.lik.vec.all <- c(log.lik.vec.all, est.obj$log.lik.vec)
     prel.val <- est.obj$par.mat
 
-    prof <- em_profile_c(y, x.obj, prel.val, c.range, family = family)
+    prof <- em_profile_c(y, x.obj, prel.val, c.range, family = family,
+                         keep_c = prel.val$C)
     log.lik.vec <- prof$profile$loglik
     c.pl.new <- prof$c_hat
     c_trace <- c(c_trace, c.pl.new)
+    c_profile_nonfinite <- isTRUE(prof$nonfinite)
 
     c.abs.diff <- abs(c.pl.new - prel.val$C)
     prel.val$C <- c.pl.new
@@ -174,6 +185,27 @@ em_fit <- function(y, x.obj, ini.val, control,
         max_c_iter, " iterations (last two values: ",
         paste(round(last_two, 4), collapse = ", "), "). Consider raising ",
         "max.c.iter, or check $c_trace for oscillation.",
+        call. = FALSE
+      )
+    }
+  }
+
+  # round13f C1: a C_EV profile that was non-finite at every candidate ends
+  # the ascent. The EM has then left the region where the likelihood is
+  # defined (on data with no extreme tail, the NB dispersion can step below
+  # zero in the warm-up) and does not come back, so the fit keeps its
+  # starting values and is flagged degenerate, as the profile search falls
+  # back to its starting values when this warm start fails.
+  if (c_profile_nonfinite) {
+    prel.val <- ini.val
+    c.pl.new <- ini.val$C
+    est.obj$converge <- FALSE
+    if (full_sample) {
+      warning(
+        "em_fit(): the log-likelihood is NaN or infinite at every C_EV ",
+        "candidate in c.lim, so the fit keeps its starting values and is ",
+        "flagged degenerate ($degenerate_reason). Try a different c.lim, or ",
+        "c_search = \"profile\".",
         call. = FALSE
       )
     }
@@ -231,13 +263,14 @@ em_fit <- function(y, x.obj, ini.val, control,
     ext$offset_zc, ext$offset_pl_mult, ext$weights, evinf_family_count_code(family),
     evinf_family_zero_code(family), ext$has_weights
   )
+  # round13f C1: also when the trace maximum is NaN (a non-finite step).
   loglik_recomputed <- isTRUE(is.finite(ll.at.par) &&
-                                abs(ll.at.par - func.val) > 1e-6)
+                                !isTRUE(abs(ll.at.par - func.val) <= 1e-6))
   if (loglik_recomputed) {
     func.val <- ll.at.par
   }
 
-  list(
+  out <- list(
     control          = control,
     family           = family,
     par.mat          = final.val,
@@ -271,4 +304,16 @@ em_fit <- function(y, x.obj, ini.val, control,
     AIC              = 2 * n.par - 2 * func.val,
     loglik_recomputed = loglik_recomputed
   )
+  # Only on such a fit, so every other fit is unchanged.
+  if (c_profile_nonfinite) {
+    out$c_profile_nonfinite <- TRUE
+    out$degenerate <- TRUE
+    out$degenerate_reason <- evinf_nonfinite_reason
+  }
+  out
 }
+
+# The degenerate reason of a fit whose C_EV profile was non-finite at every
+# candidate (round13f C1).
+evinf_nonfinite_reason <-
+  "log-likelihood NaN or infinite at every C_EV candidate; starting values kept"

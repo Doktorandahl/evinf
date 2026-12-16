@@ -11,8 +11,7 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family(),
-  boot_window = NULL
+  family = evinf_family()
 )
 }
 \arguments{
@@ -46,7 +45,8 @@ default reproduces today's NB/mixture model exactly. For
 \value{
 \code{em_fit()}'s return list; under \code{"profile"} with
   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
-  \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}) and
+  \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
+  \code{abandoned}) and
   \code{c_profile_type = "exact"}.
 }
 \description{

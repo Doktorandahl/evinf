@@ -25,22 +25,20 @@ evinf_profile_message <- function(y, control) {
   cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
   n <- length(cand)
   n_coarse <- min(n, control$c_profile_n)
-  # Coarse grid twice, the refinement intervals around the best coarse points
-  # (about c_profile_refine of them, each two coarse gaps wide), and the
-  # ascent's own C_EV when it can lie off the coarse grid.
-  n_refine <- if (n > n_coarse) {
-    min(n - n_coarse,
-        control$c_profile_refine * 2L * ceiling((n - n_coarse) / max(1L, n_coarse - 1L)))
-  } else {
-    0L
-  }
-  n_fits <- 2L * n_coarse - 1L + n_refine + as.integer(n > n_coarse)
+  # The coarse grid, about 5 of it again near the best (round13f A4), the
+  # screened candidates off the grid (up to c_profile_refine from each of
+  # two screens, round13f A5), the ascent's own C_EV when it can lie off the
+  # coarse grid, and the 3 tighter re-fits at the top (round13f A1).
+  n_second <- min(n_coarse - 1L, 5L)
+  n_refine <- min(n - n_coarse, 2L * control$c_profile_refine)
+  n_fits <- n_coarse + n_second + n_refine + as.integer(n > n_coarse) +
+    min(n, evinf_polish_n)
   workers <- future::nbrOfWorkers()
   message(
     "evinf: profiling C_EV over ", n, " candidates in [", control$c.lim[1], ", ",
     control$c.lim[2], "]: about ", n_fits, " fixed-C_EV fits, on ", workers,
     " worker", if (workers != 1L) "s", ".",
-    if (workers == 1L && n_fits > 50L) {
+    if (workers == 1L && n_fits > 30L) {
       paste0("\nevinf: set future::plan(future::multisession) to run them in ",
              "parallel.")
     }
@@ -190,17 +188,9 @@ evinf_run_starts_profile <- function(y, x.obj, ini.val, control, model, family,
     chunk_size = control$chunk_size
   )
   res <- evinf_starts_result(c(list(first), rest), start_seed)
-  # Whichever start wins, the exact profile is the default start's, and an
-  # "auto" bootstrap window is centred on the winner's C_EV.
+  # Whichever start wins, the exact profile is the default start's.
   res$best$c_profile <- first$c_profile
   res$best$c_profile_type <- first$c_profile_type
-  if (!is.null(first$c_boot_window)) {
-    cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
-    res$best$c_boot_window <- evinf_auto_c_window(
-      first$c_profile$c, first$c_profile$loglik, cand, res$best$par.mat$C,
-      control$c_window_delta
-    )
-  }
   res
 }
 

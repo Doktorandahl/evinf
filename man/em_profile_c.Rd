@@ -4,7 +4,14 @@
 \alias{em_profile_c}
 \title{Profile the log-likelihood over the extreme-value threshold}
 \usage{
-em_profile_c(y, x_obj, par, c_candidates, family = evinf_family())
+em_profile_c(
+  y,
+  x_obj,
+  par,
+  c_candidates,
+  family = evinf_family(),
+  keep_c = NULL
+)
 }
 \arguments{
 \item{y}{Numeric response vector.}
@@ -20,13 +27,19 @@ em_profile_c(y, x_obj, par, c_candidates, family = evinf_family())
 \code{\link{em_c_candidates}}.}
 
 \item{family}{An \code{\link{evinf_family}()} object (round9 E.1).}
+
+\item{keep_c}{\code{NULL}, or the value of \code{c_hat} to return when the
+log-likelihood is non-finite at every candidate (round13f C1); with
+\code{NULL} that is an error.}
 }
 \value{
 A list with
   \describe{
     \item{profile}{a data frame with columns \code{c} and \code{loglik};}
     \item{c_hat}{the candidate(s) attaining the maximum log-likelihood;}
-    \item{loglik_max}{that maximum.}
+    \item{loglik_max}{that maximum;}
+    \item{nonfinite}{\code{TRUE} only when every candidate's
+      log-likelihood is non-finite and \code{keep_c} was returned.}
   }
 }
 \description{

@@ -4,21 +4,24 @@
 #' Use it to judge whether \eqn{C_{EV}} is well identified and whether the
 #' candidate range (\code{c.lim}) is wide enough.
 #'
-#' Under the default \code{c_search = "ascent"} (see
-#' \code{\link{evinf_control}}) this is the \emph{conditional} profile from the
-#' final EM iteration: every other parameter is held at its final estimate, so
-#' it shows only how \eqn{C_{EV}} trades off given those estimates. Under
-#' \code{c_search = "profile"} it is the \emph{exact} profile: at each
-#' candidate searched, the EM was run to convergence, so the log-likelihood is
-#' maximised over every other parameter. Only the candidates the search
-#' evaluated are included.
+#' Under \code{c_search = "ascent"} (see \code{\link{evinf_control}}) this is
+#' the \emph{conditional} profile from the final EM iteration: every other
+#' parameter is held at its final estimate, so it shows only how \eqn{C_{EV}}
+#' trades off given those estimates. Under the default \code{c_search =
+#' "profile"} it is the \emph{exact} profile: at each candidate searched, the
+#' EM was run to convergence (or to the \code{c_profile_maxit} cap), so the
+#' log-likelihood is maximised over every other parameter. Only the
+#' candidates the search evaluated are included.
 #'
 #' @param object A fitted \code{evzinb} / \code{evinb} object.
 #' @return A tibble with columns \code{c} and \code{loglik}; under
 #'   \code{c_search = "profile"} also \code{converged} (the EM at that
 #'   candidate stopped on its tolerance), \code{min_alpha_pl} (the smallest
-#'   fitted Pareto shape there) and \code{n_ge_C} (observations at or above
-#'   it). The attribute \code{"type"} is \code{"exact"} or
+#'   fitted Pareto shape there), \code{n_ge_C} (observations at or above
+#'   it) and \code{capped} (the EM there stopped at the search's
+#'   \code{c_profile_maxit} cap, so its log-likelihood is a lower bound) and
+#'   \code{abandoned} (the EM there was stopped early, far below the best,
+#'   see \code{c_profile_abandon}; also a lower bound). The attribute \code{"type"} is \code{"exact"} or
 #'   \code{"conditional"}.
 #' @export
 #'

@@ -34,11 +34,11 @@ evinf_control(
   chunk_size = NULL,
   c_search = c("profile", "ascent"),
   c_profile_n = 15L,
-  c_profile_refine = 3L,
+  c_profile_refine = 5L,
+  c_profile_maxit = 100L,
+  c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("window", "ascent"),
-  c_window_delta = 3,
-  c_window_max = 25L
+  c_boot_search = c("ascent", "window")
 )
 }
 \arguments{
@@ -175,56 +175,73 @@ with its teeth there; searching the observed values is exact.
 \code{"profile"} works as follows. An
 ascent fit runs first, as a warm start. The EM is then run to
 convergence at each of about \code{c_profile_n} quantile-spaced
-candidates, each started from the ascent estimates, and a second time
-from the best of those fits, keeping the better fit at each candidate
-(the EM at a fixed \eqn{C_{EV}} can end at different maxima from
-different starts). Every candidate between the neighbours of the best
-\code{c_profile_refine} of them is then evaluated too, in order away
-from the better of its two neighbours, each started from the fit before
-it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
-use a tolerance of \code{max.diff.par / 10}, so that the comparison
-between candidates is not decided by where each EM happened to stop. The full fit starts from the best point found. The candidates run in parallel through
+candidates, each started from the ascent estimates; those within 5
+log-likelihood units of the best, and their neighbours, are fitted a
+second time from the best of those fits, keeping the better fit at each
+candidate (the EM at a fixed \eqn{C_{EV}} can end at different maxima
+from different starts). Two cheap \emph{conditional} profiles then screen
+every candidate, one at the ascent estimates and one at the best coarse
+fit's (every other parameter held fixed), and the best
+\code{c_profile_refine} candidates of each are evaluated exactly too, in
+order away from the better of their two coarse neighbours, each started
+from the fit before it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
+stop at \code{max.diff.par}; the best three are then re-fitted at
+\code{max.diff.par / 10}, each from its own fit, so that a near-tie
+between them is not decided by where each EM happened to stop. The full
+fit starts from the best point found. The candidates run in parallel through
 the active \pkg{future} plan. The exact profile is stored on the model
-(see \code{\link{c_profile}()}). Bootstrap replicates search as
-\code{c_boot_search} says, not over the whole grid, to keep their cost
-bounded. With \code{n_starts > 1} the profile search runs from the default
+(see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
+from the full-sample estimates by default, not the whole search, to
+keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
 start; each perturbed start jitters the coefficients it found, at the
 \eqn{C_{EV}} it chose, and reruns its final fit (see \code{n_starts}).}
 
 \item{c_profile_n}{Number of quantile-spaced candidates in the coarse grid
 of \code{c_search = "profile"}.}
 
-\item{c_profile_refine}{How many of the best coarse candidates
-\code{c_search = "profile"} refines around.}
+\item{c_profile_refine}{How many of the best candidates of each
+conditional-profile screen \code{c_search = "profile"} evaluates
+exactly (round 13f; until then, how many of the best coarse candidates
+it refined around).}
+
+\item{c_profile_maxit}{The most EM steps a fit inside the
+\code{c_search = "profile"} search takes (round 13f); the final fit
+keeps \code{max.no.em.steps}. A fit stopped by this cap has a
+log-likelihood that is a lower bound on the profile at its candidate
+(the EM is monotone) and is flagged \code{capped} in the stored profile
+(\code{\link{c_profile}()}). A capped fit within one log-likelihood unit
+of the best is continued to convergence before the best is selected.}
+
+\item{c_profile_abandon}{Early abandonment of fits inside the
+\code{c_search = "profile"} search (round 13f). After 20 EM steps, a
+fit more than \code{c_profile_abandon} log-likelihood units below the
+best value of the search's previous stage, whose last 5 steps together
+closed less than 1\% of that gap, is stopped and flagged
+\code{abandoned} in the stored profile. Its log-likelihood is a lower
+bound. \code{Inf} never abandons.}
 
 \item{c_profile_window}{The bootstrap window of \code{c_boot_search =
-"window"}: either a number of candidates either side of the full-sample
-\eqn{C_{EV}} (default 3), or \code{"auto"}. A fixed window counts
-candidate \emph{positions}, so its span in counts depends on how
-densely the observed values lie near \eqn{C_{EV}}. \code{"auto"}
-follows the flatness of the full-sample profile instead: the window runs
-from the lowest to the highest profiled candidate whose log-likelihood is
-within \code{c_window_delta} of the maximum, and holds every candidate
-in between, at least one either side of \eqn{C_{EV}}. It is stored as
-\code{object$c_boot_window}. A window of more than \code{c_window_max}
-candidates is searched coarse-then-refine. Each replicate's own window is
-stored as \code{$c_window} on the replicate.}
+"window"}: the number of candidates either side of the full-sample
+\eqn{C_{EV}} (default 3). It counts candidate \emph{positions}, so its
+span in counts depends on how densely the observed values lie near
+\eqn{C_{EV}}. Each replicate's window is stored as \code{$c_window} on
+the replicate.}
 
 \item{c_boot_search}{How a bootstrap replicate searches for
-\eqn{C_{EV}} under \code{c_search = "profile"} (round 13e).
-\code{"window"} (the default) profiles the candidates in a window around
-the full-sample \eqn{C_{EV}} (see \code{c_profile_window}), each fit
-warm-started from the full-sample estimates, and the replicate's final
-fit stays inside that window. This reflects the uncertainty about the
-threshold. \code{"ascent"} is cheaper: each replicate runs the
-coordinate ascent warm-started at the full-sample estimates. The ascent
-tends to stay at the \eqn{C_{EV}} it starts from, so it understates the
-bootstrap spread of \eqn{C_{EV}}. Under \code{c_search = "ascent"} every
-replicate uses the ascent and this argument is unused.}
-
-\item{c_window_delta, c_window_max}{The log-likelihood distance from the
-maximum, and the largest number of candidates searched one by one, of
-\code{c_profile_window = "auto"}.}
+\eqn{C_{EV}} under \code{c_search = "profile"}. \code{"ascent"} (the
+default since round 13f) runs the coordinate ascent in each replicate,
+warm-started at the full-sample estimates, so at the full-sample profile
+maximum of \eqn{C_{EV}}, and searching the whole full-sample
+\code{c.lim}. \code{"window"} instead profiles the candidates in a
+window around the full-sample \eqn{C_{EV}} (see
+\code{c_profile_window}), each fit warm-started from the full-sample
+estimates, and keeps the replicate's final fit inside that window. In
+round 13e's comparison on \code{hks} (300 replicates) the window barely
+changed the bootstrap interval widths but took 20 to 50 minutes,
+against 2.6 minutes for the ascent, whose \eqn{C_{EV}} spread (147 to
+209) was as wide as a window of 5 candidates or wider. Under
+\code{c_search = "ascent"} every replicate uses the ascent and this
+argument is unused.}
 }
 \value{
 A list of class \code{"evinf_control"}.

@@ -7,7 +7,9 @@
 #     control$c_search == "profile" ->
 #       full sample: ascent warm start, coarse grid (twice), refinement
 #                    (evinf_pmap())
-#       bootstrap:   a local window around the full-sample C_EV (sequential)
+#       bootstrap:   the ascent from the full-sample estimates (the default,
+#                    c_boot_search = "ascent"), or a local window around the
+#                    full-sample C_EV (sequential)
 #       then em_fit() from the best point found
 
 # A coarse, quantile-spaced subset of the candidates (always including both
@@ -22,7 +24,17 @@ evinf_coarse_c_grid <- function(cand, n) {
 # One exact-profile point from a list(C, ini) item, so each candidate can
 # carry its own warm start through evinf_pmap().
 evinf_fit_at_c_item <- function(item, y, x.obj, control, fixed_zc, family) {
-  evinf_fit_at_c(item$C, y, x.obj, item$ini, control, fixed_zc, family)
+  evinf_fit_at_c(item$C, y, x.obj, item$ini, control, fixed_zc, family,
+                 abandon = item$abandon)
+}
+
+# The early-abandonment rule of a search stage whose previous stage reached
+# `ref` (round13f A3; NULL, never abandon, without a finite reference).
+evinf_abandon_rule <- function(ref, control) {
+  if (!length(ref) || !is.finite(ref) || !is.finite(control$c_profile_abandon)) {
+    return(NULL)
+  }
+  list(ref = ref, delta = control$c_profile_abandon, after = 20L)
 }
 
 # The starting values of a fixed-C fit's estimates (drop Props).
@@ -36,10 +48,13 @@ evinf_par_as_ini <- function(par) {
 #   2. the coarse grid, every point warm-started from the ascent estimates;
 #   3. the coarse grid again, warm-started from the best coarse fit, keeping
 #      the better of the two fits at each C (the fixed-C EM ends at different
-#      maxima from different starts: round 13d, failure mode 4);
-#   4. every candidate strictly between the coarse neighbours of the best
-#      `c_profile_refine` coarse points, in a continuation from the better of
-#      its two coarse neighbours (round13e A2).
+#      maxima from different starts: round 13d, failure mode 4); since
+#      round13f A4 only near the best (evinf_second_pass_points());
+#   4. the best `c_profile_refine` candidates of two conditional-profile
+#      screens (round13f A5, evinf_profile_screen()), each in a continuation
+#      from the better of its two coarse neighbours (round13e A2);
+#   5. the best few candidates again at a tighter tolerance (round13f A1,
+#      evinf_profile_polish()).
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
@@ -67,18 +82,27 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # extreme tail); the coarse grid then starts from the initial values.
   asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini.val, control, model, family),
                   error = function(e) NULL)
+  if (isTRUE(asc$c_profile_nonfinite)) {
+    asc <- NULL
+  }
   ini_asc <- if (is.null(asc)) ini.val else evinf_par_as_ini(asc$par.mat)
 
-  # 2. The coarse grid from the ascent estimates.
+  # 2. The coarse grid from the ascent estimates. Each stage abandons fits
+  # far below the best value of the stage before it (round13f A3): here the
+  # ascent's.
   coarse <- evinf_coarse_c_grid(cand, control$c_profile_n)
-  fits <- run(lapply(coarse, function(C) list(C = C, ini = ini_asc)))
+  ab <- evinf_abandon_rule(asc$log.lik, control)
+  fits <- run(lapply(coarse, function(C) list(C = C, ini = ini_asc, abandon = ab)))
 
-  # 3. Again from the best coarse fit; keep the better fit at each C.
+  # 3. Again from the best coarse fit; keep the better fit at each C. Only
+  # the coarse points within 5 log-likelihood units of the best, and their
+  # coarse neighbours, are fitted again (round13f A4).
   best1 <- which.max(ll_of(fits))
   if (length(best1) && length(coarse) > 1L) {
     ini_b <- evinf_par_as_ini(fits[[best1]]$par)
-    redo <- setdiff(seq_along(coarse), best1)
-    fits2 <- run(lapply(coarse[redo], function(C) list(C = C, ini = ini_b)))
+    redo <- setdiff(evinf_second_pass_points(ll_of(fits)), best1)
+    ab <- evinf_abandon_rule(max(ll_of(fits)), control)
+    fits2 <- run(lapply(coarse[redo], function(C) list(C = C, ini = ini_b, abandon = ab)))
     for (j in seq_along(redo)) {
       k <- redo[j]
       if (isTRUE(ll_of(fits2[j]) > ll_of(fits[k]))) {
@@ -88,9 +112,14 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   }
   ll <- ll_of(fits)
 
-  # 4. Refine between the coarse neighbours of the best coarse points.
+  # 4. Refine: the best candidates of the conditional-profile screens
+  # (round13f A5), as continuations from their coarse neighbours.
+  screened <- evinf_profile_screen(
+    y, x.obj, list(if (!is.null(asc)) asc$par.mat, fits[[which.max(ll)]]$par),
+    cand, family, control$c_profile_refine
+  )
   fits <- c(fits, evinf_profile_refine(
-    fits, ll, coarse, cand, control,
+    fits, ll, coarse, cand, control, between = screened,
     map_chains = function(chains) evinf_pmap(
       chains, evinf_fit_chain,
       y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
@@ -102,21 +131,97 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   if (!is.null(asc) && !(asc$par.mat$C %in% vapply(fits, `[[`, numeric(1), "C"))) {
     fits <- c(fits, run(list(list(C = asc$par.mat$C, ini = ini_asc))))
   }
+  # 5. The capped fits near the top to convergence, then the near-ties at
+  # the top at the tighter tolerance.
+  refit <- function(ctrl) function(items) evinf_pmap(
+    items, evinf_fit_at_c_item,
+    y = y, x.obj = x.obj, control = ctrl,
+    fixed_zc = fixed_zc, family = family, seed = 1L, label = "C_EV candidate",
+    verbose = FALSE, chunk_size = 1L
+  )
+  fits <- evinf_profile_continue(fits, control, refit(control))
+  evinf_profile_polish(fits, refit(evinf_polish_control(control)))
+}
+
+# A search fit stopped by the c_profile_maxit cap (round13f A2): its
+# log-likelihood is a lower bound on the profile there, as the EM is
+# monotone.
+evinf_fit_capped <- function(fit, control) {
+  !isTRUE(fit$converged) && !isTRUE(fit$abandoned) &&
+    isTRUE(fit$maxit < control$max.no.em.steps)
+}
+
+# Continue to convergence (max.no.em.steps, max.diff.par), each from its own
+# fit, every capped search fit that ended within one log-likelihood unit of
+# the best (round13f A2): its true profile value could be the maximum.
+evinf_profile_continue <- function(fits, control, refit) {
+  ll <- vapply(fits, `[[`, numeric(1), "loglik")
+  ll[!is.finite(ll)] <- -Inf
+  capped <- vapply(fits, evinf_fit_capped, logical(1), control = control)
+  todo <- which(capped & ll >= max(ll) - 1)
+  if (!length(todo)) {
+    return(fits)
+  }
+  new <- refit(lapply(todo, function(k) {
+    list(C = fits[[k]]$C, ini = evinf_par_as_ini(fits[[k]]$par))
+  }))
+  for (j in seq_along(todo)) {
+    if (isTRUE(new[[j]]$loglik >= ll[todo[j]])) {
+      fits[[todo[j]]] <- new[[j]]
+    }
+  }
   fits
 }
 
-# The refinement stage of a profile search: every candidate strictly between
-# the coarse neighbours of the best `c_profile_refine` coarse points, as one
-# continuation chain per interval (round13e A2), run through `map_chains`
-# (evinf_pmap() for the full sample, lapply() inside a bootstrap replicate).
-evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
-  top <- utils::head(order(ll, decreasing = TRUE), control$c_profile_refine)
-  between <- numeric(0)
-  for (k in top) {
-    lo <- if (k > 1L) coarse[k - 1L] else coarse[k]
-    hi <- if (k < length(coarse)) coarse[k + 1L] else coarse[k]
-    between <- c(between, cand[cand > lo & cand < hi & !(cand %in% coarse)])
+# The coarse points the second coarse pass fits again (round13f A4): those
+# within 5 log-likelihood units of the best first-pass fit, and each one's
+# immediate coarse neighbours. Far below the best, a better fit from another
+# start would not change which candidate wins.
+evinf_second_pass_points <- function(ll, delta = 5) {
+  near <- which(ll >= max(ll) - delta)
+  k <- sort(unique(c(near - 1L, near, near + 1L)))
+  k[k >= 1L & k <= length(ll)]
+}
+
+# The number of best candidates evinf_profile_polish() re-fits.
+evinf_polish_n <- 3L
+
+# The last stage of a profile search (round13f A1): the best
+# `evinf_polish_n` candidates are re-fitted at the tighter tolerance of
+# evinf_polish_control(), each from its own search fit, and replace their
+# search fits. The search fits stop at max.diff.par, 0.3-0.5 log-likelihood
+# units short of their maximum (round 13e A3), so a near-tie between the top
+# candidates could otherwise be decided by where each EM happened to stop.
+# The EM is monotone, so a re-fit only raises its candidate's value. `refit`
+# maps a list of list(C, ini) items to fits at that tolerance.
+evinf_profile_polish <- function(fits, refit) {
+  ll <- vapply(fits, `[[`, numeric(1), "loglik")
+  ll[!is.finite(ll)] <- -Inf
+  top <- utils::head(order(ll, decreasing = TRUE), evinf_polish_n)
+  top <- top[is.finite(ll[top])]
+  if (!length(top)) {
+    return(fits)
   }
+  new <- refit(lapply(top, function(k) {
+    list(C = fits[[k]]$C, ini = evinf_par_as_ini(fits[[k]]$par))
+  }))
+  for (j in seq_along(top)) {
+    if (isTRUE(new[[j]]$loglik >= ll[top[j]])) {
+      fits[[top[j]]] <- new[[j]]
+    }
+  }
+  fits
+}
+
+# The refinement stage of a profile search: the candidates `between` (the
+# screened ones, round13f A5; until then every candidate between the coarse
+# neighbours of the best coarse points), as one continuation chain per
+# interval between coarse points (round13e A2), run through `map_chains`.
+evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains,
+                                 between) {
+  # Only candidates strictly inside the coarse range and not on the grid.
+  between <- between[between > min(coarse) & between < max(coarse) &
+                       !(between %in% coarse)]
   between <- sort(unique(between))
   if (!length(between)) {
     return(list())
@@ -126,12 +231,31 @@ evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
   # warm-started from that neighbour's fit and each later one from the fit
   # before it.
   iv <- vapply(between, function(C) max(which(coarse < C)), integer(1))
+  ab <- evinf_abandon_rule(max(ll), control)
   chains <- unname(lapply(split(between, iv), function(Cs) {
     nb <- c(max(which(coarse < Cs[1])), min(which(coarse > Cs[1])))
     list(Cs = if (ll[nb[2]] > ll[nb[1]]) rev(Cs) else Cs,
-         ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par))
+         ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par),
+         abandon = ab)
   }))
   unlist(map_chains(chains), recursive = FALSE)
+}
+
+# The candidates the refinement fits under round13f A5: the best `n`
+# (c_profile_refine) candidates of each conditional profile (em_profile_c()'s
+# one log_lik_profile_fun() call over every candidate, every other parameter
+# held fixed), one per parameter list in `pars` (the ascent's estimates and
+# the best coarse fit's; NULL entries are skipped).
+evinf_profile_screen <- function(y, x.obj, pars, cand, family, n = 5L) {
+  out <- numeric(0)
+  for (par in Filter(Negate(is.null), pars)) {
+    prof <- em_profile_c(y, x.obj, par, cand, family = family, keep_c = par$C)
+    ll <- prof$profile$loglik
+    ll[!is.finite(ll)] <- -Inf
+    top <- utils::head(order(ll, decreasing = TRUE), n)
+    out <- c(out, cand[top[is.finite(ll[top])]])
+  }
+  sort(unique(out))
 }
 
 # A chain of exact-profile points (round13e A2): `chain$Cs` in order, the
@@ -140,17 +264,28 @@ evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
   ini <- chain$ini
   out <- vector("list", length(chain$Cs))
   for (i in seq_along(chain$Cs)) {
-    out[[i]] <- evinf_fit_at_c(chain$Cs[i], y, x.obj, ini, control, fixed_zc, family)
+    out[[i]] <- evinf_fit_at_c(chain$Cs[i], y, x.obj, ini, control, fixed_zc, family,
+                               abandon = chain$abandon)
     ini <- evinf_par_as_ini(out[[i]]$par)
   }
   out
 }
 
-# The control of the fixed-C fits inside the profile search (round13e A3): a
-# tolerance ten times tighter than the final fit's, so that comparisons
-# between candidates are not dominated by where each EM happened to stop (at
-# max.diff.par = 0.01 fits stop 0.3-0.5 log-likelihood units short).
+# The control of the fixed-C fits inside the profile search: capped at
+# c_profile_maxit EM steps (round13f A2; the final fit, the continuation of
+# capped fits near the top and the polish keep max.no.em.steps). Round 13e A3
+# ran them all at max.diff.par / 10, which cost 2-4x and never changed the
+# selected C_EV; since round13f A1 they use max.diff.par, and only the best
+# few are re-fitted at the tighter tolerance (evinf_polish_control()).
 evinf_inner_control <- function(control) {
+  # round13f A2: at most c_profile_maxit EM steps per search fit.
+  control$max.no.em.steps <- min(control$max.no.em.steps, control$c_profile_maxit)
+  control
+}
+
+# The tolerance of evinf_profile_polish()'s re-fits: ten times tighter than
+# the final fit's.
+evinf_polish_control <- function(control) {
   control$max.diff.par <- control$max.diff.par / 10
   control
 }
@@ -185,64 +320,29 @@ evinf_muffle_many_c <- function(expr) {
 }
 
 # The candidates a bootstrap replicate profiles under c_boot_search =
-# "window" (round13e B3), among the replicate's own candidates `cand`:
-#   - a fixed window: the `c_profile_window` candidates either side of the
-#     full-sample C_EV;
-#   - "auto": every candidate within the full-sample window `boot_window`
-#     (evinf_auto_c_window()), and at least the one either side of C_EV.
-evinf_boot_window_candidates <- function(cand, C, control, boot_window = NULL) {
+# "window" (round13e B3), among the replicate's own candidates `cand`: the
+# `c_profile_window` candidates either side of the full-sample C_EV.
+evinf_boot_window_candidates <- function(cand, C, control) {
   centre <- which.min(abs(cand - C))
   w <- control$c_profile_window
-  if (identical(w, "auto") && length(boot_window)) {
-    rng <- range(boot_window)
-    near <- cand[max(1L, centre - 1L):min(length(cand), centre + 1L)]
-    return(sort(unique(c(cand[cand >= rng[1] & cand <= rng[2]], near))))
-  }
-  if (identical(w, "auto")) {
-    w <- 1L
-  }
   cand[max(1L, centre - w):min(length(cand), centre + w)]
 }
 
-# The full-sample window behind c_profile_window = "auto" (round13e B3):
-# every candidate from the lowest to the highest point of the exact profile
-# within `c_window_delta` of its maximum, and at least the candidate either
-# side of the fitted C_EV.
-evinf_auto_c_window <- function(prof_c, prof_ll, cand, C, delta) {
-  ok <- is.finite(prof_ll)
-  keep <- prof_c[ok & prof_ll >= max(prof_ll[ok]) - delta]
-  rng <- range(c(keep, C))
-  centre <- which.min(abs(cand - C))
-  near <- cand[max(1L, centre - 1L):min(length(cand), centre + 1L)]
-  sort(unique(c(cand[cand >= rng[1] & cand <= rng[2]], near)))
-}
-
 # The bootstrap-replicate search under c_boot_search = "window": the window
-# candidates, each warm-started from the full-sample estimates. A window of
-# more than `c_window_max` candidates (possible only under "auto") is searched
-# coarse-then-refine instead, as in the full-sample search but sequentially
-# and without the ascent and second coarse pass.
+# candidates, each warm-started from the full-sample estimates.
 evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
-                                       family, cand, model = "evzinb",
-                                       boot_window = NULL) {
+                                       family, cand, model = "evzinb") {
   inner <- evinf_inner_control(control)
-  local <- evinf_boot_window_candidates(cand, ini.val$C, control, boot_window)
-  at <- function(C, ini) evinf_fit_at_c(C, y, x.obj, ini, inner, fixed_zc, family)
-  if (length(local) <= control$c_window_max) {
-    fits <- lapply(local, at, ini = ini.val)
-  } else {
-    coarse <- evinf_coarse_c_grid(local, control$c_profile_n)
-    fits <- lapply(coarse, at, ini = ini.val)
-    ll <- vapply(fits, `[[`, numeric(1), "loglik")
-    ll[!is.finite(ll)] <- -Inf
-    fits <- c(fits, evinf_profile_refine(
-      fits, ll, coarse, local, control,
-      map_chains = function(chains) lapply(
-        chains, evinf_fit_chain, y = y, x.obj = x.obj, control = inner,
-        fixed_zc = fixed_zc, family = family
-      )
-    ))
-  }
+  local <- evinf_boot_window_candidates(cand, ini.val$C, control)
+  fits <- lapply(local, function(C) {
+    evinf_fit_at_c(C, y, x.obj, ini.val, inner, fixed_zc, family)
+  })
+  refit <- function(ctrl) function(items) lapply(
+    items, evinf_fit_at_c_item, y = y, x.obj = x.obj,
+    control = ctrl, fixed_zc = fixed_zc, family = family
+  )
+  fits <- evinf_profile_continue(fits, control, refit(control))
+  fits <- evinf_profile_polish(fits, refit(evinf_polish_control(control)))
   attr(fits, "window") <- range(local)
   fits
 }
@@ -260,19 +360,21 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @inheritParams em_fit
 #' @return \code{em_fit()}'s return list; under \code{"profile"} with
 #'   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
-#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}) and
+#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
+#'   \code{abandoned}) and
 #'   \code{c_profile_type = "exact"}.
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
                           model = c("evzinb", "evinb"), full_sample = TRUE,
-                          family = evinf_family(), boot_window = NULL) {
+                          family = evinf_family()) {
   model <- match.arg(model)
   if (!identical(control$c_search, "profile")) {
     return(em_fit(y, x.obj, ini.val, control, model = model,
                   full_sample = full_sample, family = family))
   }
-  # round13e B3: c_boot_search = "ascent" -- the replicate runs the ascent
-  # from the full-sample estimates, C_EV included.
+  # round13e B3: c_boot_search = "ascent" (the default since round13f B1)
+  # -- the replicate runs the ascent from the full-sample estimates, C_EV
+  # included, over the full-sample c.lim.
   if (!full_sample && identical(control$c_boot_search, "ascent")) {
     return(evinf_muffle_many_c(
       em_fit(y, x.obj, ini.val, control, model = model,
@@ -289,7 +391,7 @@ em_fit_search <- function(y, x.obj, ini.val, control,
                               cand, model)
   } else {
     evinf_profile_search_local(y, x.obj, ini.val, control, fixed_zc, family,
-                               cand, model, boot_window)
+                               cand, model)
   }
   window <- attr(fits, "window")
   prof <- evinf_profile_tibble(fits)
@@ -317,15 +419,14 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   fit$control <- control
   if (!full_sample) {
     fit$c_window <- window
-  } else if (identical(control$c_profile_window, "auto")) {
-    fit$c_boot_window <- evinf_auto_c_window(
-      prof$C, prof$loglik, cand, fit$par.mat$C, control$c_window_delta
-    )
   }
   ord <- order(prof$C)
+  capped <- vapply(fits, evinf_fit_capped, logical(1), control = control)
   fit$c_profile <- data.frame(
     c = prof$C[ord], loglik = prof$loglik[ord], converged = prof$converged[ord],
-    min_alpha_pl = prof$min_alpha_pl[ord], n_ge_C = prof$n_ge_C[ord]
+    min_alpha_pl = prof$min_alpha_pl[ord], n_ge_C = prof$n_ge_C[ord],
+    capped = capped[ord],
+    abandoned = vapply(fits, function(f) isTRUE(f$abandoned), logical(1))[ord]
   )
   fit$c_profile_type <- "exact"
   fit

@@ -18,17 +18,23 @@
 #' @param c_candidates Numeric vector of candidate \eqn{C_{EV}} values, from
 #'   \code{\link{em_c_candidates}}.
 #' @param family An \code{\link{evinf_family}()} object (round9 E.1).
+#' @param keep_c \code{NULL}, or the value of \code{c_hat} to return when the
+#'   log-likelihood is non-finite at every candidate (round13f C1); with
+#'   \code{NULL} that is an error.
 #'
 #' @return A list with
 #'   \describe{
 #'     \item{profile}{a data frame with columns \code{c} and \code{loglik};}
 #'     \item{c_hat}{the candidate(s) attaining the maximum log-likelihood;}
-#'     \item{loglik_max}{that maximum.}
+#'     \item{loglik_max}{that maximum;}
+#'     \item{nonfinite}{\code{TRUE} only when every candidate's
+#'       log-likelihood is non-finite and \code{keep_c} was returned.}
 #'   }
 #'
 #' @seealso \code{\link{evzinb}()}, \code{\link{evinb}()}
 #' @keywords internal
-em_profile_c <- function(y, x_obj, par, c_candidates, family = evinf_family()) {
+em_profile_c <- function(y, x_obj, par, c_candidates, family = evinf_family(),
+                         keep_c = NULL) {
   ext <- em_extend_design(x_obj, length(y))
 
   # round8 A.1 (audit §5.4): one C++ call over the whole candidate grid
@@ -48,6 +54,16 @@ em_profile_c <- function(y, x_obj, par, c_candidates, family = evinf_family()) {
   # and nothing equals NaN) -- both break the while() condition in em_fit().
   # which.max() always returns a single index and ignores NaN/-Inf entries.
   if (all(!is.finite(loglik))) {
+    # round13f C1: em_fit() keeps its current C_EV instead (`keep_c`) and
+    # records that the profile failed.
+    if (!is.null(keep_c)) {
+      return(list(
+        profile = data.frame(c = c_candidates, loglik = loglik),
+        c_hat = keep_c,
+        loglik_max = NA_real_,
+        nonfinite = TRUE
+      ))
+    }
     stop(
       "The log-likelihood is NaN or infinite for all tested values of c in ",
       "the c-range. Try expanding the c-range with the c.lim argument of the function"
