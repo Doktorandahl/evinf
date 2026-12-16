@@ -83,10 +83,10 @@ restored on exit.}
 }
 \value{
 An object of class \code{evzinbcomp}: a list whose first element
-  \code{model} is the original evzinb/evinb model (also available as
-  \code{evzinb} for backwards compatibility), followed by the compared
-  \code{nb} / \code{zinb} / \code{hurdle} models (and their
-  winsorized/razorized variants when requested).
+  \code{model} is the original evzinb/evinb model (also returned for
+  \code{cmp$evzinb}, its name before 0.9.4, though stored only once),
+  followed by the compared \code{nb} / \code{zinb} / \code{hurdle} models
+  (and their winsorized/razorized variants when requested).
 
   Each competitor's \code{full_run} and bootstrap fits are the objects
   \code{MASS::glm.nb()}, \code{pscl::zeroinfl()} etc. return, slimmed: a

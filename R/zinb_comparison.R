@@ -50,10 +50,10 @@ inv <- function(x){
 #' @inheritSection evzinb Reproducibility
 #'
 #' @return An object of class \code{evzinbcomp}: a list whose first element
-#'   \code{model} is the original evzinb/evinb model (also available as
-#'   \code{evzinb} for backwards compatibility), followed by the compared
-#'   \code{nb} / \code{zinb} / \code{hurdle} models (and their
-#'   winsorized/razorized variants when requested).
+#'   \code{model} is the original evzinb/evinb model (also returned for
+#'   \code{cmp$evzinb}, its name before 0.9.4, though stored only once),
+#'   followed by the compared \code{nb} / \code{zinb} / \code{hurdle} models
+#'   (and their winsorized/razorized variants when requested).
 #'
 #'   Each competitor's \code{full_run} and bootstrap fits are the objects
 #'   \code{MASS::glm.nb()}, \code{pscl::zeroinfl()} etc. return, slimmed: a
@@ -292,8 +292,9 @@ if(hurdle_comparison){
   })
 
   out <- c(list(model = object), fam)
-  # Backwards-compatible alias for the pre-0.9.4 name of the first slot.
-  out$evzinb <- object
+  # round13g B3: the pre-0.9.4 name of the first slot, `evzinb`, is no longer
+  # stored (it held the model a second time); `$.evzinbcomp` and
+  # `[[.evzinbcomp` return `model` for it.
   # round13f C3: the data the competitors were fitted to, stored once here
   # rather than on every competitor: the model's own data under "model"
   # (object$data$data), and the winsorised / razorised copies the variants
@@ -677,12 +678,23 @@ evinf_competitor_attach <- function(x, el) {
 
 #' @export
 `$.evzinbcomp` <- function(x, name) {
-  evinf_competitor_attach(x, .subset2(x, name, exact = FALSE))
+  evinf_competitor_attach(x, evinf_comp_element(x, name, exact = FALSE))
 }
 
 #' @export
 `[[.evzinbcomp` <- function(x, i, ...) {
-  evinf_competitor_attach(x, .subset2(x, i))
+  evinf_competitor_attach(x, evinf_comp_element(x, i))
+}
+
+# round13g B3: `evzinb`, the pre-0.9.4 name of the `model` slot, is no
+# longer stored; asked for, it is `model`. A result saved before round 13g
+# still holds its own `evzinb` element, which is returned as it is.
+evinf_comp_element <- function(x, i, exact = TRUE) {
+  el <- .subset2(x, i, exact = exact)
+  if (is.null(el) && identical(i, "evzinb")) {
+    el <- .subset2(x, "model")
+  }
+  el
 }
 
 # Function to obtain predicted probabilities for zeroinfl

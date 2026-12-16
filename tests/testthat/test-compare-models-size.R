@@ -76,3 +76,16 @@ test_that("competitor terms live in the formula's environment (round13g B2)", {
   expect_identical(nrow(model.matrix(cmp$zinb$full_run, model = "count")), 100L)
   expect_identical(nrow(model.matrix(cmp$nb$full_run)), 100L)
 })
+
+test_that("the evzinb alias is not stored but still returned (round13g B3)", {
+  m <- fit_evzinb_fast(n_bootstraps = 2)
+  cmp <- suppressMessages(suppressWarnings(compare_models(m, multicore = FALSE)))
+  expect_false("evzinb" %in% names(cmp))
+  expect_identical(cmp$evzinb, cmp$model)
+  expect_identical(cmp[["evzinb"]], cmp$model)
+  # A result saved before round 13g holds its own copy.
+  old <- unclass(cmp)
+  old$evzinb <- "stored alias"
+  class(old) <- "evzinbcomp"
+  expect_identical(old$evzinb, "stored alias")
+})
