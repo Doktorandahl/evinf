@@ -4,7 +4,7 @@
 ## the EVINB model (no zero state) of evinf_bench_data(scenario = "example"), whose true
 ## parameters are listed in ?sim_evinb and returned by
 ## evinf:::evinf_sim_defaults("example"). They were tuned in round 13g (EV-state
-## intercept -3 -> -3.1, Pareto intercept 0.3 unchanged) and are frozen here:
+## intercept -3 -> -3.1, Pareto intercept 0.3 -> 0.9) and are frozen here:
 ## changing them, or the seed, changes the data set and every example on it.
 
 devtools::load_all(".")

@@ -30,7 +30,7 @@
 #'   Component \tab (Intercept) \tab x1 \tab x2 \tab x3 \tab \cr
 #'   Count state, \eqn{\log\mu}{log mu} \tab 1 \tab 0.5 \tab -0.3 \tab 0.2 \tab \eqn{+ \log(exposure)}{+ log(exposure)} \cr
 #'   EV state, log-odds against count \tab -3.1 \tab 0.6 \tab 0 \tab 0.4 \tab \cr
-#'   Pareto shape, \eqn{\log\alpha_{PL}}{log alpha_PL} \tab 0.3 \tab -0.3 \tab 0.2 \tab 0 \tab \cr
+#'   Pareto shape, \eqn{\log\alpha_{PL}}{log alpha_PL} \tab 0.9 \tab -0.3 \tab 0.2 \tab 0 \tab \cr
 #' }
 #'
 #' \itemize{

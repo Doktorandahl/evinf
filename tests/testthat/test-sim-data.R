@@ -31,7 +31,7 @@ test_that("the example DGP's true parameters are the documented ones", {
   expect_identical(p$beta_nb, stats::setNames(c(1, 0.5, -0.3, 0.2), nm))
   expect_identical(p$beta_zc, stats::setNames(c(-1, 0, 0.5, 0), nm))
   expect_identical(p$beta_ev, stats::setNames(c(-3.1, 0.6, 0, 0.4), nm))
-  expect_identical(p$beta_pl, stats::setNames(c(0.3, -0.3, 0.2, 0), nm))
+  expect_identical(p$beta_pl, stats::setNames(c(0.9, -0.3, 0.2, 0), nm))
   expect_identical(p[c("alpha_nb", "C", "exposure_meanlog", "exposure_sdlog")],
                    list(alpha_nb = 0.5, C = 50, exposure_meanlog = 0,
                         exposure_sdlog = 0.5))

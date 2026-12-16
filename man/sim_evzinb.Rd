@@ -38,7 +38,7 @@ are on the scale \code{coef()} reports.
   Count state, \eqn{\log\mu}{log mu} \tab 1 \tab 0.5 \tab -0.3 \tab 0.2 \tab \eqn{+ \log(exposure)}{+ log(exposure)} \cr
   Zero state, log-odds against count \tab -1 \tab 0 \tab 0.5 \tab 0 \tab \cr
   EV state, log-odds against count \tab -3.1 \tab 0.6 \tab 0 \tab 0.4 \tab \cr
-  Pareto shape, \eqn{\log\alpha_{PL}}{log alpha_PL} \tab 0.3 \tab -0.3 \tab 0.2 \tab 0 \tab \cr
+  Pareto shape, \eqn{\log\alpha_{PL}}{log alpha_PL} \tab 0.9 \tab -0.3 \tab 0.2 \tab 0 \tab \cr
 }
 
 \itemize{
@@ -56,8 +56,13 @@ The expected EV share is 4.5\%. Realised in this draw: 53 observations
 (5.3\%) are in the EV state and 255 (25.5\%) in the zero state; 54
 observations are at or above \eqn{C = 50}, and 37.3\% of \code{y} are 0.
 
-The EV-state intercept was tuned (from -3 to -3.1) so that the EV share
-is about 5\% and the default fit recovers \eqn{C_{EV} = 50}.
+Two intercepts were tuned from their starting values: the EV state's
+(-3 to -3.1), for an EV share of about 5\%, and the Pareto shape's (0.3 to
+0.9), so that the tail is heavy but the negative binomial and ZINB
+competitors of \code{\link{compare_models}()} still fit: at 0.3 the
+largest count was 24,914 and \code{MASS::glm.nb()} failed on the full
+data. The default fit on \code{y ~ x1 + x2 + x3} recovers
+\eqn{C_{EV} = 50}.
 }
 
 \section{Reproducing the data}{
