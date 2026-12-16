@@ -169,16 +169,11 @@ evinf_with_plan <- function(multicore = NULL, ncores = NULL, expr) {
 # n_bootstraps" a large overestimate.
 #
 # The probe replicates are positions 1..k of the *same* seed the real
-# dispatch below will also use, so they duplicate (not corrupt) part of the
-# real work rather than drawing from a different part of the RNG stream:
-# furrr derives each element's L'Ecuyer stream from its *position* within a
-# future_map() call, not a global counter (verified empirically -- two
-# separate evinf_pmap() calls with the same seed give element 1 of each the
-# same stream, regardless of what values are in .x), so there is no way to
-# hand the real dispatch below a "continue from element k + 1" seed.
-# Recomputing at most 4 replicates is the deliberate, small cost of keeping
-# the real dispatch's bootstrap output bit-identical to what it always was
-# for a given boot_seed, rather than silently changing it.
+# dispatch uses: furrr derives each element's L'Ecuyer stream from its
+# *position* within a future_map() call. Since round13f C2 they are not
+# thrown away: evinf_boot_dispatch() hands them back to the real dispatch as
+# its first k elements, which it returns as they are, so the probe costs
+# nothing extra and the output is bit-identical to a run without it.
 #
 # Emits (via message(), not cat(), so it can be suppressed with
 # suppressMessages() like every other informational note in this package)
@@ -186,7 +181,7 @@ evinf_with_plan <- function(multicore = NULL, ncores = NULL, expr) {
 # bootstrap run gets no extra noise. Must be called from inside the same
 # evinf_with_plan(multicore, ncores, ...) block as the real dispatch, so
 # future::nbrOfWorkers() reflects the plan the real dispatch will actually
-# run under.
+# run under. Returns the probe's replicates (NULL when there is no probe).
 evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
                                         n_bootstraps, boot_seed, verbose) {
   k <- min(4L, n_bootstraps)
@@ -194,28 +189,55 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
     return(invisible(NULL))
   }
   t0 <- Sys.time()
-  evinf_pmap(
+  probe <- evinf_pmap(
     seq_len(k),
     evinf_boot_one,
     runner = bootrun_fn, spec = boot_spec, blk = block2, tv = time2,
-    silent = TRUE,
     seed = boot_seed, label = "timing probe", verbose = FALSE
   )
   workers <- max(1L, future::nbrOfWorkers())
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   per_rep <- elapsed / k
-  projected <- per_rep * n_bootstraps / workers
+  # The k probe replicates are already done (round13f C2).
+  projected <- per_rep * (n_bootstraps - k) / workers
 
   if (isTRUE(verbose) || projected > 60) {
     message(
       "evinf: projected bootstrap runtime ~", evinf_format_secs(projected),
-      " (", n_bootstraps, " replicates, ", workers, " worker",
+      " (", n_bootstraps - k, " more replicates, ", workers, " worker",
       if (workers != 1L) "s" else "", "; from the first ", k,
       " replicates' observed time). This is a rough estimate -- actual ",
       "runtime depends on how each resample affects EM convergence."
     )
   }
-  invisible(projected)
+  invisible(probe)
+}
+
+# The bootstrap dispatch of evzinb() / evinb() (round13f C2): the runtime
+# probe (evinf_estimate_boot_runtime()) fits the first replicates, then the
+# real dispatch maps over all n_bootstraps positions -- so every replicate
+# keeps the RNG stream of its position, and so its resample -- with the
+# probe's replicates in place of their positions' indices, returned as they
+# are by evinf_boot_one().
+evinf_boot_dispatch <- function(bootrun_fn, boot_spec, block2, time2,
+                                n_bootstraps, boot_seed, verbose, chunk_size) {
+  probe <- evinf_estimate_boot_runtime(
+    bootrun_fn, boot_spec, block2, time2, n_bootstraps, boot_seed, verbose
+  )
+  x <- as.list(seq_len(n_bootstraps))
+  x[seq_along(probe)] <- lapply(probe, evinf_boot_done)
+  evinf_pmap(
+    x,
+    evinf_boot_one,
+    runner = bootrun_fn, spec = boot_spec, blk = block2, tv = time2,
+    seed = boot_seed, label = "bootstrap", verbose = verbose,
+    chunk_size = chunk_size
+  )
+}
+
+# A finished replicate, marked so evinf_boot_one() returns it as it is.
+evinf_boot_done <- function(boot) {
+  structure(list(boot), class = "evinf_boot_done")
 }
 
 # One bootstrap replicate, as mapped by evinf_pmap() in evzinb(), evinb(),
@@ -225,6 +247,9 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
 # through `...`. `i` is the replicate's position: its RNG stream comes from
 # furrr, not from `i`.
 evinf_boot_one <- function(i, runner, spec, blk, tv, silent = FALSE) {
+  if (inherits(i, "evinf_boot_done")) {
+    return(i[[1L]])
+  }
   try(runner(spec, blk, tv), silent = silent)
 }
 

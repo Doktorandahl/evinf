@@ -76,10 +76,9 @@ test_that("evinf_estimate_boot_runtime() emits only when verbose = TRUE or the p
 })
 
 test_that("evinf_estimate_boot_runtime()'s probe does not change the real dispatch's bootstrap output", {
-  # The probe (R/parallel.R's own comment) deliberately recomputes positions
-  # 1..k under the *same* boot_seed as the real dispatch, precisely so the
-  # real dispatch below stays untouched -- this is an end-to-end regression
-  # guard for that: two full evzinb() bootstrap runs with the same seed give
+  # The probe fits positions 1..k under the *same* boot_seed as the real
+  # dispatch, which keeps them (round13f C2) -- this is an end-to-end
+  # regression guard: two full evzinb() bootstrap runs with the same seed give
   # identical boot_id sequences (the actual resampling, which is what the
   # real dispatch's reproducibility promise is about).
   data(genevzinb2, package = "evinf", envir = environment())
@@ -95,6 +94,37 @@ test_that("evinf_estimate_boot_runtime()'s probe does not change the real dispat
   same <- mapply(function(a, b) isTRUE(all.equal(a$boot_id, b$boot_id)),
                  m1$bootstraps, m2$bootstraps)
   expect_true(all(same))
+})
+
+test_that("the runtime probe's replicates are the run's first ones, fitted once (round13f C2)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
+  n_fit <- 0L
+  real <- evinf:::bootrun_evzinb
+  run <- function() suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 7,
+    multicore = FALSE, boot_seed = 999, control = ctrl, verbose = FALSE
+  )))
+  local_mocked_bindings(
+    bootrun_evzinb = function(...) {
+      n_fit <<- n_fit + 1L
+      real(...)
+    },
+    .package = "evinf"
+  )
+  m1 <- run()
+  # Seven replicates, each fitted once: the probe's four are kept.
+  expect_identical(n_fit, 7L)
+  # The same run without a probe.
+  local_mocked_bindings(evinf_estimate_boot_runtime = function(...) NULL, .package = "evinf")
+  m2 <- run()
+  # Leave out the fit time, and the formulas and terms, whose environments
+  # differ between any two calls.
+  untime <- function(b) {
+    b$time <- b$formulas <- b$terms <- NULL
+    b
+  }
+  expect_identical(lapply(m1$bootstraps, untime), lapply(m2$bootstraps, untime))
 })
 
 # --- J.2: chunking -----------------------------------------------------------

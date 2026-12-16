@@ -54,6 +54,12 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* The bootstrap runtime probe no longer throws its work away. It fits the
+  first (up to four) replicates to project the runtime, and those replicates
+  are now the first replicates of the run, with the same seeds and
+  resamples; before, they were fitted again. Results are identical to a run
+  without the probe (round13f C2).
+
 * `predict()` on a `compare_models()` competitor (`zinbboot`, `zipboot`,
   `hurdleboot`, `nbboot`, `poissonboot`) without `newdata` works for formulas
   with transforms such as `sq(x1)` or `poly(x1, 2)`. It used to rebuild the

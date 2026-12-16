@@ -567,15 +567,10 @@ evinb <- function(
       # full-sample fit's own time x n_bootstraps (the old proxy -- it
       # ignored parallelism, and a replicate's fit time can differ
       # substantially from the full-sample fit's).
-      evinf_estimate_boot_runtime(
-        bootrun_evinb, boot_spec, block2, time2, n_bootstraps, boot_seed, verbose
-      )
-      evinf_pmap(
-        seq_len(n_bootstraps),
-        evinf_boot_one,
-        runner = bootrun_evinb, spec = boot_spec, blk = block2, tv = time2,
-        seed = boot_seed, label = "bootstrap", verbose = verbose,
-        chunk_size = ctrl$chunk_size
+      # round13f C2: the probe's replicates are the first ones of the run.
+      evinf_boot_dispatch(
+        bootrun_evinb, boot_spec, block2, time2, n_bootstraps, boot_seed, verbose,
+        ctrl$chunk_size
       )
     })
     names(boots) <- paste0("bootstrap_", seq_along(boots))
