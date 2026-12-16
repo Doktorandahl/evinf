@@ -42,6 +42,15 @@ readiness review and prepares the package for submission.
   This reproduces the earlier fits exactly, bootstrap replicates included
   (round13e B2).
 
+* **Bootstrap replicates run the ascent by default** (round 13f):
+  `evinf_control(c_boot_search = "ascent")`. Each replicate starts at the
+  full-sample estimates, at the profile's `C_EV`, and searches the whole
+  full-sample `c.lim`. Round 13e's default, `"window"`, profiled a window of
+  candidates around the full-sample `C_EV` in each replicate; it barely
+  changed the interval widths on `hks` and took 20 to 50 minutes for 300
+  replicates, against 2.6 minutes for the ascent. `"window"` stays
+  available (round13f B1).
+
 * **Round 13f makes the default profile search cheaper.** Its selected
   `C_EV` is unchanged on `genevzinb2`, `hks` and the benchmark data; the
   log-likelihood of the final fit can differ in the third or fourth decimal

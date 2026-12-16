@@ -7,8 +7,9 @@
 #     control$c_search == "profile" ->
 #       full sample: ascent warm start, coarse grid (twice), refinement
 #                    (evinf_pmap())
-#       bootstrap:   a local window around the full-sample C_EV (sequential),
-#                    or the ascent (c_boot_search = "ascent")
+#       bootstrap:   the ascent from the full-sample estimates (the default,
+#                    c_boot_search = "ascent"), or a local window around the
+#                    full-sample C_EV (sequential)
 #       then em_fit() from the best point found
 
 # A coarse, quantile-spaced subset of the candidates (always including both
@@ -339,8 +340,9 @@ em_fit_search <- function(y, x.obj, ini.val, control,
     return(em_fit(y, x.obj, ini.val, control, model = model,
                   full_sample = full_sample, family = family))
   }
-  # round13e B3: c_boot_search = "ascent" -- the replicate runs the ascent
-  # from the full-sample estimates, C_EV included.
+  # round13e B3: c_boot_search = "ascent" (the default since round13f B1)
+  # -- the replicate runs the ascent from the full-sample estimates, C_EV
+  # included, over the full-sample c.lim.
   if (!full_sample && identical(control$c_boot_search, "ascent")) {
     return(evinf_muffle_many_c(
       em_fit(y, x.obj, ini.val, control, model = model,

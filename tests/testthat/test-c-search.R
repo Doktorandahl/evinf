@@ -491,6 +491,45 @@ test_that("c_boot_search = \"ascent\" runs no fixed-C fits in the replicates (ro
   for (b in m$bootstraps) expect_null(b$c_window)
 })
 
+test_that("replicates run the ascent from the full-sample C_EV over the full c.lim by default (round13f B1)", {
+  expect_identical(evinf::evinf_control()$c_boot_search, "ascent")
+  # A control saved before c_boot_search existed keeps the window.
+  old <- unclass(evinf::evinf_control())
+  old$c_boot_search <- NULL
+  expect_identical(evinf:::validate_evinf_control(old)$c_boot_search, "window")
+  n_eval <- 0L
+  starts <- list()
+  real_at <- evinf:::evinf_fit_at_c
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    evinf_fit_at_c = function(...) {
+      n_eval <<- n_eval + 1L
+      real_at(...)
+    },
+    em_fit = function(y, x.obj, ini.val, control, model, full_sample = TRUE, ...) {
+      if (!full_sample) starts[[length(starts) + 1L]] <<- list(C = ini.val$C, c.lim = control$c.lim)
+      real_em(y, x.obj, ini.val, control, model = model, full_sample = full_sample, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200, c_profile_n = 5L)
+  m0 <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  n_full <- n_eval
+  n_eval <- 0L
+  starts <- list()
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
+  expect_identical(m$control$c_boot_search, "ascent")
+  # The replicates run no fixed-C fits ...
+  expect_identical(n_eval, n_full)
+  for (b in m$bootstraps) expect_null(b$c_window)
+  # ... and each starts at the full-sample C_EV, searching the whole c.lim.
+  boot_starts <- utils::tail(starts, 3L)
+  for (st in boot_starts) {
+    expect_equal(st$C, m$coef$C)
+    expect_equal(st$c.lim, c(30, 263))
+  }
+})
+
 # ---- Round 13e B4: n_starts > 1 under "profile" ------------------------------
 
 test_that("perturbed starts under \"profile\" jitter the coefficients at the profile's C_EV (round13e B4)", {

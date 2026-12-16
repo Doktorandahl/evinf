@@ -38,7 +38,7 @@ evinf_control(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("window", "ascent")
+  c_boot_search = c("ascent", "window")
 )
 }
 \arguments{
@@ -187,9 +187,9 @@ stop at \code{max.diff.par}; the best three are then re-fitted at
 between them is not decided by where each EM happened to stop. The full
 fit starts from the best point found. The candidates run in parallel through
 the active \pkg{future} plan. The exact profile is stored on the model
-(see \code{\link{c_profile}()}). Bootstrap replicates search as
-\code{c_boot_search} says, not over the whole grid, to keep their cost
-bounded. With \code{n_starts > 1} the profile search runs from the default
+(see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
+from the full-sample estimates by default, not the whole search, to
+keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
 start; each perturbed start jitters the coefficients it found, at the
 \eqn{C_{EV}} it chose, and reruns its final fit (see \code{n_starts}).}
 
@@ -223,16 +223,20 @@ span in counts depends on how densely the observed values lie near
 the replicate.}
 
 \item{c_boot_search}{How a bootstrap replicate searches for
-\eqn{C_{EV}} under \code{c_search = "profile"} (round 13e).
-\code{"window"} (the default) profiles the candidates in a window around
-the full-sample \eqn{C_{EV}} (see \code{c_profile_window}), each fit
-warm-started from the full-sample estimates, and the replicate's final
-fit stays inside that window. This reflects the uncertainty about the
-threshold. \code{"ascent"} is cheaper: each replicate runs the
-coordinate ascent warm-started at the full-sample estimates. The ascent
-tends to stay at the \eqn{C_{EV}} it starts from, so it understates the
-bootstrap spread of \eqn{C_{EV}}. Under \code{c_search = "ascent"} every
-replicate uses the ascent and this argument is unused.}
+\eqn{C_{EV}} under \code{c_search = "profile"}. \code{"ascent"} (the
+default since round 13f) runs the coordinate ascent in each replicate,
+warm-started at the full-sample estimates, so at the full-sample profile
+maximum of \eqn{C_{EV}}, and searching the whole full-sample
+\code{c.lim}. \code{"window"} instead profiles the candidates in a
+window around the full-sample \eqn{C_{EV}} (see
+\code{c_profile_window}), each fit warm-started from the full-sample
+estimates, and keeps the replicate's final fit inside that window. In
+round 13e's comparison on \code{hks} (300 replicates) the window barely
+changed the bootstrap interval widths but took 20 to 50 minutes,
+against 2.6 minutes for the ascent, whose \eqn{C_{EV}} spread (147 to
+209) was as wide as a window of 5 candidates or wider. Under
+\code{c_search = "ascent"} every replicate uses the ascent and this
+argument is unused.}
 }
 \value{
 A list of class \code{"evinf_control"}.
