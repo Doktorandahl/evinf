@@ -12,7 +12,7 @@ test_that("model.matrix refactor is numerically identical for plain covariates (
 test_that("in-formula transformations and interactions are supported and named (audit 1.7)", {
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + log(abs(x2) + 1) + x1:x3,
-    data = { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 },
+    data = { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2 },
     bootstrap = FALSE, verbose = FALSE
   )))
   expect_true(all(c("log(abs(x2) + 1)", "x1:x3") %in% names(m$coef$Beta.NB)))
@@ -42,7 +42,7 @@ test_that("predict(model) equals predict(model, newdata = model$data$data) (audi
 })
 
 test_that("evzinb() returns a fit instead of erroring on a singular Pareto Hessian (audit0.10 §1.3)", {
-  d <- { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 }
+  d <- { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2 }
   d$x1_dup <- d$x1  # exact duplicate -> the Pareto-block Hessian is exactly singular
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, formula_pareto = ~ x1 + x1_dup, data = d,
@@ -65,7 +65,7 @@ test_that("evzinb() returns a fit instead of erroring on a singular Pareto Hessi
 })
 
 test_that("user-supplied init.Beta.NB is actually used (audit 1.8 / R0.6)", {
-  d <- { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 }
+  d <- { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2 }
   # NB has 3 predictors (+ intercept = 4), EVI has 1: before the fix, a length-4
   # start was discarded because the guard compared against the EVI design size.
   start <- c(1.5, 0.2, 0.3, 0.4)

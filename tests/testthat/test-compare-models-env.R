@@ -63,7 +63,7 @@ test_that("compare_models() resolves formula objects where the user's call did (
   # all.vars() name from `data`; a function name is not among them.)
   fit_in_fn <- function(p) {
     sq <- function(x) x^p
-    data(genevzinb2, package = "evinf", envir = environment())
+    genevzinb2 <- evinf_fixture_data("genevzinb2")
     m <- suppressMessages(evzinb(
       y ~ sq(x1) + x2, data = genevzinb2, control = .fast_control(),
       n_bootstraps = 3, multicore = FALSE, boot_seed = 123, verbose = FALSE))

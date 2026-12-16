@@ -120,7 +120,7 @@ run_all_pmap_sites <- function() {
   # would point to.
   f <- stats::as.formula("y ~ x1 + x2 + x3", env = globalenv())
   ctl <- .fast_control()
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   fit_z <- q(evinf::evzinb(f, data = genevzinb2, control = ctl,
                            n_bootstraps = 20, boot_seed = 202, verbose = FALSE))
   fit_i <- q(evinf::evinb(f, data = genevzinb2, control = ctl,

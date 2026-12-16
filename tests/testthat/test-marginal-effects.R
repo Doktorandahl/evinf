@@ -45,7 +45,7 @@ test_that("marginal_effects() errors on an unknown variable (audit0.10 §1.10)",
 })
 
 test_that("marginal_effects() contrasts levels for a numeric variable wrapped in factor() (audit0.10 §1.10)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(42)
   d <- genevzinb2
   d$g_num <- sample(1:3, nrow(d), replace = TRUE)
@@ -60,7 +60,7 @@ test_that("marginal_effects() contrasts levels for a numeric variable wrapped in
 })
 
 test_that("marginal_effects() errors when a variable is factor-wrapped in one formula and bare in another (audit0.10 §1.10)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(43)
   d <- genevzinb2
   d$g_num <- sample(1:3, nrow(d), replace = TRUE)
@@ -73,7 +73,7 @@ test_that("marginal_effects() errors when a variable is factor-wrapped in one fo
 })
 
 test_that("marginal_effects() keeps the numeric path, clamped to range, for poly()-wrapped variables (audit0.10 §1.10)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressMessages(evinf::evzinb(
     y ~ poly(x1, 2) + x2, data = genevzinb2, control = .fast_control(),
     bootstrap = TRUE, n_bootstraps = 5, multicore = FALSE,

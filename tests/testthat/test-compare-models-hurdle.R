@@ -5,7 +5,7 @@
 # model.
 
 fit_evzinb_hurdle_fast <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2,
     family = evinf_family(zero = "hurdle"), n_bootstraps = 4, boot_seed = 1,
@@ -16,7 +16,7 @@ fit_evzinb_hurdle_fast <- function(...) {
 }
 
 fit_evzinb_hurdle_poisson_fast <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2,
     family = evinf_family(count = "poisson", zero = "hurdle"),
@@ -147,7 +147,7 @@ test_that("predict.hurdleboot(type = 'zi') is P(zero state), matching predict.zi
 test_that("predict.*boot(pred = 'original') on hurdle uses the full-sample model, not a stray index", {
   m <- fit_evzinb_hurdle_fast()
   comp <- suppressWarnings(compare_models(m, multicore = FALSE))
-  nd <- { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2[1:5, ] }
+  nd <- { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2[1:5, ] }
   expect_length(predict(comp$hurdle, pred = "original"), 100L)
   expect_length(predict(comp$hurdle, newdata = nd, pred = "original"), 5L)
 })
@@ -183,7 +183,7 @@ test_that("winsorize/razorize build a hurdle variant too", {
 })
 
 test_that("a weighted hurdle fit's competitor is weighted, matching a pscl::hurdle() fit on row-duplicated data", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(41)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -214,7 +214,7 @@ test_that("a weighted hurdle fit's competitor is weighted, matching a pscl::hurd
 # differ) went unexercised and its `[,-1]` intercept-stripping bug shipped
 # alongside predict.hurdleboot() itself. This fixture is asymmetric.
 test_that("predict() on an asymmetric-formula hurdle competitor works for every type (round13 B1/B3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, formula_zi = ~x1, data = genevzinb2,
     family = evinf_family(zero = "hurdle"),
@@ -259,7 +259,7 @@ test_that("predict() on an asymmetric-formula hurdle competitor works for every 
 })
 
 test_that("an offset model's hurdle competitor keeps the offset", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(42)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)

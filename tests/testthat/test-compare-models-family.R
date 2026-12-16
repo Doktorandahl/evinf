@@ -5,7 +5,7 @@
 # found untested: an offset model, and a hurdle-family model.
 
 test_that("compare_models() carries an offset into the NB/ZINB competitor formulas", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(31)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)

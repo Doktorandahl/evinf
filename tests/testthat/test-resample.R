@@ -127,7 +127,7 @@ test_that("a user-supplied block_length exceeding a unit's length errors rather 
 # --- Integration: bootstrap_scheme = via the public API --------------------
 
 fit_panel_evzinb <- function(scheme, ...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   n_units <- 10
   T_per <- nrow(d) / n_units
@@ -158,7 +158,7 @@ test_that("evzinb(bootstrap_scheme = 'moving_block'/'stationary') fits and boots
 test_that("block = alone still defaults to the cluster scheme (unchanged pre-F behaviour)", {
   m <- fit_evzinb_fast(bootstrap = FALSE)
   expect_identical(m$bootstrap_scheme, "iid")
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$id <- rep(1:10, each = 10)
   m2 <- suppressMessages(suppressWarnings(evzinb(
@@ -218,7 +218,7 @@ test_that("update() reuses time / bootstrap_scheme / block_length", {
 })
 
 test_that("evinb() supports bootstrap_scheme = moving_block/stationary the same way", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$id <- rep(1:10, each = 10)
   d$tm <- rep(1:10, times = 10)
@@ -238,7 +238,7 @@ test_that("evinb() supports bootstrap_scheme = moving_block/stationary the same 
 # --- round10 0.4 (review §3): validate `time` up front, not per replicate --
 
 test_that("evzinb()/evinb() error on a bad `time` before any fitting, not per bootstrap replicate", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   # `time` given without `block`: the whole data set is one unit, and this
   # time column repeats within it -- the common "forgot block =" mistake.
@@ -272,7 +272,7 @@ test_that("evzinb()/evinb() error on a bad `time` before any fitting, not per bo
 })
 
 test_that("a bad `time` errors before any EM output is produced (no partial fit escapes)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$t <- rep(1:20, length.out = nrow(d))
 
@@ -291,7 +291,7 @@ test_that("time given without block warns (not errors) outside the block schemes
   # review §7: moving_block/stationary already error on this (round10 0.4);
   # for "iid"/"cluster", `time` never reaches evinf_resample_ids() at all,
   # so the same forgotten-`block =` mistake would otherwise pass silently.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$t <- rep(1:20, length.out = nrow(d))
 

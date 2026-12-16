@@ -5,7 +5,7 @@ testthat::skip_on_cran()
 test_that("compare_models() fits the bootstrapped ZINB with the full formula (audit 1.2)", {
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, formula_zi = ~x1,
-    data = { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 },
+    data = { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2 },
     bootstrap = TRUE, n_bootstraps = 5, multicore = FALSE, boot_seed = 123, verbose = FALSE
   )))
   comp <- suppressWarnings(suppressMessages(compare_models(m)))
@@ -37,7 +37,7 @@ test_that("compare_models() supports evinb and renames the first slot (audit 1.6
 # audit 1.2 test only checks bootstrap coefficient lengths, never predict()
 # -- this is the gap.
 test_that("predict() on an asymmetric-formula ZINB/ZIP competitor works for every type (round13 B1/B3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, formula_zi = ~x1, data = genevzinb2,
     control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
@@ -86,7 +86,7 @@ test_that("predict.nbboot()/predict.zinbboot() are registered (audit 2.5)", {
 test_that("predict.*boot(pred = 'original') uses the full-sample model, not a stray index", {
   m <- fit_evzinb_fast(n_bootstraps = 5)
   comp <- suppressWarnings(suppressMessages(compare_models(m)))
-  nd <- { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2[1:5, ] }
+  nd <- { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2[1:5, ] }
   for (slot in c("nb", "zinb")) {
     expect_length(predict(comp[[slot]], pred = "original"), 100L)
     expect_length(predict(comp[[slot]], newdata = nd, pred = "original"), 5L)
@@ -211,7 +211,7 @@ test_that("compare_models(winsorize = TRUE) computes OOB error against the raw o
 })
 
 test_that("boot_refit_one()'s try()s are silent on failure (audit0.10 §1.5)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   sp <- list(type = "nb", data = genevzinb2,
              formulas = list(formula_nb = y ~ nonexistent_column),
              has_init_theta = FALSE, init_theta = NULL, keep = NULL,
@@ -230,7 +230,7 @@ test_that("inner_nb()/inner_zinb() fail cleanly on an empty boot_id (round8 0.7,
   # data[-integer(0), ] returns zero rows, not all of them -- a resample where
   # every drawn row failed to survive razorising. Guard against it explicitly
   # rather than silently comparing OOB error on 0 rows.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   b_empty <- list(boot_id = integer(0))
 
   r_nb <- evinf:::inner_nb(b_empty, genevzinb2,
@@ -271,7 +271,7 @@ test_that("compare_models() winsorize + razorize still name all six slots (issue
 # $weights and via reproducing a fit on the row-duplicated data.
 
 test_that("compare_models() competitor fits are weighted (round10 0.2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(31)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -310,7 +310,7 @@ test_that("compare_models() competitor fits are weighted (round10 0.2)", {
 })
 
 test_that("compare_models() carries weights into winsorised/razorised competitor fits (round10 0.2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(32)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -329,7 +329,7 @@ test_that("compare_models() carries weights into winsorised/razorised competitor
 })
 
 test_that("compare_models() carries weights into bootstrap competitor refits (round10 0.2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(33)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2

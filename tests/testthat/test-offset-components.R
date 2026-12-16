@@ -3,7 +3,7 @@
 # tests and the Pareto-component offset error.
 
 make_offset_data2 <- function() {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$loff <- rep(log(2), nrow(d))
   d

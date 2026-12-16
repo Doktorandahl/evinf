@@ -136,7 +136,7 @@ test_that("evinf_estimate_boot_runtime()'s probe does not change the real dispat
   # regression guard: two full evzinb() bootstrap runs with the same seed give
   # identical boot_id sequences (the actual resampling, which is what the
   # real dispatch's reproducibility promise is about).
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m1 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 8,
@@ -152,7 +152,7 @@ test_that("evinf_estimate_boot_runtime()'s probe does not change the real dispat
 })
 
 test_that("the runtime probe's replicates are the run's first ones, fitted once (round13f C2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   n_fit <- 0L
   real <- evinf:::bootrun_evzinb
@@ -201,7 +201,7 @@ test_that("evinf_control(chunk_size = )'s default is NULL (\"auto\"), and it val
 })
 
 test_that("evzinb()'s bootstrap replicates are identical across chunk_size = 1, 3 and the auto default (round10 J.2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   run_with <- function(cs) {
     suppressMessages(suppressWarnings(evzinb(
       y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 12,
@@ -221,7 +221,7 @@ test_that("evzinb()'s bootstrap replicates are identical across chunk_size = 1, 
 })
 
 test_that("evzinb()/evinb() bootstrap dispatch: no message for a short run, and a message under verbose = TRUE for n_bootstraps > 4", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
 
   expect_no_message(suppressWarnings(evzinb(

@@ -1,7 +1,7 @@
 # audit 4.4 - offset in the count (NB) component
 
 make_offset_data <- function() {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$zoff <- rep(0, nrow(d))
   d$loff <- rep(log(2), nrow(d))

@@ -73,6 +73,10 @@ reference:
   - sim_evinb
   - hks
   - evinf_bench_data
+
+- title: Superseded
+  desc: Kept in 1.0.0 and removed in 1.1.0; use sim_evzinb / sim_evinb.
+  contents:
   - genevzinb
   - genevzinb2
 

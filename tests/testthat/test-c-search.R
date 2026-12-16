@@ -42,7 +42,7 @@ test_that("c_search = \"ascent\" is the unchanged default fit (round13d B1)", {
 })
 
 test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb2 (round13d B1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   f <- .rehome_default_formula(y ~ x1 + x2 + x3)
   for (fp in list(NULL, ~1)) {
     if (!is.null(fp)) environment(fp) <- globalenv()
@@ -167,7 +167,7 @@ test_that("evinb() supports c_search = \"profile\" (round13d B1)", {
 # ---- Round 13e A1: warm starts in the full-sample profile search ------------
 
 test_that("the profile search warm-starts its coarse grid from an ascent fit, then near the best again (round13e A1, round13f A4)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   calls <- list()
   real <- evinf:::evinf_fit_at_c_item
   local_mocked_bindings(
@@ -462,7 +462,7 @@ test_that("search fits far below the previous stage's best are abandoned and fla
 # ---- Round 13e B2: the data-driven c.lim ----------------------------------
 
 test_that("evinf_c_lim_default() runs from the median positive count to below the 10th-largest (round13e B2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   y <- genevzinb2$y
   cl <- evinf::evinf_c_lim_default(y)
   expect_equal(cl, c(30, 173))
@@ -477,7 +477,7 @@ test_that("evinf_c_lim_default() runs from the median positive count to below th
 })
 
 test_that("the default fit uses evinf_c_lim_default() (round13e B2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   expect_message(
     m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
                 control = .ascent_control(c_search = "ascent")),
@@ -488,7 +488,7 @@ test_that("the default fit uses evinf_c_lim_default() (round13e B2)", {
 })
 
 test_that("the legacy recipe reproduces the pre-13e default fit (round13e B2)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
               control = evinf::evinf_control(
                 c_search = "ascent", c.lim = evinf::evinf_c_lim_legacy(genevzinb2$y)))

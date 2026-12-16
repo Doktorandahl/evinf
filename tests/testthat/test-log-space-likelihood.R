@@ -97,7 +97,7 @@ test_that("the closed-form NB log-pmf stays accurate at large y (round8 0.9)", {
 })
 
 test_that("a large-count model fits without -Inf (audit0.10 §1.11)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   # Scale the extreme-value tail up by several orders of magnitude, so the
   # Pareto pmf is evaluated at counts large enough to matter numerically.

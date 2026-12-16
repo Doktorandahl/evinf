@@ -6,6 +6,17 @@
 # c.lim default; tests of that default pass their own control. hks tests are
 # marked skip_on_cran() in the test file itself.
 
+# round13g A6: genevzinb and genevzinb2 are superseded by sim_evzinb /
+# sim_evinb and leave the package in 1.1.0. The tests, and the identity
+# fixtures made from them (fixtures/make_baselines.R), use these copies, so
+# removing the data sets touches no test. The top-level copies serve the
+# tests that name the data without loading it first.
+evinf_fixture_data <- function(name) {
+  readRDS(test_path("fixtures", paste0(name, ".rds")))
+}
+genevzinb <- evinf_fixture_data("genevzinb")
+genevzinb2 <- evinf_fixture_data("genevzinb2")
+
 # Under devtools::test(), pkgload sources this file into the attached
 # `package:evinf` environment, so a default formula argument below would
 # capture the helper's call frame -- whose parent is `package:evinf`.
@@ -47,7 +58,7 @@ fit_evzinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,
                             bootstrap = TRUE,
                             n_bootstraps = 5) {
   if (missing(formula_nb)) formula_nb <- .rehome_default_formula(formula_nb)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(evinf::evzinb(
     formula_nb,
     data = genevzinb2,
@@ -67,7 +78,7 @@ fit_evinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,
                            bootstrap = TRUE,
                            n_bootstraps = 5) {
   if (missing(formula_nb)) formula_nb <- .rehome_default_formula(formula_nb)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(evinf::evinb(
     formula_nb,
     data = genevzinb2,
@@ -82,7 +93,7 @@ fit_evinb_fast <- function(formula_nb = y ~ x1 + x2 + x3,
 }
 
 genevzinb2_factor <- function() {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(42)
   genevzinb2$g <- factor(sample(c("a", "b", "c"), nrow(genevzinb2), replace = TRUE))
   genevzinb2

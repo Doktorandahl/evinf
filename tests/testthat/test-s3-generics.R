@@ -104,7 +104,7 @@ test_that("update() edits per-component formulas and other arguments", {
 })
 
 test_that("update() does not embed the data frame in the stored call (N6)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
@@ -127,7 +127,7 @@ test_that("update() does not embed the data frame in the stored call (N6)", {
 })
 
 test_that("update(data = ) re-resolves a data-driven c.lim, but keeps a pinned one (audit0.10 §1.9)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
   )))
@@ -155,7 +155,7 @@ test_that("update(data = ) re-resolves a data-driven c.lim, but keeps a pinned o
 })
 
 test_that("update()'s formula_nb. change does not propagate to an inherited component formula (audit0.10 §1.9)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE, verbose = FALSE  # formula_pareto NULL -> inherits from formula_nb
   )))

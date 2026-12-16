@@ -8,7 +8,7 @@
 testthat::skip_on_cran()
 
 test_that("n_starts = 1 is bit-identical to a plain fit (round10 G.1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m_plain <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
   )))
@@ -187,7 +187,7 @@ test_that("check_evinf() adds an OOB-fraction row only for the block schemes (ro
   m_iid <- fit_evzinb_fast(n_bootstraps = 3)
   expect_false("Out-of-bag fraction (block scheme)" %in% check_evinf(m_iid)$check)
 
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$id <- rep(1:10, each = 10)
   d$tm <- rep(1:10, times = 10)
@@ -329,7 +329,7 @@ test_that("check_evinf()'s boundary row counts replicates on their window's edge
 })
 
 test_that("a verbose profile fit says how many candidates and fits it will run (round13e B5)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   msgs <- character(0)
   withCallingHandlers(
     utils::capture.output(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,

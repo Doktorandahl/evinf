@@ -1,7 +1,7 @@
 # Phase-1 review fixes (dev/review_round1.md, items R0.1-R0.8).
 
 test_that("block column may have NAs where the formula variables do not (R0.1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   set.seed(1)
   d$grp <- sample(1:20, nrow(d), replace = TRUE)
@@ -22,7 +22,7 @@ test_that("block column may have NAs where the formula variables do not (R0.1)",
 test_that("lr_test() refits use the full model's control settings (R0.2)", {
   m <- suppressMessages(evzinb(
     y ~ x1 + x2 + x3,
-    data = { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 },
+    data = { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2 },
     n_bootstraps = 5, boot_seed = 1, verbose = FALSE,
     control = .ascent_control(c.lim = c(20, 500))
   ))
@@ -74,7 +74,7 @@ test_that("predict() type='all' and confint use canonical state names first (R0.
 })
 
 test_that("design matrix rejects non-finite columns (R0.8)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$z <- c(0, d$x1[-1])          # a zero so log(z) = -Inf, row not otherwise NA
   expect_error(

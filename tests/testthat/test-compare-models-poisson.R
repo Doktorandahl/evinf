@@ -3,7 +3,7 @@
 # alongside the existing nb / zinb baselines.
 
 fit_evzinb_poisson_fast <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y[1:8] <- d$y[1:8] + 40L
   suppressMessages(suppressWarnings(evzinb(
@@ -74,7 +74,7 @@ test_that("predict.poissonboot()/predict.zipboot() are registered and functional
 test_that("predict.*boot(pred = 'original') on poisson/zip uses the full-sample model, not a stray index", {
   m <- fit_evzinb_poisson_fast()
   comp <- suppressWarnings(compare_models(m, multicore = FALSE))
-  nd <- { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2[1:5, ] }
+  nd <- { genevzinb2 <- evinf_fixture_data("genevzinb2"); genevzinb2[1:5, ] }
   for (slot in c("poisson", "zip")) {
     expect_length(predict(comp[[slot]], pred = "original"), 100L)
     expect_length(predict(comp[[slot]], newdata = nd, pred = "original"), 5L)

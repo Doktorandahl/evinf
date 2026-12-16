@@ -7,7 +7,7 @@
 test_that("get_predict(type = 'states') returns a long group/estimate frame matching predict(type = 'states')", {
   skip_if_not_installed("marginaleffects")
   m <- fit_evzinb_fast(bootstrap = FALSE)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   st <- predict(m, type = "states")
 
   gp <- marginaleffects::get_predict(m, newdata = genevzinb2, type = "states")
@@ -26,7 +26,7 @@ test_that("get_predict(type = 'states') returns a long group/estimate frame matc
 test_that("get_predict(type = 'quantile') uses the continuous surrogate and avg_predictions() runs", {
   skip_if_not_installed("marginaleffects")
   m <- fit_evzinb_fast(bootstrap = TRUE, n_bootstraps = 5)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
 
   gp <- marginaleffects::get_predict(m, newdata = genevzinb2, type = "quantile")
   cont <- quantiles_from_evzinb(m, 0.5, newdata = genevzinb2, round = FALSE)
@@ -52,7 +52,7 @@ test_that("get_predict(type = 'quantile') uses the continuous surrogate and avg_
 test_that("get_predict(type = 'exceedance') matches predict() (single and several thresholds)", {
   skip_if_not_installed("marginaleffects")
   m <- fit_evzinb_fast(bootstrap = FALSE)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
 
   gp1 <- marginaleffects::get_predict(m, newdata = genevzinb2, type = "exceedance", threshold = 25)
   p1 <- predict(m, newdata = genevzinb2, type = "exceedance", threshold = 25)
@@ -72,7 +72,7 @@ test_that("augment.evzinb() reproduces classify_states()/predict()/residuals() e
   m <- fit_evzinb_fast(bootstrap = FALSE)
   a <- augment(m, seed = 5)
 
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   expect_equal(nrow(a), nrow(genevzinb2))
   expect_equal(a$.fitted, as.numeric(predict(m, type = "harmonic")), tolerance = 1e-10)
 
@@ -97,7 +97,7 @@ test_that("augment.evinb() drops the zero columns", {
 
 test_that("augment(newdata = ) without the response omits .resid/.post_*; with it, includes them", {
   m <- fit_evzinb_fast(bootstrap = FALSE)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   nd_no_y <- genevzinb2[1:5, setdiff(names(genevzinb2), "y")]
 
   a1 <- augment(m, newdata = nd_no_y)
@@ -111,7 +111,7 @@ test_that("augment(newdata = ) without the response omits .resid/.post_*; with i
 
 test_that("residuals(newdata = ) matches the training-data path when given the same rows (round10 I.2 extension)", {
   m <- fit_evzinb_fast(bootstrap = FALSE)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   r1 <- residuals(m, type = "quantile", seed = 9)
   r2 <- residuals(m, type = "quantile", seed = 9, newdata = genevzinb2)
   expect_equal(r1, r2)

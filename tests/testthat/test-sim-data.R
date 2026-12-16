@@ -46,8 +46,24 @@ test_that("no example uses genevzinb or genevzinb2 any more", {
   rd <- rd[!basename(rd) %in% c("genevzinb.Rd", "genevzinb2.Rd")]
   uses <- vapply(rd, function(f) {
     ex <- tempfile(fileext = ".R")
-    tools::Rd2ex(f, ex, commentDonttest = FALSE)
+    suppressWarnings(tools::Rd2ex(f, ex, commentDonttest = FALSE))  # Rdpack macros
     file.exists(ex) && any(grepl("genevzinb", readLines(ex)))
   }, logical(1))
   expect_identical(basename(rd)[uses], character(0))
+})
+
+# round13g A6: genevzinb / genevzinb2 are superseded and go away in 1.1.0;
+# the tests and identity fixtures use copies in tests/testthat/fixtures.
+test_that("the test copies of genevzinb / genevzinb2 match the package data", {
+  expect_identical(evinf_fixture_data("genevzinb"), evinf::genevzinb)
+  expect_identical(evinf_fixture_data("genevzinb2"), evinf::genevzinb2)
+})
+
+test_that("no test loads genevzinb / genevzinb2 from the package", {
+  files <- list.files(test_path(), "\\.R$", full.names = TRUE, recursive = TRUE)
+  files <- files[basename(files) != "test-sim-data.R"]
+  hits <- vapply(files, function(f) {
+    any(grepl("data\\((genevzinb2?)\\b|evinf::genevzinb", readLines(f, warn = FALSE)))
+  }, logical(1))
+  expect_identical(basename(files)[hits], character(0))
 })

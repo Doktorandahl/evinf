@@ -207,6 +207,26 @@ readiness review and prepares the package for submission.
 
 ## New features
 
+* **New example data, `sim_evzinb` and `sim_evinb`** (round 13g). 1000
+  draws each from an EVZINB and an EVINB model with known true parameters,
+  documented in their help pages: covariates `x1`, `x2` (normal), `x3`
+  (binary), a factor `g` with no effect, and an `exposure` for
+  `offset(log(exposure))` in the count component. The data-generating
+  process lives in code, `evinf_bench_data(scenario = "example")`, and
+  `data-raw/` reproduces both data sets. Every example, the README and the
+  pkgdown reference use them instead of `genevzinb2` (round13g A1-A5).
+
+* `evinf_bench_data()` gains `model = c("evzinb", "evinb")`, `scenario =
+  c("bench", "example")`, `params` (overrides any true parameter) and
+  `latent` (adds the true state). Its default `seed` is now `1`, so a call
+  without a seed is reproducible; `seed = NULL` keeps the old behaviour.
+  `evinf_bench_data(n, seed)` returns exactly what it did (round13g A1).
+
+* **`genevzinb` and `genevzinb2` are superseded** by `sim_evzinb` and
+  `sim_evinb` (round 13g). They stay in 1.0.0, documented as superseded, and
+  will be removed in 1.1.0. Unlike the new data, they come with no record of
+  how they were generated (round13g A6).
+
 * `evinf_control()` gains `c_search`. The default, `"ascent"`, is the
   existing algorithm, unchanged: EM steps at a fixed `C_EV` alternate with a
   grid update of `C_EV` that holds every other parameter fixed. That is
