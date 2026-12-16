@@ -22,7 +22,17 @@ evinf_coarse_c_grid <- function(cand, n) {
 # One exact-profile point from a list(C, ini) item, so each candidate can
 # carry its own warm start through evinf_pmap().
 evinf_fit_at_c_item <- function(item, y, x.obj, control, fixed_zc, family) {
-  evinf_fit_at_c(item$C, y, x.obj, item$ini, control, fixed_zc, family)
+  evinf_fit_at_c(item$C, y, x.obj, item$ini, control, fixed_zc, family,
+                 abandon = item$abandon)
+}
+
+# The early-abandonment rule of a search stage whose previous stage reached
+# `ref` (round13f A3; NULL, never abandon, without a finite reference).
+evinf_abandon_rule <- function(ref, control) {
+  if (!length(ref) || !is.finite(ref) || !is.finite(control$c_profile_abandon)) {
+    return(NULL)
+  }
+  list(ref = ref, delta = control$c_profile_abandon, after = 20L)
 }
 
 # The starting values of a fixed-C fit's estimates (drop Props).
@@ -74,16 +84,20 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   }
   ini_asc <- if (is.null(asc)) ini.val else evinf_par_as_ini(asc$par.mat)
 
-  # 2. The coarse grid from the ascent estimates.
+  # 2. The coarse grid from the ascent estimates. Each stage abandons fits
+  # far below the best value of the stage before it (round13f A3): here the
+  # ascent's.
   coarse <- evinf_coarse_c_grid(cand, control$c_profile_n)
-  fits <- run(lapply(coarse, function(C) list(C = C, ini = ini_asc)))
+  ab <- evinf_abandon_rule(asc$log.lik, control)
+  fits <- run(lapply(coarse, function(C) list(C = C, ini = ini_asc, abandon = ab)))
 
   # 3. Again from the best coarse fit; keep the better fit at each C.
   best1 <- which.max(ll_of(fits))
   if (length(best1) && length(coarse) > 1L) {
     ini_b <- evinf_par_as_ini(fits[[best1]]$par)
     redo <- setdiff(seq_along(coarse), best1)
-    fits2 <- run(lapply(coarse[redo], function(C) list(C = C, ini = ini_b)))
+    ab <- evinf_abandon_rule(max(ll_of(fits)), control)
+    fits2 <- run(lapply(coarse[redo], function(C) list(C = C, ini = ini_b, abandon = ab)))
     for (j in seq_along(redo)) {
       k <- redo[j]
       if (isTRUE(ll_of(fits2[j]) > ll_of(fits[k]))) {
@@ -123,7 +137,8 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
 # log-likelihood is a lower bound on the profile there, as the EM is
 # monotone.
 evinf_fit_capped <- function(fit, control) {
-  !isTRUE(fit$converged) && isTRUE(fit$maxit < control$max.no.em.steps)
+  !isTRUE(fit$converged) && !isTRUE(fit$abandoned) &&
+    isTRUE(fit$maxit < control$max.no.em.steps)
 }
 
 # Continue to convergence (max.no.em.steps, max.diff.par), each from its own
@@ -199,10 +214,12 @@ evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
   # warm-started from that neighbour's fit and each later one from the fit
   # before it.
   iv <- vapply(between, function(C) max(which(coarse < C)), integer(1))
+  ab <- evinf_abandon_rule(max(ll), control)
   chains <- unname(lapply(split(between, iv), function(Cs) {
     nb <- c(max(which(coarse < Cs[1])), min(which(coarse > Cs[1])))
     list(Cs = if (ll[nb[2]] > ll[nb[1]]) rev(Cs) else Cs,
-         ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par))
+         ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par),
+         abandon = ab)
   }))
   unlist(map_chains(chains), recursive = FALSE)
 }
@@ -213,7 +230,8 @@ evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
   ini <- chain$ini
   out <- vector("list", length(chain$Cs))
   for (i in seq_along(chain$Cs)) {
-    out[[i]] <- evinf_fit_at_c(chain$Cs[i], y, x.obj, ini, control, fixed_zc, family)
+    out[[i]] <- evinf_fit_at_c(chain$Cs[i], y, x.obj, ini, control, fixed_zc, family,
+                               abandon = chain$abandon)
     ini <- evinf_par_as_ini(out[[i]]$par)
   }
   out
@@ -349,8 +367,8 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @inheritParams em_fit
 #' @return \code{em_fit()}'s return list; under \code{"profile"} with
 #'   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
-#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped})
-#'   and
+#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
+#'   \code{abandoned}) and
 #'   \code{c_profile_type = "exact"}.
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
@@ -417,7 +435,8 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   fit$c_profile <- data.frame(
     c = prof$C[ord], loglik = prof$loglik[ord], converged = prof$converged[ord],
     min_alpha_pl = prof$min_alpha_pl[ord], n_ge_C = prof$n_ge_C[ord],
-    capped = capped[ord]
+    capped = capped[ord],
+    abandoned = vapply(fits, function(f) isTRUE(f$abandoned), logical(1))[ord]
   )
   fit$c_profile_type <- "exact"
   fit

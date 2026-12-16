@@ -10,7 +10,8 @@ em_fit_fixed_c(
   ini.val,
   control,
   fixed_zc = FALSE,
-  family = evinf_family()
+  family = evinf_family(),
+  abandon = NULL
 )
 }
 \arguments{
@@ -29,6 +30,10 @@ em_fit_fixed_c(
 is held at \code{ini.val$Beta.multinom.ZC}.}
 
 \item{family}{An \code{\link{evinf_family}()} object (round9 E.1).}
+
+\item{abandon}{\code{NULL}, or \code{list(ref, delta)} for the early
+abandonment of a fit inside the profile search (round13f A3; see
+\code{evinf_control(c_profile_abandon = )}).}
 }
 \value{
 A list with
@@ -41,7 +46,8 @@ A list with
     \item{log.lik}{the final log-likelihood;}
     \item{converge}{\code{TRUE} if the loop stopped on the tolerance, not the
       iteration cap;}
-    \item{n_em_steps}{the number of EM steps taken.}
+    \item{n_em_steps}{the number of EM steps taken;}
+    \item{abandoned}{with \code{abandon}: whether the fit was abandoned.}
   }
 }
 \description{

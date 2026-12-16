@@ -70,7 +70,7 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb
     # its maximiser.
     cp <- c_profile(m_pro)
     expect_identical(attr(cp, "type"), "exact")
-    expect_named(cp, c("c", "loglik", "converged", "min_alpha_pl", "n_ge_C", "capped"))
+    expect_named(cp, c("c", "loglik", "converged", "min_alpha_pl", "n_ge_C", "capped", "abandoned"))
     expect_equal(cp$c[which.max(cp$loglik)], best$C)
     expect_equal(max(cp$loglik), best$loglik, tolerance = 0.05 / abs(best$loglik))
     full_at <- evinf:::c_profile_full(m_pro, candidates = cp$c)
@@ -348,6 +348,58 @@ test_that("evinf_profile_continue() continues only capped fits within one unit o
   })
   expect_equal(seen, 2)
   expect_equal(vapply(out, `[[`, numeric(1), "loglik"), c(-10, -9, -12, -10.9))
+})
+
+test_that("evinf_abandon_fit() stops a fit far below the best that has stalled (round13f A3)", {
+  ab <- list(ref = -100, delta = 10, after = 20L)
+  flat <- c(seq(-200, -150, length.out = 15), -150 + cumsum(rep(0.01, 10)))
+  # Too early: fewer than 20 steps.
+  expect_false(evinf:::evinf_abandon_fit(flat[1:19], ab))
+  # 20+ steps, ~50 below the best, the last 5 steps gained 0.05 < 0.5.
+  expect_true(evinf:::evinf_abandon_fit(flat, ab))
+  # Still climbing fast enough: 5 steps gained 1 > 1% of the gap.
+  climbing <- c(flat[1:20], flat[20] + 1:5 * 0.2)
+  expect_false(evinf:::evinf_abandon_fit(climbing, ab))
+  # Within delta of the best: never.
+  near <- -105 + cumsum(rep(1e-4, 25))
+  expect_false(evinf:::evinf_abandon_fit(near, ab))
+  expect_false(evinf:::evinf_abandon_fit(c(flat[1:24], NaN), ab))
+})
+
+test_that("search fits far below the previous stage's best are abandoned and flagged (round13f A3)", {
+  expect_identical(evinf::evinf_control()$c_profile_abandon, 10)
+  expect_error(.ascent_control(c_profile_abandon = 0), "positive number")
+  expect_identical(.ascent_control(c_profile_abandon = Inf)$c_profile_abandon, Inf)
+  refs <- list()
+  real_at <- evinf:::evinf_fit_at_c
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, control, fixed_zc, family, abandon = NULL) {
+      refs[[length(refs) + 1L]] <<- abandon
+      real_at(C, y, x.obj, ini.val, control, fixed_zc, family, abandon = abandon)
+    },
+    .package = "evinf"
+  )
+  # A small threshold, and fits that would run long (a tight tolerance).
+  ctrl <- .ascent_control(c_search = "profile", c_profile_n = 6L, c.lim = c(20, 263), init.C = 200,
+                        max.diff.par = 1e-5, c_profile_abandon = 0.5)
+  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  cp <- c_profile(m)
+  expect_true(any(cp$abandoned))
+  # An abandoned point is not converged and not capped, and lies more than
+  # c_profile_abandon below the best.
+  expect_false(any(cp$abandoned & (cp$converged | cp$capped)))
+  expect_true(all(cp$loglik[cp$abandoned] < max(cp$loglik) - 0.5))
+  expect_equal(m$coef$C, cp$c[which.max(cp$loglik)])
+  # Every abandonment rule refers to a stage's previous best.
+  used <- Filter(Negate(is.null), refs)
+  expect_gt(length(used), 0L)
+  expect_true(all(vapply(used, `[[`, numeric(1), "delta") == 0.5))
+  expect_true(all(vapply(used, `[[`, numeric(1), "ref") <= max(cp$loglik) + 1e-8))
+  # Inf turns it off.
+  m0 <- fit_evzinb_fast(control = .ascent_control(c_search = "profile", c_profile_n = 6L, init.C = 200,
+                                                c.lim = c(20, 263), c_profile_abandon = Inf),
+                        bootstrap = FALSE)
+  expect_false(any(c_profile(m0)$abandoned))
 })
 
 # ---- Round 13e B2: the data-driven c.lim ----------------------------------

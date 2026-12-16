@@ -19,8 +19,9 @@
 #'   candidate stopped on its tolerance), \code{min_alpha_pl} (the smallest
 #'   fitted Pareto shape there), \code{n_ge_C} (observations at or above
 #'   it) and \code{capped} (the EM there stopped at the search's
-#'   \code{c_profile_maxit} cap, so its log-likelihood is a lower bound). The
-#'   attribute \code{"type"} is \code{"exact"} or
+#'   \code{c_profile_maxit} cap, so its log-likelihood is a lower bound) and
+#'   \code{abandoned} (the EM there was stopped early, far below the best,
+#'   see \code{c_profile_abandon}; also a lower bound). The attribute \code{"type"} is \code{"exact"} or
 #'   \code{"conditional"}.
 #' @export
 #'

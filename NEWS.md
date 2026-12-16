@@ -51,6 +51,10 @@ readiness review and prepares the package for submission.
   = 100)` EM steps; a fit stopped by that cap is flagged `capped` in
   `c_profile()`, and one within one log-likelihood unit of the best is
   continued to convergence before the best is selected (round13f A2).
+  After 20 EM steps, a search fit more than `c_profile_abandon = 10`
+  log-likelihood units below the best of the search's previous stage, whose
+  last 5 steps closed less than 1% of that gap, is stopped and flagged
+  `abandoned` in `c_profile()` (round13f A3).
 
 ## Bug fixes
 

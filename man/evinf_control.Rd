@@ -36,6 +36,7 @@ evinf_control(
   c_profile_n = 15L,
   c_profile_refine = 3L,
   c_profile_maxit = 100L,
+  c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("window", "ascent"),
   c_window_delta = 3,
@@ -207,6 +208,14 @@ log-likelihood that is a lower bound on the profile at its candidate
 (the EM is monotone) and is flagged \code{capped} in the stored profile
 (\code{\link{c_profile}()}). A capped fit within one log-likelihood unit
 of the best is continued to convergence before the best is selected.}
+
+\item{c_profile_abandon}{Early abandonment of fits inside the
+\code{c_search = "profile"} search (round 13f). After 20 EM steps, a
+fit more than \code{c_profile_abandon} log-likelihood units below the
+best value of the search's previous stage, whose last 5 steps together
+closed less than 1\% of that gap, is stopped and flagged
+\code{abandoned} in the stored profile. Its log-likelihood is a lower
+bound. \code{Inf} never abandons.}
 
 \item{c_profile_window}{The bootstrap window of \code{c_boot_search =
 "window"}: either a number of candidates either side of the full-sample

@@ -46,8 +46,8 @@ default reproduces today's NB/mixture model exactly. For
 \value{
 \code{em_fit()}'s return list; under \code{"profile"} with
   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
-  \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped})
-  and
+  \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
+  \code{abandoned}) and
   \code{c_profile_type = "exact"}.
 }
 \description{
