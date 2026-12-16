@@ -76,6 +76,20 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* **`compare_models()` results are 30-50 times smaller** (round 13g). Each
+  competitor replicate carried its fitting function and resampled data in
+  `$call`, and (for `pscl` fits) `zeroinfl()`'s whole frame with its model
+  frame in `$terms`; the model was also stored twice (`$evzinb`). On
+  `genevzinb2` with 1000 bootstraps a default comparison took 874 MB
+  (138 MB as `.rds`) and one with all five families 7.4 GB; it now takes
+  26.5 MB (7 MB) and 157 MB (32 MB), and `compare_models()` runs 5-17 times
+  faster on 10 workers. A competitor's `$call` now names the function
+  (`pscl::zeroinfl`, ...) and the data the model was fitted with, so
+  `update()` on it refits on that data (on a winsorised or razorised
+  competitor, pass `data = cmp$<name>$data`); its terms enclose the model
+  formula's environment; `cmp$evzinb` still returns the model. Coefficients,
+  log-likelihoods and out-of-bag statistics are unchanged (round13g B1-B4).
+
 * `c_search = "ascent"` no longer stops with "log-likelihood is NaN or
   infinite for all tested values of c" on data with no extreme tail (such as
   plain negative-binomial data under the wide default `c.lim`). When the
