@@ -27,7 +27,7 @@ evinf_sim_defaults <- function(scenario) {
       beta_nb = stats::setNames(c(1, 0.5, -0.3, 0.2), nm),
       alpha_nb = 0.5,
       beta_zc = stats::setNames(c(-1, 0, 0.5, 0), nm),
-      beta_ev = stats::setNames(c(-3, 0.6, 0, 0.4), nm),
+      beta_ev = stats::setNames(c(-3.1, 0.6, 0, 0.4), nm),
       beta_pl = stats::setNames(c(0.3, -0.3, 0.2, 0), nm),
       C = 50,
       exposure_meanlog = 0,
