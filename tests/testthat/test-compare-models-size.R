@@ -89,3 +89,26 @@ test_that("the evzinb alias is not stored but still returned (round13g B3)", {
   class(old) <- "evzinbcomp"
   expect_identical(old$evzinb, "stored alias")
 })
+
+test_that("a competitor replicate stores coefficients and indices, not model frames (round13g B4)", {
+  m <- fit_evzinb_fast(n_bootstraps = 6)
+  cmp <- .cmp_all(m)
+  for (nm in setdiff(names(cmp), c("model", "evzinb"))) {
+    reps <- unclass(cmp)[[nm]]$bootstraps
+    reps <- reps[!vapply(reps, inherits, logical(1), "try-error")]
+    expect_gt(length(reps), 0L)
+    kb <- vapply(reps, function(r) length(serialize(r, NULL)) / 1024, numeric(1))
+    expect_lt(max(kb), 50, label = paste0(nm, " replicate size (KB)"))
+  }
+  # Twice the replicates, twice the replicates' size: nothing per replicate
+  # beyond the replicates themselves.
+  m12 <- fit_evzinb_fast(n_bootstraps = 12)
+  cmp12 <- .cmp_all(m12)
+  size <- function(x) {
+    comp <- unclass(x)
+    comp$model <- NULL
+    length(serialize(comp, NULL)) / 1024
+  }
+  per_rep <- (size(cmp12) - size(cmp)) / (6 * (length(cmp) - 1L))
+  expect_lt(per_rep, 50)
+})

@@ -494,6 +494,7 @@ inner_poisson <- function(bootstrap,data,formulas,y_orig,weights_col=NULL,data_e
                            AIC = stats::AIC(boot_pois),
                            BIC = stats::BIC(boot_pois))
   boot_pois$model <- NULL
+  boot_pois$data <- NULL  # round13g B4: glm() keeps the resampled data here
   boot_pois$y <- NULL
   boot_pois$linear.predictors <- NULL
   boot_pois$weights <- NULL
