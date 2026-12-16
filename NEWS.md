@@ -227,6 +227,14 @@ readiness review and prepares the package for submission.
   will be removed in 1.1.0. Unlike the new data, they come with no record of
   how they were generated (round13g A6).
 
+* When the runtime probe of a bootstrap run projects more than 10 minutes
+  for the remaining replicates, `evzinb()` / `evinb()` give one message,
+  even with `verbose = FALSE`: the projected time, the number of workers,
+  the replicates' `C_EV` search, and the ways to shorten the run (more
+  workers through `future::plan()`, fewer bootstraps, and, when
+  `c_boot_search = "window"` is in use, `c_boot_search = "ascent"`, with
+  the speed-up measured on one replicate of this run) (round13g D1).
+
 * `evinf_control()` gains `c_profile_parallel_min` (default 0.05 s). When
   the warm-start ascent of `c_search = "profile"` took less than that, the
   search runs in the calling process whatever the `future::plan()`: its

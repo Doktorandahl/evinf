@@ -123,10 +123,11 @@ test_that("evinf_estimate_boot_runtime() emits only when verbose = TRUE or the p
   )
 
   # verbose = FALSE, but a large n_bootstraps projects > 60s from the same
-  # per-replicate time: messages anyway.
+  # per-replicate time: messages anyway (past 10 minutes, the round13g D1
+  # message, "projected to take").
   expect_message(
     evinf:::evinf_estimate_boot_runtime(fake_bootrun, list(), NULL, NULL, 200000, 1L, verbose = FALSE),
-    "projected bootstrap runtime"
+    "projected bootstrap runtime|projected to take"
   )
 })
 
