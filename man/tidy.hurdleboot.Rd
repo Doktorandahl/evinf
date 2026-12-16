@@ -56,8 +56,8 @@ Tidy function for hurdleboot
 }
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2,
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb,
                  family = evinf_family(zero = "hurdle"), n_bootstraps = 5)
 hurdle_comp <- compare_models(model)
 tidy(hurdle_comp$hurdle)

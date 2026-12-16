@@ -38,8 +38,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' tidy(model)
 #'
 #' # multi-component table with modelsummary
@@ -113,8 +113,8 @@ tidy.evzinb <- function(x,
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 #' tidy(model)
 #' }
 tidy.evinb <- function(x,

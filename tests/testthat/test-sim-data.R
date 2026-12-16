@@ -36,3 +36,18 @@ test_that("the example DGP's true parameters are the documented ones", {
                    list(alpha_nb = 0.5, C = 50, exposure_meanlog = 0,
                         exposure_sdlog = 0.5))
 })
+
+# round13g A5: the examples use sim_evzinb / sim_evinb (hks examples stay on
+# hks). Needs the package sources, so it runs under devtools::test() only.
+test_that("no example uses genevzinb or genevzinb2 any more", {
+  man <- test_path("..", "..", "man")
+  skip_if_not(dir.exists(man), "package sources not available")
+  rd <- list.files(man, "\\.Rd$", full.names = TRUE)
+  rd <- rd[!basename(rd) %in% c("genevzinb.Rd", "genevzinb2.Rd")]
+  uses <- vapply(rd, function(f) {
+    ex <- tempfile(fileext = ".R")
+    tools::Rd2ex(f, ex, commentDonttest = FALSE)
+    file.exists(ex) && any(grepl("genevzinb", readLines(ex)))
+  }, logical(1))
+  expect_identical(basename(rd)[uses], character(0))
+})

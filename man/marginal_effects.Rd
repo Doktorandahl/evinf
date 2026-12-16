@@ -135,7 +135,7 @@ once for your session and leave \code{multicore} at its default:
 \preformatted{
 future::plan(future::multisession, workers = 8)
 progressr::handlers(global = TRUE)   # opt in to progress bars
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 }
 Any \code{future} backend works (\code{multisession}, \code{cluster},
 \code{callr}, a HPC batchtools plan, ...). As a convenience
@@ -172,8 +172,10 @@ fixed plan.
 
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 10)
-marginal_effects(model, variables = "x1")
+data(sim_evzinb)
+# g is a factor (with no true effect, see ?sim_evzinb): its effects are
+# contrasts against the first level.
+model <- evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb, n_bootstraps = 10)
+marginal_effects(model, variables = c("x1", "g"))
 }
 }

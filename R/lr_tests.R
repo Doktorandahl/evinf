@@ -66,8 +66,8 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' lr_test(model,'x1')
 #' }
 lr_test <- function(object, vars, single = TRUE, bootstrap = FALSE, multicore = NULL, ncores = NULL,

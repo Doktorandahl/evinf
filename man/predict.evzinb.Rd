@@ -119,7 +119,7 @@ once for your session and leave \code{multicore} at its default:
 \preformatted{
 future::plan(future::multisession, workers = 8)
 progressr::handlers(global = TRUE)   # opt in to progress bars
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 }
 Any \code{future} backend works (\code{multisession}, \code{cluster},
 \code{callr}, a HPC batchtools plan, ...). As a convenience
@@ -156,12 +156,14 @@ fixed plan.
 
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 predict(model)
 predict(model, type='all', quantile = 0.9) # all available predicted values
 predict(model, type='quantile', quantile = c(.5, .9, .99)) # several quantiles (H.3)
-predict(model, type='distribution') # the full predictive distribution (H.2)
+# The full predictive distribution (H.2). The tail is heavy, so the default
+# support reaches max_support for some rows: give a few rows and a support.
+predict(model, newdata = sim_evzinb[1:3, ], type='distribution', support = 0:500)
 predict(model, type='exceedance', threshold = c(10, 100)) # exceedance probs (H.4)
 predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 }

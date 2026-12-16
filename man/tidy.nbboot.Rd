@@ -46,8 +46,8 @@ Tidy function for nbboot
 }
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 zinb_comp <- compare_models(model)
 tidy(zinb_comp$nb)
 }

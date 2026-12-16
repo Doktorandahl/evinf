@@ -440,7 +440,7 @@ run_evzinb <- function(
 #' \preformatted{
 #' future::plan(future::multisession, workers = 8)
 #' progressr::handlers(global = TRUE)   # opt in to progress bars
-#' model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 #' }
 #' Any \code{future} backend works (\code{multisession}, \code{cluster},
 #' \code{callr}, a HPC batchtools plan, ...). As a convenience
@@ -477,8 +477,14 @@ run_evzinb <- function(
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#'
+#' # sim_evzinb was drawn with the exposure as an offset in the count state
+#' # (see ?sim_evzinb); this is the model it was drawn from.
+#' model_exp <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+#'                     data = sim_evzinb, bootstrap = FALSE)
+#' coef(model_exp)
 #' }
 #'
 #' # Peacekeeping and one-sided violence, with an in-formula log1p() transform

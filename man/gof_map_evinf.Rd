@@ -40,8 +40,8 @@ gof_map_evinf(extra = data.frame(raw = "n_em_steps", clean = "EM steps",
                                  fmt = 0))
 
 \donttest{
-data(genevzinb2)
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
+data(sim_evzinb)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
 if (requireNamespace("modelsummary", quietly = TRUE) &&
     requireNamespace("broom", quietly = TRUE)) {
   modelsummary::modelsummary(

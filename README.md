@@ -41,14 +41,14 @@ remotes::install_github("Doktorandahl/evinf")
 
 ```r
 library(evinf)
-data(genevzinb2)
+data(sim_evzinb) # simulated, with known true parameters (see ?sim_evzinb)
 
 future::plan(future::multisession, workers = 4) # fits and bootstraps run in parallel
 
 # The extreme-value threshold C_EV is found by the exact profile likelihood
 # over the observed values in a data-driven range (see ?evinf_control and
 # c_profile()); pass evinf_control(c.lim = ...) to set the range yourself.
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 20)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 20)
 
 summary(model)
 tidy(model)                       # all components, one row per coefficient
@@ -61,9 +61,13 @@ compare_fit(comp)                 # paired bootstrap comparison of fit (AIC, BIC
 ```
 
 Separate formulas can be given for the count, zero-inflation, extreme-value
-inflation and Pareto components, e.g.
+inflation and Pareto components. This is the model `sim_evzinb` was drawn
+from, with the exposure as an offset in the count component:
 
 ```r
-evzinb(y ~ x1 + x2, formula_zi = ~ x1, formula_pareto = ~ log1p(x3),
-       data = genevzinb2)
+evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)), formula_zi = ~ x2,
+       formula_evi = ~ x1 + x3, formula_pareto = ~ x1 + x2,
+       data = sim_evzinb)
 ```
+
+`sim_evinb` is the same process without the zero state, for `evinb()`.

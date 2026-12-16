@@ -486,8 +486,8 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
 #' To reproduce an earlier default fit, restore both:
 #' \preformatted{
-#' y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
-#' evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+#' y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
+#' evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
 #'        control = evinf_control(c_search = "ascent",
 #'                                c.lim = evinf_c_lim_legacy(y)))
 #' }
@@ -502,9 +502,9 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' @export
 #'
 #' @examples
-#' data(genevzinb2)
-#' evinf_c_lim_default(genevzinb2$y)
-#' evinf_c_lim_legacy(genevzinb2$y)
+#' data(sim_evzinb)
+#' evinf_c_lim_default(sim_evzinb$y)
+#' evinf_c_lim_legacy(sim_evzinb$y)
 evinf_c_lim_default <- function(y) {
   y <- as.numeric(y)
   y <- y[is.finite(y)]

@@ -590,12 +590,14 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' predict(model)
 #' predict(model, type='all', quantile = 0.9) # all available predicted values
 #' predict(model, type='quantile', quantile = c(.5, .9, .99)) # several quantiles (H.3)
-#' predict(model, type='distribution') # the full predictive distribution (H.2)
+#' # The full predictive distribution (H.2). The tail is heavy, so the default
+#' # support reaches max_support for some rows: give a few rows and a support.
+#' predict(model, newdata = sim_evzinb[1:3, ], type='distribution', support = 0:500)
 #' predict(model, type='exceedance', threshold = c(10, 100)) # exceedance probs (H.4)
 #' predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 #' }
@@ -715,12 +717,14 @@ predict.evzinb <- function(
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 #' predict(model)
 #' predict(model, type='all', quantile = 0.9) # all available predicted values
 #' predict(model, type='quantile', quantile = c(.5, .9, .99)) # several quantiles (H.3)
-#' predict(model, type='distribution') # the full predictive distribution (H.2)
+#' # The full predictive distribution (H.2). The tail is heavy, so the default
+#' # support reaches max_support for some rows: give a few rows and a support.
+#' predict(model, newdata = sim_evinb[1:3, ], type='distribution', support = 0:500)
 #' predict(model, type='exceedance', threshold = c(10, 100)) # exceedance probs (H.4)
 #' predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 #' }
@@ -801,8 +805,8 @@ predict.evinb <- function(
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3, data=sim_evzinb, n_bootstraps = 5)
 #' revzinb_fit(model)
 #' }
 revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
@@ -870,8 +874,8 @@ revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3, data=sim_evinb, n_bootstraps = 5)
 #' revinb_fit(model)
 #' }
 #'
