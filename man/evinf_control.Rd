@@ -38,7 +38,8 @@ evinf_control(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("ascent", "window")
+  c_boot_search = c("ascent", "window"),
+  c_profile_parallel_min = 0.05
 )
 }
 \arguments{
@@ -189,7 +190,8 @@ stop at \code{max.diff.par}; the best three are then re-fitted at
 \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 between them is not decided by where each EM happened to stop. The full
 fit starts from the best point found. The candidates run in parallel through
-the active \pkg{future} plan. The exact profile is stored on the model
+the active \pkg{future} plan, unless the ascent took less than
+\code{c_profile_parallel_min} seconds. The exact profile is stored on the model
 (see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
 from the full-sample estimates by default, not the whole search, to
 keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
@@ -242,6 +244,14 @@ against 2.6 minutes for the ascent, whose \eqn{C_{EV}} spread (147 to
 209) was as wide as a window of 5 candidates or wider. Under
 \code{c_search = "ascent"} every replicate uses the ascent and this
 argument is unused.}
+
+\item{c_profile_parallel_min}{Under \code{c_search = "profile"}, the
+full-sample search runs sequentially, whatever the \pkg{future} plan,
+when its warm-start ascent fit took less than this many seconds
+(default 0.05; round 13g). Its fits are then too cheap for parallel
+workers to pay off: on a 100-row data set, 10 workers were slower than
+one. The fits use no random numbers, so the result is the same either
+way. \code{0} always uses the plan; \code{Inf} never does.}
 }
 \value{
 A list of class \code{"evinf_control"}.

@@ -227,6 +227,13 @@ readiness review and prepares the package for submission.
   will be removed in 1.1.0. Unlike the new data, they come with no record of
   how they were generated (round13g A6).
 
+* `evinf_control()` gains `c_profile_parallel_min` (default 0.05 s). When
+  the warm-start ascent of `c_search = "profile"` took less than that, the
+  search runs in the calling process whatever the `future::plan()`: its
+  fits are then too cheap for workers to pay off (on `genevzinb2`, 10
+  workers were slower than one). The fits draw no random numbers, so the
+  result is `identical()` either way (round13g C1).
+
 * `evinf_control()` gains `c_search`. The default, `"ascent"`, is the
   existing algorithm, unchanged: EM steps at a fixed `C_EV` alternate with a
   grid update of `C_EV` that holds every other parameter fixed. That is

@@ -33,12 +33,20 @@
 #'   element's position in \code{.x}, not the chunk it lands in), so results
 #'   are identical across chunk sizes for the same \code{seed}.
 #'
+#' @param sequential If \code{TRUE}, map with \code{lapply()} in this
+#'   process, whatever the plan, with no futures and no progress bar (round13g
+#'   C1). Only for a \code{.f} that draws no random numbers: the per-element
+#'   streams of \code{seed} are not set up.
+#'
 #' @return A list, the element-wise results of \code{.f}.
 #' @keywords internal
 evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
-                       chunk_size = NULL) {
+                       chunk_size = NULL, sequential = FALSE) {
   if (!is.numeric(seed) || length(seed) != 1L) {
     stop("`seed` must be a single integer.", call. = FALSE)
+  }
+  if (isTRUE(sequential)) {
+    return(lapply(.x, .f, ...))
   }
   if (is.null(chunk_size)) {
     chunk_size <- max(1L, ceiling(length(.x) / (4 * max(1L, future::nbrOfWorkers()))))

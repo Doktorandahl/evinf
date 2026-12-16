@@ -11,7 +11,8 @@ evinf_pmap(
   seed,
   label = "bootstrap",
   verbose = FALSE,
-  chunk_size = NULL
+  chunk_size = NULL,
+  sequential = FALSE
 )
 }
 \arguments{
@@ -41,6 +42,11 @@ This only changes how elements are grouped for dispatch, never each
 element's L'Ecuyer stream (verified empirically: derived from the
 element's position in \code{.x}, not the chunk it lands in), so results
 are identical across chunk sizes for the same \code{seed}.}
+
+\item{sequential}{If \code{TRUE}, map with \code{lapply()} in this
+process, whatever the plan, with no futures and no progress bar (round13g
+C1). Only for a \code{.f} that draws no random numbers: the per-element
+streams of \code{seed} are not set up.}
 }
 \value{
 A list, the element-wise results of \code{.f}.
