@@ -56,8 +56,8 @@ observations from an EVZINB (\code{model = "evzinb"}) or EVINB
   \item \code{scenario = "bench"} is the benchmark DGP of
     \code{inst/bench/bench_evinf.R} and scale testing: covariates
     \code{x1}, \code{x2}, \code{x3}, all N(0, 1).
-  \item \code{scenario = "example"} is the DGP of the package's example
-    data: covariates
+  \item \code{scenario = "example"} is the DGP of the example data sets
+    \code{\link{sim_evzinb}} and \code{\link{sim_evinb}}: covariates
     \code{x1}, \code{x2} (N(0, 1)), \code{x3} (Bernoulli(0.5)), a
     three-level factor \code{g} with no effect, and an exposure for
     \code{offset(log(exposure))} in the count component.
@@ -82,14 +82,20 @@ The states are drawn from a multinomial logit with the count
     Pareto, \eqn{\log\alpha_{PL}} \tab 0.6 \tab 0.15 \tab 0 \tab 0 \cr
   }
   with \eqn{\alpha_{NB} = 0.8} and \eqn{C = 50}. For those of
-  \code{scenario = "example"} see \code{evinf_sim_defaults("example")}.
+  \code{scenario = "example"} see \code{\link{sim_evzinb}}.
 }
 \examples{
 d <- evinf_bench_data(200)
+# The call that reproduces the bundled sim_evzinb:
+identical(evinf_bench_data(1000, seed = 1, scenario = "example"),
+          sim_evzinb)
 # A heavier tail:
 d2 <- evinf_bench_data(500, scenario = "example",
                        params = list(beta_pl = c("(Intercept)" = 0)))
 \donttest{
 m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
 }
+}
+\seealso{
+\code{\link{sim_evzinb}}, \code{\link{sim_evinb}}
 }
