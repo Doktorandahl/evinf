@@ -39,7 +39,9 @@ evinf_par_as_ini <- function(par) {
 #      maxima from different starts: round 13d, failure mode 4);
 #   4. every candidate strictly between the coarse neighbours of the best
 #      `c_profile_refine` coarse points, in a continuation from the better of
-#      its two coarse neighbours (round13e A2).
+#      its two coarse neighbours (round13e A2);
+#   5. the best few candidates again at a tighter tolerance (round13f A1,
+#      evinf_profile_polish()).
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
@@ -102,6 +104,42 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   if (!is.null(asc) && !(asc$par.mat$C %in% vapply(fits, `[[`, numeric(1), "C"))) {
     fits <- c(fits, run(list(list(C = asc$par.mat$C, ini = ini_asc))))
   }
+  # 5. The near-ties at the top, at the tighter tolerance.
+  evinf_profile_polish(fits, function(items) evinf_pmap(
+    items, evinf_fit_at_c_item,
+    y = y, x.obj = x.obj, control = evinf_polish_control(control),
+    fixed_zc = fixed_zc, family = family, seed = 1L, label = "C_EV candidate",
+    verbose = FALSE, chunk_size = 1L
+  ))
+}
+
+# The number of best candidates evinf_profile_polish() re-fits.
+evinf_polish_n <- 3L
+
+# The last stage of a profile search (round13f A1): the best
+# `evinf_polish_n` candidates are re-fitted at the tighter tolerance of
+# evinf_polish_control(), each from its own search fit, and replace their
+# search fits. The search fits stop at max.diff.par, 0.3-0.5 log-likelihood
+# units short of their maximum (round 13e A3), so a near-tie between the top
+# candidates could otherwise be decided by where each EM happened to stop.
+# The EM is monotone, so a re-fit only raises its candidate's value. `refit`
+# maps a list of list(C, ini) items to fits at that tolerance.
+evinf_profile_polish <- function(fits, refit) {
+  ll <- vapply(fits, `[[`, numeric(1), "loglik")
+  ll[!is.finite(ll)] <- -Inf
+  top <- utils::head(order(ll, decreasing = TRUE), evinf_polish_n)
+  top <- top[is.finite(ll[top])]
+  if (!length(top)) {
+    return(fits)
+  }
+  new <- refit(lapply(top, function(k) {
+    list(C = fits[[k]]$C, ini = evinf_par_as_ini(fits[[k]]$par))
+  }))
+  for (j in seq_along(top)) {
+    if (isTRUE(new[[j]]$loglik >= ll[top[j]])) {
+      fits[[top[j]]] <- new[[j]]
+    }
+  }
   fits
 }
 
@@ -146,11 +184,17 @@ evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
   out
 }
 
-# The control of the fixed-C fits inside the profile search (round13e A3): a
-# tolerance ten times tighter than the final fit's, so that comparisons
-# between candidates are not dominated by where each EM happened to stop (at
-# max.diff.par = 0.01 fits stop 0.3-0.5 log-likelihood units short).
+# The control of the fixed-C fits inside the profile search. Round 13e A3
+# ran them all at max.diff.par / 10, which cost 2-4x and never changed the
+# selected C_EV; since round13f A1 they use max.diff.par, and only the best
+# few are re-fitted at the tighter tolerance (evinf_polish_control()).
 evinf_inner_control <- function(control) {
+  control
+}
+
+# The tolerance of evinf_profile_polish()'s re-fits: ten times tighter than
+# the final fit's.
+evinf_polish_control <- function(control) {
   control$max.diff.par <- control$max.diff.par / 10
   control
 }
@@ -243,6 +287,10 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
       )
     ))
   }
+  fits <- evinf_profile_polish(fits, function(items) lapply(
+    items, evinf_fit_at_c_item, y = y, x.obj = x.obj,
+    control = evinf_polish_control(control), fixed_zc = fixed_zc, family = family
+  ))
   attr(fits, "window") <- range(local)
   fits
 }

@@ -200,12 +200,18 @@ test_that("the profile search warm-starts its coarse grid from an ascent fit, tw
   ll1 <- vapply(first, `[[`, numeric(1), "loglik")
   second <- calls[length(coarse) + seq_len(length(coarse) - 1L)]
   expect_equal(vapply(second, `[[`, numeric(1), "C"), coarse[-which.max(ll1)])
-  # The stored profile keeps the better of the two fits at each coarse C.
+  # The stored profile keeps the better of the two fits at each coarse C
+  # (or, for the best three candidates, their tighter re-fit, round13f A1).
   cp <- c_profile(m)
+  polished <- vapply(utils::tail(calls, 3L), `[[`, numeric(1), "C")
   for (k in seq_along(coarse)) {
     both <- vapply(Filter(function(f) f$C == coarse[k], calls[seq_len(2L * length(coarse) - 1L)]),
                    `[[`, numeric(1), "loglik")
-    expect_equal(cp$loglik[cp$c == coarse[k]], max(both))
+    if (coarse[k] %in% polished) {
+      expect_gte(cp$loglik[cp$c == coarse[k]], max(both))
+    } else {
+      expect_equal(cp$loglik[cp$c == coarse[k]], max(both))
+    }
   }
   # The search never ends below the ascent.
   expect_gte(m$log.lik, asc$log.lik - 1e-6)
@@ -228,7 +234,8 @@ test_that("refinement runs as a continuation inside each interval (round13e A2)"
   y <- m$data$y
   cand <- sort(unique(y[y >= 30 & y <= 263]))
   coarse <- evinf:::evinf_coarse_c_grid(cand, 4L)
-  refine <- calls[-seq_len(2L * length(coarse) - 1L)]
+  # Leave out the coarse passes and the 3 tighter re-fits (round13f A1).
+  refine <- utils::head(calls[-seq_len(2L * length(coarse) - 1L)], -3L)
   refine <- Filter(function(f) !(f$C %in% coarse), refine)
   expect_gt(length(refine), 2L)
   # Within an interval, each candidate after the first starts from the fit
@@ -244,7 +251,7 @@ test_that("refinement runs as a continuation inside each interval (round13e A2)"
   expect_gt(n_chained, 0L)
 })
 
-test_that("fixed-C fits inside the search use a tolerance ten times tighter (round13e A3)", {
+test_that("search fits use max.diff.par and only the best 3 are re-fitted tighter (round13f A1)", {
   tol_in <- numeric(0)
   tol_final <- numeric(0)
   real_at <- evinf:::evinf_fit_at_c
@@ -260,14 +267,32 @@ test_that("fixed-C fits inside the search use a tolerance ten times tighter (rou
     },
     .package = "evinf"
   )
-  ctrl <- .fast_control(c_search = "profile", c_profile_window = 1L, max.diff.par = 0.02)
-  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 2)
-  expect_gt(length(tol_in), 0L)
-  expect_true(all(tol_in == 0.002))
-  # The ascent warm start, the final fits and the replicates' final fits keep
-  # max.diff.par itself.
+  ctrl <- .fast_control(c_search = "profile", c_profile_n = 5L, max.diff.par = 0.02)
+  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  # Every search fit at max.diff.par; then exactly the best 3 at a tenth of it.
+  expect_gt(length(tol_in), 3L)
+  expect_identical(sum(tol_in == 0.002), 3L)
+  expect_true(all(utils::head(tol_in, -3L) == 0.02))
+  expect_true(all(utils::tail(tol_in, 3L) == 0.002))
+  # The ascent warm start and the final fit keep max.diff.par itself.
   expect_true(all(tol_final == 0.02))
   expect_identical(m$control$max.diff.par, 0.02)
+  # The selected C_EV is the best of the re-fitted three.
+  cp <- c_profile(m)
+  expect_equal(m$coef$C, cp$c[which.max(cp$loglik)])
+})
+
+test_that("evinf_profile_polish() keeps the best of the re-fits (round13f A1)", {
+  fits <- lapply(1:5, function(i) list(C = i, loglik = c(-10, -3, -1, -2, -NaN)[i],
+                                       par = list(Beta.PL = i, Props = 1)))
+  seen <- NULL
+  out <- evinf:::evinf_profile_polish(fits, function(items) {
+    seen <<- vapply(items, `[[`, numeric(1), "C")
+    lapply(items, function(it) list(C = it$C, loglik = c(0, -2.5, -0.5, -1.5, 0)[it$C],
+                                     par = list(Beta.PL = 0)))
+  })
+  expect_equal(seen, c(3, 4, 2))
+  expect_equal(vapply(out, `[[`, numeric(1), "loglik"), c(-10, -2.5, -0.5, -1.5, NaN))
 })
 
 # ---- Round 13e B2: the data-driven c.lim ----------------------------------

@@ -182,8 +182,10 @@ different starts). Every candidate between the neighbours of the best
 \code{c_profile_refine} of them is then evaluated too, in order away
 from the better of its two neighbours, each started from the fit before
 it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
-use a tolerance of \code{max.diff.par / 10}, so that the comparison
-between candidates is not decided by where each EM happened to stop. The full fit starts from the best point found. The candidates run in parallel through
+stop at \code{max.diff.par}; the best three are then re-fitted at
+\code{max.diff.par / 10}, each from its own fit, so that a near-tie
+between them is not decided by where each EM happened to stop. The full
+fit starts from the best point found. The candidates run in parallel through
 the active \pkg{future} plan. The exact profile is stored on the model
 (see \code{\link{c_profile}()}). Bootstrap replicates search as
 \code{c_boot_search} says, not over the whole grid, to keep their cost

@@ -42,6 +42,13 @@ readiness review and prepares the package for submission.
   This reproduces the earlier fits exactly, bootstrap replicates included
   (round13e B2).
 
+* **Round 13f makes the default profile search cheaper.** Its selected
+  `C_EV` is unchanged on `genevzinb2`, `hks` and the benchmark data; the
+  log-likelihood of the final fit can differ in the third or fourth decimal
+  from a round 13e fit. The search fits now stop at `max.diff.par`, and only
+  the best three candidates are re-fitted at `max.diff.par / 10`
+  (round13f A1).
+
 ## Bug fixes
 
 * `predict()` on a `compare_models()` competitor (`zinbboot`, `zipboot`,
@@ -177,9 +184,12 @@ readiness review and prepares the package for submission.
   below the ascent. Started from the initial values, as before, the EM at a
   fixed `C_EV` far from the optimum could end well short of its maximum
   there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1). The
-  fixed-`C_EV` fits inside the search run to `max.diff.par / 10`, so that
-  candidates are compared at convergence rather than where each EM
-  stopped; the final fit keeps `max.diff.par` (round13e A3).
+  fixed-`C_EV` fits inside the search stop at `max.diff.par`; the best three
+  are then re-fitted at `max.diff.par / 10`, each from its own fit, and the
+  best of them is selected, so that a near-tie is not decided by where each
+  EM stopped. The final fit keeps `max.diff.par` (round13f A1; round 13e
+  ran every search fit at `max.diff.par / 10`, which cost 2-4 times as much
+  and never changed the selected `C_EV`).
 
 * `evinf_control()` gains `c_boot_search`, which sets how bootstrap
   replicates search for `C_EV` under `c_search = "profile"`. The default,
