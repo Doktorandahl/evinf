@@ -21,8 +21,63 @@ test_that("evinf_bench_data() is reproducible, correctly shaped, and leaves the 
   expect_true(all(d1$y >= 0 & d1$y == round(d1$y)))
   expect_true(mean(d1$y == 0) > 0 && mean(d1$y == 0) < 1)  # a genuine mixture, not degenerate
 
-  d_noseed <- evinf_bench_data(50)
+  d_noseed <- evinf_bench_data(50, seed = NULL)
   expect_equal(nrow(d_noseed), 50L)
+})
+
+# round13g A1: one generator for every simulated data set.
+test_that("evinf_bench_data() keeps the round-10 bench DGP bit-identical", {
+  # Written by the round-10 generator (13f), evinf_bench_data(200, seed = 1).
+  ref <- readRDS(test_path("fixtures", "bench_data_200_seed1.rds"))
+  expect_identical(evinf_bench_data(200, seed = 1), ref)
+  expect_identical(evinf_bench_data(200, seed = 1, model = "evzinb",
+                                    scenario = "bench"), ref)
+})
+
+test_that("evinf_bench_data() is reproducible by default (seed = 1)", {
+  expect_identical(evinf_bench_data(100), evinf_bench_data(100, seed = 1))
+  set.seed(5)
+  a <- evinf_bench_data(100, seed = NULL)
+  set.seed(5)
+  b <- evinf_bench_data(100, seed = NULL)
+  expect_identical(a, b)
+})
+
+test_that("evinf_bench_data() draws evinb data and the example scenario", {
+  d <- evinf_bench_data(2000, model = "evinb", latent = TRUE)
+  expect_false(any(d$state == "zero"))
+  expect_setequal(unique(d$state), c("count", "evi"))
+  expect_true(all(d$y[d$state == "evi"] >= 50))
+
+  e <- evinf_bench_data(300, scenario = "example", latent = TRUE)
+  expect_named(e, c("y", "x1", "x2", "x3", "g", "exposure", "state"))
+  expect_true(all(e$x3 %in% c(0, 1)))
+  expect_s3_class(e$g, "factor")
+  expect_identical(levels(e$g), c("a", "b", "c"))
+  expect_true(all(e$exposure > 0))
+  # evzinb and evinb share the covariates of the same seed.
+  e2 <- evinf_bench_data(300, scenario = "example", model = "evinb")
+  expect_identical(e[c("x1", "x2", "x3", "g", "exposure")],
+                   e2[c("x1", "x2", "x3", "g", "exposure")])
+  expect_named(evinf_bench_data(10, scenario = "example"),
+               c("y", "x1", "x2", "x3", "g", "exposure"))
+})
+
+test_that("evinf_bench_data() params override the scenario's defaults", {
+  # A larger C moves every extreme-value draw to at least that C.
+  d <- evinf_bench_data(2000, params = list(C = 500), latent = TRUE)
+  expect_true(all(d$y[d$state == "evi"] >= 500))
+  # A partial coefficient vector replaces only the coefficients it names:
+  # no zero state at all with a very negative zero-state intercept.
+  d0 <- evinf_bench_data(2000, latent = TRUE,
+                         params = list(beta_zc = c("(Intercept)" = -50, x1 = 0, x2 = 0)))
+  expect_false(any(d0$state == "zero"))
+  expect_error(evinf_bench_data(10, params = list(foo = 1)), "unknown `params`")
+  expect_error(evinf_bench_data(10, params = list(1)), "named list")
+  expect_error(evinf_bench_data(10, params = list(beta_nb = c(z = 1))), "named from")
+  expect_error(evinf_bench_data(10, params = list(C = c(1, 2))), "single number")
+  expect_error(evinf_bench_data(10, params = list(exposure_sdlog = 1)),
+               "unknown `params`")
 })
 
 test_that("evinf_bench_data() produces data evzinb() fits successfully, at small and large n", {
