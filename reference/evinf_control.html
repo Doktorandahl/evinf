@@ -75,7 +75,11 @@ argument of <code><a href="evzinb.html">evzinb()</a></code> / <code><a href="evi
 <span>  alpha_pl_floor <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  n_starts <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  start_jitter <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  chunk_size <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  chunk_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  c_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ascent"</span>, <span class="st">"profile"</span><span class="op">)</span>,</span>
+<span>  c_profile_n <span class="op">=</span> <span class="fl">15L</span>,</span>
+<span>  c_profile_refine <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  c_profile_window <span class="op">=</span> <span class="fl">5L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -232,6 +236,42 @@ its position in the full sequence, not from the chunk it lands in), so
 bootstrap output is identical across chunk sizes for the same seed. Set
 explicitly to override, e.g. <code>1L</code> to restore the pre-J.2 default.</p></dd>
 
+
+<dt id="arg-c-search">c_search<a class="anchor" aria-label="anchor" href="#arg-c-search"></a></dt>
+<dd><p>How \(C_{EV}\) is searched for (round13d B1).
+<code>"ascent"</code> (the default) is the ECME algorithm of Randahl and
+Vegelius (2024): EM steps at a fixed \(C_{EV}\) alternate with a grid
+update of \(C_{EV}\) that holds every other parameter fixed. This is
+coordinate ascent, and it can stop at a local optimum in \(C_{EV}\).
+<code>"profile"</code> computes the exact profile likelihood instead: the EM is
+run to convergence at each of about <code>c_profile_n</code> quantile-spaced
+candidates, every candidate between the neighbours of the best
+<code>c_profile_refine</code> of them is then evaluated too, and the full fit
+starts from the best point found. The candidates run in parallel through
+the active <span class="pkg">future</span> plan. The exact profile is stored on the model
+(see <code><a href="c_profile.html">c_profile()</a></code>). When <code>c.lim</code> is data-driven,
+<code>"profile"</code> searches a wider range (see Details). Each bootstrap
+replicate profiles only the <code>c_profile_window</code> candidates either side
+of the full-sample \(C_{EV}\), not the whole grid, to keep its cost
+bounded. With <code>n_starts &gt; 1</code> the profile search runs from the default
+start; the perturbed starts use <code>"ascent"</code>.</p></dd>
+
+
+<dt id="arg-c-profile-n">c_profile_n<a class="anchor" aria-label="anchor" href="#arg-c-profile-n"></a></dt>
+<dd><p>Number of quantile-spaced candidates in the coarse grid
+of <code>c_search = "profile"</code>.</p></dd>
+
+
+<dt id="arg-c-profile-refine">c_profile_refine<a class="anchor" aria-label="anchor" href="#arg-c-profile-refine"></a></dt>
+<dd><p>How many of the best coarse candidates
+<code>c_search = "profile"</code> refines around.</p></dd>
+
+
+<dt id="arg-c-profile-window">c_profile_window<a class="anchor" aria-label="anchor" href="#arg-c-profile-window"></a></dt>
+<dd><p>Number of candidates either side of the
+full-sample \(C_{EV}\) that each bootstrap replicate profiles under
+<code>c_search = "profile"</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -245,6 +285,10 @@ explicitly to override, e.g. <code>1L</code> to restore the pre-J.2 default.</p>
   third-largest unique response value; if fewer than 10 unique positive values
   lie in that range the lower bound drops to the 75th percentile. The chosen
   range is printed with a message and stored in <code>object$control$c.lim</code>.</p>
+<p>With <code>c_search = "profile"</code> and <code>c.lim = NULL</code>, the range is
+  wider: from the median of the positive response values up to the larger of
+  the range above and the value below the 10th-largest observation. Like the
+  default range, it is printed and stored in <code>object$control$c.lim</code>.</p>
     </div>
 
     <div class="section level2">
@@ -259,6 +303,7 @@ explicitly to override, e.g. <code>1L</code> to restore the pre-J.2 default.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pdf.pl.type              approx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   init.Alpha.NB            0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   init.C                   NULL (data-driven)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   c_search                 ascent</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

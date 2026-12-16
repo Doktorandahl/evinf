@@ -37,7 +37,11 @@ evinf_control(
   alpha_pl_floor = 0.01,
   n_starts = 1L,
   start_jitter = 0.5,
-  chunk_size = NULL
+  chunk_size = NULL,
+  c_search = c("ascent", "profile"),
+  c_profile_n = 15L,
+  c_profile_refine = 3L,
+  c_profile_window = 5L
 )
 ```
 
@@ -199,6 +203,41 @@ evinf_control(
   identical across chunk sizes for the same seed. Set explicitly to
   override, e.g. `1L` to restore the pre-J.2 default.
 
+- c_search:
+
+  How \\C\_{EV}\\ is searched for (round13d B1). `"ascent"` (the
+  default) is the ECME algorithm of Randahl and Vegelius (2024): EM
+  steps at a fixed \\C\_{EV}\\ alternate with a grid update of
+  \\C\_{EV}\\ that holds every other parameter fixed. This is coordinate
+  ascent, and it can stop at a local optimum in \\C\_{EV}\\. `"profile"`
+  computes the exact profile likelihood instead: the EM is run to
+  convergence at each of about `c_profile_n` quantile-spaced candidates,
+  every candidate between the neighbours of the best `c_profile_refine`
+  of them is then evaluated too, and the full fit starts from the best
+  point found. The candidates run in parallel through the active future
+  plan. The exact profile is stored on the model (see
+  [`c_profile()`](c_profile.md)). When `c.lim` is data-driven,
+  `"profile"` searches a wider range (see Details). Each bootstrap
+  replicate profiles only the `c_profile_window` candidates either side
+  of the full-sample \\C\_{EV}\\, not the whole grid, to keep its cost
+  bounded. With `n_starts > 1` the profile search runs from the default
+  start; the perturbed starts use `"ascent"`.
+
+- c_profile_n:
+
+  Number of quantile-spaced candidates in the coarse grid of
+  `c_search = "profile"`.
+
+- c_profile_refine:
+
+  How many of the best coarse candidates `c_search = "profile"` refines
+  around.
+
+- c_profile_window:
+
+  Number of candidates either side of the full-sample \\C\_{EV}\\ that
+  each bootstrap replicate profiles under `c_search = "profile"`.
+
 ## Value
 
 A list of class `"evinf_control"`.
@@ -213,6 +252,11 @@ unique positive values lie in that range the lower bound drops to the
 75th percentile. The chosen range is printed with a message and stored
 in `object$control$c.lim`.
 
+With `c_search = "profile"` and `c.lim = NULL`, the range is wider: from
+the median of the positive response values up to the larger of the range
+above and the value below the 10th-largest observation. Like the default
+range, it is printed and stored in `object$control$c.lim`.
+
 ## Examples
 
 ``` r
@@ -226,4 +270,5 @@ evinf_control(max.no.em.steps = 300, c.lim = c(20, 500))
 #>   pdf.pl.type              approx
 #>   init.Alpha.NB            0.01
 #>   init.C                   NULL (data-driven)
+#>   c_search                 ascent
 ```
