@@ -64,6 +64,13 @@ readiness review and prepares the package for submission.
   with a warning, and a bootstrap replicate is excluded from the summaries
   like any other degenerate replicate (round13f C1).
 
+* A `compare_models()` result stores the data its competitors were fitted
+  to once, not on every competitor (round 13e stored a copy on each): the
+  model's own data, plus one copy each of the winsorised and razorised data
+  in `attr(, "competitor_data")`. A competitor taken out with `$` or `[[`,
+  as in `cmp$zinb`, gets its data back as `$data`, so `predict()` without
+  `newdata` works as before (round13f C3).
+
 * The bootstrap runtime probe no longer throws its work away. It fits the
   first (up to four) replicates to project the runtime, and those replicates
   are now the first replicates of the run, with the same seeds and

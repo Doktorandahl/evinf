@@ -245,8 +245,8 @@ if(hurdle_comparison){
   # `data` holds. For razorised specs it is subset to keep_rows below so it
   # stays aligned with data_razor's own row positions.
   y_orig_full <- dplyr::pull(object$data$data[dv_f])
-  mk <- function(type, cls, data, full, keep = NULL) {
-    list(class = cls, type = type, data = data, full = full,
+  mk <- function(type, cls, data, full, keep = NULL, fitted_on = "model") {
+    list(class = cls, type = type, data = data, full = full, fitted_on = fitted_on,
          formulas = fmls, f_zinb = if (type == "zinb") f_zinb else NULL,
          f_zip = if (type == "zip") f_zip else NULL,
          f_hurdle = if (type == "hurdle") f_hurdle else NULL,
@@ -261,16 +261,16 @@ if(hurdle_comparison){
   if (poisson_comparison) specs$poisson <- mk("poisson", "poissonboot", object$data$data, full_poisson)
   if (zip_comparison)     specs$zip     <- mk("zip",     "zipboot",     object$data$data, full_zip)
   if (hurdle_comparison)  specs$hurdle  <- mk("hurdle",  "hurdleboot",  object$data$data, full_hurdle)
-  if (winsorize && nb_comparison)      specs$nb_winsor      <- mk("nb",      "nbboot",      data_winsor, full_nb_winsor)
-  if (winsorize && zinb_comparison)    specs$zinb_winsor    <- mk("zinb",    "zinbboot",    data_winsor, full_zinb_winsor)
-  if (winsorize && poisson_comparison) specs$poisson_winsor <- mk("poisson", "poissonboot", data_winsor, full_poisson_winsor)
-  if (winsorize && zip_comparison)     specs$zip_winsor     <- mk("zip",     "zipboot",     data_winsor, full_zip_winsor)
-  if (winsorize && hurdle_comparison)  specs$hurdle_winsor  <- mk("hurdle",  "hurdleboot",  data_winsor, full_hurdle_winsor)
-  if (razorize && nb_comparison)      specs$nb_razor      <- mk("nb",      "nbboot",      data_razor, full_nb_razor, keep = keep_rows)
-  if (razorize && zinb_comparison)    specs$zinb_razor    <- mk("zinb",    "zinbboot",    data_razor, full_zinb_razor, keep = keep_rows)
-  if (razorize && poisson_comparison) specs$poisson_razor <- mk("poisson", "poissonboot", data_razor, full_poisson_razor, keep = keep_rows)
-  if (razorize && zip_comparison)     specs$zip_razor     <- mk("zip",     "zipboot",     data_razor, full_zip_razor, keep = keep_rows)
-  if (razorize && hurdle_comparison)  specs$hurdle_razor  <- mk("hurdle",  "hurdleboot",  data_razor, full_hurdle_razor, keep = keep_rows)
+  if (winsorize && nb_comparison)      specs$nb_winsor      <- mk("nb",      "nbboot",      data_winsor, full_nb_winsor, fitted_on = "winsor")
+  if (winsorize && zinb_comparison)    specs$zinb_winsor    <- mk("zinb",    "zinbboot",    data_winsor, full_zinb_winsor, fitted_on = "winsor")
+  if (winsorize && poisson_comparison) specs$poisson_winsor <- mk("poisson", "poissonboot", data_winsor, full_poisson_winsor, fitted_on = "winsor")
+  if (winsorize && zip_comparison)     specs$zip_winsor     <- mk("zip",     "zipboot",     data_winsor, full_zip_winsor, fitted_on = "winsor")
+  if (winsorize && hurdle_comparison)  specs$hurdle_winsor  <- mk("hurdle",  "hurdleboot",  data_winsor, full_hurdle_winsor, fitted_on = "winsor")
+  if (razorize && nb_comparison)      specs$nb_razor      <- mk("nb",      "nbboot",      data_razor, full_nb_razor, keep = keep_rows, fitted_on = "razor")
+  if (razorize && zinb_comparison)    specs$zinb_razor    <- mk("zinb",    "zinbboot",    data_razor, full_zinb_razor, keep = keep_rows, fitted_on = "razor")
+  if (razorize && poisson_comparison) specs$poisson_razor <- mk("poisson", "poissonboot", data_razor, full_poisson_razor, keep = keep_rows, fitted_on = "razor")
+  if (razorize && zip_comparison)     specs$zip_razor     <- mk("zip",     "zipboot",     data_razor, full_zip_razor, keep = keep_rows, fitted_on = "razor")
+  if (razorize && hurdle_comparison)  specs$hurdle_razor  <- mk("hurdle",  "hurdleboot",  data_razor, full_hurdle_razor, keep = keep_rows, fitted_on = "razor")
 
   fam <- evinf_with_plan(multicore, ncores, {
     boot_refit_family(specs, object$bootstraps, object$boot_seeds[[1]])
@@ -279,6 +279,17 @@ if(hurdle_comparison){
   out <- c(list(model = object), fam)
   # Backwards-compatible alias for the pre-0.9.4 name of the first slot.
   out$evzinb <- object
+  # round13f C3: the data the competitors were fitted to, stored once here
+  # rather than on every competitor: the model's own data under "model"
+  # (object$data$data), and the winsorised / razorised copies the variants
+  # were fitted to, in the attribute "competitor_data" (an element would be
+  # taken for a competitor by every loop over the result). `$.evzinbcomp` /
+  # `[[.evzinbcomp` attach a competitor's data to it when it is taken out,
+  # so predict() without newdata works.
+  cdat <- list()
+  if (winsorize) cdat$winsor <- data_winsor
+  if (razorize) cdat$razor <- data_razor
+  attr(out, "competitor_data") <- cdat
   class(out) <- 'evzinbcomp'
   return(out)
 }
@@ -347,10 +358,11 @@ boot_refit_family <- function(specs, boots, seed) {
     fitted <- flat[grid$si == si]
     names(fitted) <- names(boots)
     fitted <- purrr::map(fitted, mr_inner)
-    # round13e C1: the data the competitor was fitted to (raw columns, not
-    # the model frame), so predict() without newdata can rebuild the design
-    # through the formula.
-    structure(list(full_run = sp$full, bootstraps = fitted, data = sp$data),
+    # round13e C1: predict() without newdata rebuilds the design from the
+    # data the competitor was fitted to (raw columns, not the model frame).
+    # round13f C3: that data is stored once, on the compare_models() result;
+    # the competitor names it by `fitted_on` (see evinf_competitor_attach()).
+    structure(list(full_run = sp$full, bootstraps = fitted, fitted_on = sp$fitted_on),
               class = sp$class)
   }), names(specs))
 }
@@ -573,7 +585,34 @@ evinf_competitor_newdata <- function(object, newdata) {
   if (!is.null(newdata)) {
     return(newdata)
   }
-  object$data
+  .subset2(object, "data")
+}
+
+# round13f C3: a competitor taken out of a compare_models() result with `$`
+# or `[[` gets the data it was fitted to as `$data`, from the one copy the
+# result stores (the model's data, or attr(, "competitor_data")). A result from
+# round 13e stores `$data` on each competitor already; it is left as it is.
+evinf_competitor_attach <- function(x, el) {
+  key <- if (is.list(el)) .subset2(el, "fitted_on") else NULL
+  if (is.null(key) || !is.null(.subset2(el, "data"))) {
+    return(el)
+  }
+  el$data <- if (identical(key, "model")) {
+    .subset2(x, "model")$data$data
+  } else {
+    attr(x, "competitor_data")[[key]]
+  }
+  el
+}
+
+#' @export
+`$.evzinbcomp` <- function(x, name) {
+  evinf_competitor_attach(x, .subset2(x, name, exact = FALSE))
+}
+
+#' @export
+`[[.evzinbcomp` <- function(x, i, ...) {
+  evinf_competitor_attach(x, .subset2(x, i))
 }
 
 # Function to obtain predicted probabilities for zeroinfl

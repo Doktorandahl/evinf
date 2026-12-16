@@ -41,3 +41,32 @@ test_that("competitor predict() without newdata equals predict() on the fitted d
                  tolerance = 1e-8)
   }
 })
+
+test_that("compare_models() stores the competitor data once (round13f C3)", {
+  m <- fit_evzinb_fast(n_bootstraps = 3)
+  comp <- suppressWarnings(suppressMessages(compare_models(
+    m, poisson_comparison = TRUE, winsorize = TRUE, razorize = TRUE
+  )))
+  raw <- unclass(comp)
+  nms <- c("nb", "zinb", "poisson", "nb_winsor", "zinb_razor", "poisson_razor")
+  for (nm in nms) {
+    # No copy on the competitor itself ...
+    expect_null(raw[[nm]]$data, info = nm)
+    expect_false(is.null(raw[[nm]]$fitted_on), info = nm)
+  }
+  # ... one copy of each data set on the result ...
+  expect_named(attr(comp, "competitor_data"), c("winsor", "razor"))
+  # ... attached when a competitor is taken out.
+  expect_identical(comp$nb$data, m$data$data)
+  expect_identical(comp[["zinb"]]$data, m$data$data)
+  expect_identical(comp$nb_winsor$data, attr(comp, "competitor_data")$winsor)
+  expect_identical(comp[["zinb_razor"]]$data, attr(comp, "competitor_data")$razor)
+  expect_equal(nrow(comp$zinb_razor$data), length(stats::fitted(comp$zinb_razor$full_run)))
+  # The winsorised and razorised competitors predict for their own data.
+  for (nm in c("nb_winsor", "zinb_razor")) {
+    obj <- comp[[nm]]
+    expect_equal(suppressWarnings(predict(obj)),
+                 suppressWarnings(predict(obj, newdata = obj$data)), info = nm)
+  }
+  expect_identical(comp$model, raw$model)
+})
