@@ -65,12 +65,12 @@ A two-column matrix.
 data(genevzinb2)
 m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 25)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 6 of 25 bootstrap replicates; consider widening c.lim.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 5 of 25 bootstrap replicates; consider widening c.lim.
 # the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()
 confint(m, parm = c("count_x1", "alpha_nb", "c_ev"))
-#>               2.5 %     97.5 %
-#> count_x1  0.1945581   1.195600
-#> alpha_nb  0.3428888   4.210815
-#> c_ev     74.0000000 173.000000
+#>               2.5 %      97.5 %
+#> count_x1 -0.1775354   0.7667237
+#> alpha_nb  0.4032398   2.1043700
+#> c_ev     91.2500000 170.0000000
 # }
 ```

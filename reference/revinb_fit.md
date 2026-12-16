@@ -43,12 +43,12 @@ model <- evinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 #> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 revinb_fit(model)
-#>   [1]    0   57    0    0    0    0  221  215    8  200    0    0  199    0    0
-#>  [16]    0  193    4    0   17    4    0    0    1    0    0   13    0    0    0
-#>  [31]    0    0    6    2    4    0    5    0    0    0  187    0    0    1    0
-#>  [46]    0   10    0  498    0    1  185    0    0  235    0    0    0  448    1
-#>  [61]    0 1050    0    0    0    9    0    1    0    4    3    0  171 1273    0
-#>  [76]    0    0    0    0   81    0    0    0    0    1    9    0    0    0    8
-#>  [91]    0    0    2    4   92    0    2    0    4    0
+#>   [1]  152  241    0    0  136    1  202    0  177    0    1    0  644    0    0
+#>  [16]    0    0   15    0    0    0    0    0  118    0    2    0    0    0    3
+#>  [31]    1   12  212   90    0  176    0    0    0    7    0    0    0  185    0
+#>  [46] 1404  337    3  218    0    0    0    0    4    0   13    0  187  777    4
+#>  [61]    0    0    0   13  194    1    0    2   73    0    3    0   72    1    0
+#>  [76]    1  179   15    0    0    0    0    2    4    0    0    0  150    5    0
+#>  [91]    0   13    0  419    0    1  369    0    0    0
 # }
 ```

@@ -10,7 +10,14 @@ phase.
 ## Usage
 
 ``` r
-em_profile_c(y, x_obj, par, c_candidates, family = evinf_family())
+em_profile_c(
+  y,
+  x_obj,
+  par,
+  c_candidates,
+  family = evinf_family(),
+  keep_c = NULL
+)
 ```
 
 ## Arguments
@@ -38,6 +45,12 @@ em_profile_c(y, x_obj, par, c_candidates, family = evinf_family())
 
   An [`evinf_family()`](evinf_family.md) object (round9 E.1).
 
+- keep_c:
+
+  `NULL`, or the value of `c_hat` to return when the log-likelihood is
+  non-finite at every candidate (round13f C1); with `NULL` that is an
+  error.
+
 ## Value
 
 A list with
@@ -52,7 +65,12 @@ A list with
 
 - loglik_max:
 
-  that maximum.
+  that maximum;
+
+- nonfinite:
+
+  `TRUE` only when every candidate's log-likelihood is non-finite and
+  `keep_c` was returned.
 
 ## See also
 

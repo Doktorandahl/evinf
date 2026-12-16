@@ -295,15 +295,15 @@ fixed plan.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu">evinb</span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>,data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">hks</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># The default C_EV search (c_search = "profile") over the default range</span></span></span>
-<span class="r-in"><span><span class="co"># takes minutes on hks without a parallel plan, so this example searches a</span></span></span>
-<span class="r-in"><span><span class="co"># narrow range around the profile maximum (C_EV = 195) with the cheaper</span></span></span>
-<span class="r-in"><span><span class="co"># ascent. Set future::plan(future::multisession) and drop `control` for</span></span></span>
+<span class="r-in"><span><span class="co"># takes about 30 s on hks without a parallel plan, so this example</span></span></span>
+<span class="r-in"><span><span class="co"># searches a narrow range around the profile maximum (C_EV = 195) with the</span></span></span>
+<span class="r-in"><span><span class="co"># cheaper ascent. Set future::plan(future::multisession) and drop `control` for</span></span></span>
 <span class="r-in"><span><span class="co"># the default search.</span></span></span>
 <span class="r-in"><span><span class="va">hks_mod</span> <span class="op">&lt;-</span> <span class="fu">evinb</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">osvAll</span> <span class="op">~</span> <span class="va">troopLag</span> <span class="op">+</span> <span class="va">policeLag</span> <span class="op">+</span> <span class="va">militaryobserversLag</span> <span class="op">+</span> <span class="va">epduration</span> <span class="op">+</span></span></span>

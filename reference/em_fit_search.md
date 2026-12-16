@@ -18,8 +18,7 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family(),
-  boot_window = NULL
+  family = evinf_family()
 )
 ```
 
@@ -69,4 +68,5 @@ em_fit_search(
 
 [`em_fit()`](em_fit.md)'s return list; under `"profile"` with
 `c_profile` the exact profile (columns `c`, `loglik`, `converged`,
-`min_alpha_pl`, `n_ge_C`) and `c_profile_type = "exact"`.
+`min_alpha_pl`, `n_ge_C`, `capped`, `abandoned`) and
+`c_profile_type = "exact"`.

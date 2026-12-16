@@ -40,11 +40,11 @@ evinf_control(
   chunk_size = NULL,
   c_search = c("profile", "ascent"),
   c_profile_n = 15L,
-  c_profile_refine = 3L,
+  c_profile_refine = 5L,
+  c_profile_maxit = 100L,
+  c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("window", "ascent"),
-  c_window_delta = 3,
-  c_window_max = 25L
+  c_boot_search = c("ascent", "window")
 )
 ```
 
@@ -225,22 +225,27 @@ evinf_control(
   the observed values is exact. `"profile"` works as follows. An ascent
   fit runs first, as a warm start. The EM is then run to convergence at
   each of about `c_profile_n` quantile-spaced candidates, each started
-  from the ascent estimates, and a second time from the best of those
-  fits, keeping the better fit at each candidate (the EM at a fixed
-  \\C\_{EV}\\ can end at different maxima from different starts). Every
-  candidate between the neighbours of the best `c_profile_refine` of
-  them is then evaluated too, in order away from the better of its two
-  neighbours, each started from the fit before it; so is the ascent's
-  own \\C\_{EV}\\. These fixed-\\C\_{EV}\\ fits use a tolerance of
-  `max.diff.par / 10`, so that the comparison between candidates is not
-  decided by where each EM happened to stop. The full fit starts from
-  the best point found. The candidates run in parallel through the
-  active future plan. The exact profile is stored on the model (see
-  [`c_profile()`](c_profile.md)). Bootstrap replicates search as
-  `c_boot_search` says, not over the whole grid, to keep their cost
-  bounded. With `n_starts > 1` the profile search runs from the default
-  start; each perturbed start jitters the coefficients it found, at the
-  \\C\_{EV}\\ it chose, and reruns its final fit (see `n_starts`).
+  from the ascent estimates; those within 5 log-likelihood units of the
+  best, and their neighbours, are fitted a second time from the best of
+  those fits, keeping the better fit at each candidate (the EM at a
+  fixed \\C\_{EV}\\ can end at different maxima from different starts).
+  Two cheap *conditional* profiles then screen every candidate, one at
+  the ascent estimates and one at the best coarse fit's (every other
+  parameter held fixed), and the best `c_profile_refine` candidates of
+  each are evaluated exactly too, in order away from the better of their
+  two coarse neighbours, each started from the fit before it; so is the
+  ascent's own \\C\_{EV}\\. These fixed-\\C\_{EV}\\ fits stop at
+  `max.diff.par`; the best three are then re-fitted at
+  `max.diff.par / 10`, each from its own fit, so that a near-tie between
+  them is not decided by where each EM happened to stop. The full fit
+  starts from the best point found. The candidates run in parallel
+  through the active future plan. The exact profile is stored on the
+  model (see [`c_profile()`](c_profile.md)). Bootstrap replicates run
+  the ascent from the full-sample estimates by default, not the whole
+  search, to keep their cost bounded (see `c_boot_search`). With
+  `n_starts > 1` the profile search runs from the default start; each
+  perturbed start jitters the coefficients it found, at the \\C\_{EV}\\
+  it chose, and reruns its final fit (see `n_starts`).
 
 - c_profile_n:
 
@@ -249,41 +254,53 @@ evinf_control(
 
 - c_profile_refine:
 
-  How many of the best coarse candidates `c_search = "profile"` refines
-  around.
+  How many of the best candidates of each conditional-profile screen
+  `c_search = "profile"` evaluates exactly (round 13f; until then, how
+  many of the best coarse candidates it refined around).
+
+- c_profile_maxit:
+
+  The most EM steps a fit inside the `c_search = "profile"` search takes
+  (round 13f); the final fit keeps `max.no.em.steps`. A fit stopped by
+  this cap has a log-likelihood that is a lower bound on the profile at
+  its candidate (the EM is monotone) and is flagged `capped` in the
+  stored profile ([`c_profile()`](c_profile.md)). A capped fit within
+  one log-likelihood unit of the best is continued to convergence before
+  the best is selected.
+
+- c_profile_abandon:
+
+  Early abandonment of fits inside the `c_search = "profile"` search
+  (round 13f). After 20 EM steps, a fit more than `c_profile_abandon`
+  log-likelihood units below the best value of the search's previous
+  stage, whose last 5 steps together closed less than 1% of that gap, is
+  stopped and flagged `abandoned` in the stored profile. Its
+  log-likelihood is a lower bound. `Inf` never abandons.
 
 - c_profile_window:
 
-  The bootstrap window of `c_boot_search = "window"`: either a number of
-  candidates either side of the full-sample \\C\_{EV}\\ (default 3), or
-  `"auto"`. A fixed window counts candidate *positions*, so its span in
-  counts depends on how densely the observed values lie near
-  \\C\_{EV}\\. `"auto"` follows the flatness of the full-sample profile
-  instead: the window runs from the lowest to the highest profiled
-  candidate whose log-likelihood is within `c_window_delta` of the
-  maximum, and holds every candidate in between, at least one either
-  side of \\C\_{EV}\\. It is stored as `object$c_boot_window`. A window
-  of more than `c_window_max` candidates is searched coarse-then-refine.
-  Each replicate's own window is stored as `$c_window` on the replicate.
+  The bootstrap window of `c_boot_search = "window"`: the number of
+  candidates either side of the full-sample \\C\_{EV}\\ (default 3). It
+  counts candidate *positions*, so its span in counts depends on how
+  densely the observed values lie near \\C\_{EV}\\. Each replicate's
+  window is stored as `$c_window` on the replicate.
 
 - c_boot_search:
 
   How a bootstrap replicate searches for \\C\_{EV}\\ under
-  `c_search = "profile"` (round 13e). `"window"` (the default) profiles
-  the candidates in a window around the full-sample \\C\_{EV}\\ (see
-  `c_profile_window`), each fit warm-started from the full-sample
-  estimates, and the replicate's final fit stays inside that window.
-  This reflects the uncertainty about the threshold. `"ascent"` is
-  cheaper: each replicate runs the coordinate ascent warm-started at the
-  full-sample estimates. The ascent tends to stay at the \\C\_{EV}\\ it
-  starts from, so it understates the bootstrap spread of \\C\_{EV}\\.
-  Under `c_search = "ascent"` every replicate uses the ascent and this
+  `c_search = "profile"`. `"ascent"` (the default since round 13f) runs
+  the coordinate ascent in each replicate, warm-started at the
+  full-sample estimates, so at the full-sample profile maximum of
+  \\C\_{EV}\\, and searching the whole full-sample `c.lim`. `"window"`
+  instead profiles the candidates in a window around the full-sample
+  \\C\_{EV}\\ (see `c_profile_window`), each fit warm-started from the
+  full-sample estimates, and keeps the replicate's final fit inside that
+  window. In round 13e's comparison on `hks` (300 replicates) the window
+  barely changed the bootstrap interval widths but took 20 to 50
+  minutes, against 2.6 minutes for the ascent, whose \\C\_{EV}\\ spread
+  (147 to 209) was as wide as a window of 5 candidates or wider. Under
+  `c_search = "ascent"` every replicate uses the ascent and this
   argument is unused.
-
-- c_window_delta, c_window_max:
-
-  The log-likelihood distance from the maximum, and the largest number
-  of candidates searched one by one, of `c_profile_window = "auto"`.
 
 ## Value
 

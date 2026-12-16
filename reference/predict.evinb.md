@@ -257,7 +257,6 @@ a single fixed plan.
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 predict(model)
 #>   [1]  42.3822117  73.6517062 517.2288503   8.9195177  51.6865470  44.1291704
 #>   [7]  75.0013671  89.1515602  36.7821476  30.4214887   4.2247224   0.8138433
@@ -340,16 +339,16 @@ predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 #> # A tibble: 10,000 × 3
 #>     .row .draw     y
 #>    <int> <int> <dbl>
-#>  1     1     1   177
-#>  2     2     1   107
-#>  3     3     1     2
+#>  1     1     1     1
+#>  2     2     1     0
+#>  3     3     1     0
 #>  4     4     1     0
 #>  5     5     1     0
-#>  6     6     1     1
-#>  7     7     1     0
-#>  8     8     1     0
-#>  9     9     1     3
-#> 10    10     1     0
+#>  6     6     1     3
+#>  7     7     1   404
+#>  8     8     1   533
+#>  9     9     1   171
+#> 10    10     1    30
 #> # ℹ 9,990 more rows
 # }
 ```

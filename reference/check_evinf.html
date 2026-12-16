@@ -85,7 +85,7 @@ out-of-bag row fraction.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 3 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="fu">check_evinf</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> evinf diagnostic report</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   6 checks, 0 warnings, 2 notes</span>
@@ -97,7 +97,7 @@ out-of-bag row fraction.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [ok]     C_EV profile converged (warm-up phase)            </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          The warm-up phase settled within max.c.iter.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [note]   C_EV on candidate-grid boundary                   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          The fitted C_EV lies inside the candidate range. 1 of 5 bootstrap replicates landed on a boundary. 2 of 5 bootstrap replicates' C_EV lies on the edge of its search window -- the window may be too narrow; consider a larger c_profile_window, or c_profile_window = "auto".</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          The fitted C_EV lies inside the candidate range. 3 of 5 bootstrap replicates landed on a boundary. Consider a wider c.lim in evinf_control().</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          min(alpha_pl) = 1.64, above the floor.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [note]   Bootstrap replicates usable                       </span>

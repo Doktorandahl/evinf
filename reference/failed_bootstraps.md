@@ -40,11 +40,8 @@ model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 #> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 failed_bootstraps(model)
-#> # A tibble: 3 × 6
-#>   id          type       message          n_em_steps c_converged c_warmup_capped
-#>   <chr>       <chr>      <chr>                 <int> <lgl>       <lgl>          
-#> 1 bootstrap_1 degenerate smallest fitted…         NA NA          NA             
-#> 2 bootstrap_2 degenerate smallest fitted…         NA NA          NA             
-#> 3 bootstrap_5 degenerate smallest fitted…         NA NA          NA             
+#> # A tibble: 0 × 6
+#> # ℹ 6 variables: id <chr>, type <chr>, message <chr>, n_em_steps <int>,
+#> #   c_converged <lgl>, c_warmup_capped <lgl>
 # }
 ```

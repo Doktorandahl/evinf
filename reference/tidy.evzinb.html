@@ -135,27 +135,26 @@
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>,data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 4 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 16 × 6</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    y.level term        estimate std.error statistic p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> zero    (Intercept)   0.583     0.316      1.84      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> zero    x1           -<span style="color: #BB0000;">0.641</span>     0.327     -<span style="color: #BB0000;">1.96</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> zero    x2            0.613     0.035<span style="text-decoration: underline;">6</span>    17.2       0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> zero    x3           -<span style="color: #BB0000;">0.375</span>     0.074<span style="text-decoration: underline;">7</span>    -<span style="color: #BB0000;">5.02</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> evi     (Intercept)  -<span style="color: #BB0000;">1.52</span>      0.123    -<span style="color: #BB0000;">12.3</span>       0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> evi     x1            1.01      0.382      2.64      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> evi     x2           -<span style="color: #BB0000;">0.476</span>     0.070<span style="text-decoration: underline;">8</span>    -<span style="color: #BB0000;">6.73</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> evi     x3            0.079<span style="text-decoration: underline;">3</span>    0.198      0.401     0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> count   (Intercept)   2.81      0.395      7.10      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> count   x1            0.398     0.920      0.433     0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> count   x2            0.776     0.375      2.07      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> count   x3            0.659     0.136      4.83      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> pareto  (Intercept)   1.66      0.905      1.84      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> pareto  x1           -<span style="color: #BB0000;">0.459</span>     1.45      -<span style="color: #BB0000;">0.318</span>     1  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> pareto  x2            0.430     0.088<span style="text-decoration: underline;">6</span>     4.85      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> pareto  x3           -<span style="color: #BB0000;">0.381</span>     2.51      -<span style="color: #BB0000;">0.152</span>     1  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> zero    (Intercept)   0.583     0.161      3.61    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> zero    x1           -<span style="color: #BB0000;">0.641</span>     0.631     -<span style="color: #BB0000;">1.02</span>    0.667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> zero    x2            0.613     0.515      1.19    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> zero    x3           -<span style="color: #BB0000;">0.375</span>     0.273     -<span style="color: #BB0000;">1.38</span>    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> evi     (Intercept)  -<span style="color: #BB0000;">1.52</span>      0.130    -<span style="color: #BB0000;">11.7</span>     0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> evi     x1            1.01      0.045<span style="text-decoration: underline;">6</span>    22.1     0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> evi     x2           -<span style="color: #BB0000;">0.476</span>     0.766     -<span style="color: #BB0000;">0.622</span>   0.667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> evi     x3            0.079<span style="text-decoration: underline;">3</span>    0.180      0.441   1    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> count   (Intercept)   2.81      0.141     19.8     0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> count   x1            0.398     0.182      2.18    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> count   x2            0.776     0.132      5.87    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> count   x3            0.659     0.138      4.77    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> pareto  (Intercept)   1.66      0.122     13.7     0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> pareto  x1           -<span style="color: #BB0000;">0.459</span>     0.932     -<span style="color: #BB0000;">0.492</span>   0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> pareto  x2            0.430     0.135      3.18    0.333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> pareto  x3           -<span style="color: #BB0000;">0.381</span>     1.55      -<span style="color: #BB0000;">0.245</span>   0.667</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># multi-component table with modelsummary</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"modelsummary"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
@@ -172,67 +171,67 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> +=======================+=========+=========+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | (Intercept)           | zero    | 0.583   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.316) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.161) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -1.518  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.123) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.130) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 2.806   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.395) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.141) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 1.662   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.905) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.122) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | x1                    | zero    | -0.641  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.327) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.631) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 1.009   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.382) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.046) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.398   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.920) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.182) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | -0.459  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (1.445) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.932) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | x2                    | zero    | 0.613   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.036) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.515) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -0.476  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.071) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.766) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.776   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.375) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.132) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 0.430   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.089) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.135) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | x3                    | zero    | -0.375  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.075) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.273) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 0.079   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.198) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.180) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.659   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.136) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.138) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | -0.381  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (2.510) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (1.554) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Observations          |         | 100     |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
@@ -250,13 +249,13 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | BIC                   |         | 585.4   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Usable bootstraps     |         | 2       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Usable bootstraps     |         | 3       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Failed bootstraps     |         | 0       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Degenerate bootstraps |         | 3       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Degenerate bootstraps |         | 2       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV on boundary      |         | 4       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV on boundary      |         | 0       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Converged             |         | TRUE    |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
@@ -266,7 +265,7 @@
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">hks</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># The default C_EV search (c_search = "profile") takes minutes on hks</span></span></span>
+<span class="r-in"><span><span class="co"># The default C_EV search (c_search = "profile") takes about 30 s on hks</span></span></span>
 <span class="r-in"><span><span class="co"># without a parallel plan (see ?evinf_control); the ascent keeps this fast.</span></span></span>
 <span class="r-in"><span><span class="va">hks_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">osvAll</span> <span class="op">~</span> <span class="va">troopLag</span> <span class="op">+</span> <span class="va">lntpop</span> <span class="op">+</span> <span class="va">brv_AllLag_log</span>,</span></span>
 <span class="r-in"><span>                  data <span class="op">=</span> <span class="va">hks</span>, n_bootstraps <span class="op">=</span> <span class="fl">2</span>, multicore <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
@@ -279,22 +278,22 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 16 × 6</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    y.level term           estimate std.error statistic p.value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;fct&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> zero    (Intercept)      6.47   0.017<span style="text-decoration: underline;">5</span>      369.        0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> zero    troopLag        -<span style="color: #BB0000;">0.053</span><span style="color: #BB0000; text-decoration: underline;">9</span> 0.013<span style="text-decoration: underline;">5</span>       -<span style="color: #BB0000;">3.98</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> zero    lntpop          -<span style="color: #BB0000;">0.494</span>  0.006<span style="text-decoration: underline;">63</span>     -<span style="color: #BB0000;">74.5</span>       0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> zero    brv_AllLag_log  -<span style="color: #BB0000;">0.612</span>  0.004<span style="text-decoration: underline;">44</span>    -<span style="color: #BB0000;">138.</span>        0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> evi     (Intercept)     -<span style="color: #BB0000;">2.41</span>   0.796        -<span style="color: #BB0000;">3.03</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> evi     troopLag        -<span style="color: #BB0000;">0.050</span><span style="color: #BB0000; text-decoration: underline;">6</span> 0.007<span style="text-decoration: underline;">82</span>      -<span style="color: #BB0000;">6.47</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> evi     lntpop           0.068<span style="text-decoration: underline;">2</span> 0.071<span style="text-decoration: underline;">2</span>        0.958     1  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> evi     brv_AllLag_log   0.035<span style="text-decoration: underline;">7</span> 0.000<span style="text-decoration: underline;">050</span>4   708.        0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> count   (Intercept)      3.79   0.328        11.5       0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> count   troopLag         0.013<span style="text-decoration: underline;">7</span> 0.011<span style="text-decoration: underline;">9</span>        1.16      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> count   lntpop          -<span style="color: #BB0000;">0.101</span>  0.020<span style="text-decoration: underline;">8</span>       -<span style="color: #BB0000;">4.87</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> count   brv_AllLag_log   0.090<span style="text-decoration: underline;">7</span> 0.044<span style="text-decoration: underline;">8</span>        2.03      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> pareto  (Intercept)      1.31   0.932         1.40      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> pareto  troopLag        -<span style="color: #BB0000;">0.102</span>  0.088<span style="text-decoration: underline;">7</span>       -<span style="color: #BB0000;">1.15</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> pareto  lntpop          -<span style="color: #BB0000;">0.136</span>  0.102        -<span style="color: #BB0000;">1.33</span>      0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> pareto  brv_AllLag_log  -<span style="color: #BB0000;">0.025</span><span style="color: #BB0000; text-decoration: underline;">4</span> 0.034<span style="text-decoration: underline;">8</span>       -<span style="color: #BB0000;">0.731</span>     1  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> zero    (Intercept)      6.47    0.248       26.0       0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> zero    troopLag        -<span style="color: #BB0000;">0.053</span><span style="color: #BB0000; text-decoration: underline;">9</span>  0.000<span style="text-decoration: underline;">175</span>  -<span style="color: #BB0000;">308.</span>        0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> zero    lntpop          -<span style="color: #BB0000;">0.494</span>   0.030<span style="text-decoration: underline;">4</span>     -<span style="color: #BB0000;">16.2</span>       0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> zero    brv_AllLag_log  -<span style="color: #BB0000;">0.612</span>   0.054<span style="text-decoration: underline;">1</span>     -<span style="color: #BB0000;">11.3</span>       0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> evi     (Intercept)     -<span style="color: #BB0000;">2.41</span>    1.05        -<span style="color: #BB0000;">2.30</span>      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> evi     troopLag        -<span style="color: #BB0000;">0.050</span><span style="color: #BB0000; text-decoration: underline;">6</span>  0.005<span style="text-decoration: underline;">25</span>     -<span style="color: #BB0000;">9.64</span>      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> evi     lntpop           0.068<span style="text-decoration: underline;">2</span>  0.105        0.652     1  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> evi     brv_AllLag_log   0.035<span style="text-decoration: underline;">7</span>  0.013<span style="text-decoration: underline;">6</span>       2.62      1  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> count   (Intercept)      3.79    0.213       17.8       0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> count   troopLag         0.013<span style="text-decoration: underline;">7</span>  0.009<span style="text-decoration: underline;">85</span>      1.40      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> count   lntpop          -<span style="color: #BB0000;">0.101</span>   0.011<span style="text-decoration: underline;">2</span>      -<span style="color: #BB0000;">9.05</span>      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> count   brv_AllLag_log   0.090<span style="text-decoration: underline;">7</span>  0.013<span style="text-decoration: underline;">6</span>       6.67      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span> pareto  (Intercept)      1.31    0.507        2.58      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span> pareto  troopLag        -<span style="color: #BB0000;">0.102</span>   0.060<span style="text-decoration: underline;">6</span>      -<span style="color: #BB0000;">1.68</span>      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span> pareto  lntpop          -<span style="color: #BB0000;">0.136</span>   0.055<span style="text-decoration: underline;">6</span>      -<span style="color: #BB0000;">2.46</span>      0.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span> pareto  brv_AllLag_log  -<span style="color: #BB0000;">0.025</span><span style="color: #BB0000; text-decoration: underline;">4</span>  0.025<span style="text-decoration: underline;">1</span>      -<span style="color: #BB0000;">1.01</span>      1  </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

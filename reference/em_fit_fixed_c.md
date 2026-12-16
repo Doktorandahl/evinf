@@ -16,7 +16,8 @@ em_fit_fixed_c(
   ini.val,
   control,
   fixed_zc = FALSE,
-  family = evinf_family()
+  family = evinf_family(),
+  abandon = NULL
 )
 ```
 
@@ -49,6 +50,12 @@ em_fit_fixed_c(
 
   An [`evinf_family()`](evinf_family.md) object (round9 E.1).
 
+- abandon:
+
+  `NULL`, or `list(ref, delta)` for the early abandonment of a fit
+  inside the profile search (round13f A3; see
+  `evinf_control(c_profile_abandon = )`).
+
 ## Value
 
 A list with
@@ -80,7 +87,11 @@ A list with
 
 - n_em_steps:
 
-  the number of EM steps taken.
+  the number of EM steps taken;
+
+- abandoned:
+
+  with `abandon`: whether the fit was abandoned.
 
 ## See also
 

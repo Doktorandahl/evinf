@@ -347,8 +347,8 @@ predict(model, type='draws', n_draws = 100) # predictive draws (H.5)
 #>  4     4     1     0
 #>  5     5     1     0
 #>  6     6     1     3
-#>  7     7     1   186
-#>  8     8     1   233
+#>  7     7     1   199
+#>  8     8     1   231
 #>  9     9     1    16
 #> 10    10     1     0
 #> # ℹ 9,990 more rows

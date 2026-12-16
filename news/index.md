@@ -48,7 +48,68 @@ for submission.
   This reproduces the earlier fits exactly, bootstrap replicates
   included (round13e B2).
 
+- **Bootstrap replicates run the ascent by default** (round 13f):
+  `evinf_control(c_boot_search = "ascent")`. Each replicate starts at
+  the full-sample estimates, at the profile’s `C_EV`, and searches the
+  whole full-sample `c.lim`. Round 13e’s default, `"window"`, profiled a
+  window of candidates around the full-sample `C_EV` in each replicate;
+  it barely changed the interval widths on `hks` and took 20 to 50
+  minutes for 300 replicates, against 2.6 minutes for the ascent.
+  `"window"` stays available (round13f B1).
+
+- **Round 13f makes the default profile search cheaper.** The
+  full-sample default fit on `hks` takes 9 seconds on 10 workers and 26
+  seconds sequentially, against 57 and 191 seconds in round 13e. Its
+  selected `C_EV` is unchanged on `genevzinb2`, `hks` and the benchmark
+  data (170, 195 and 50); the log-likelihood of the final fit differs
+  from round 13e’s by less than 0.01. The search fits now stop at
+  `max.diff.par`, and only the best three candidates are re-fitted at
+  `max.diff.par / 10` (round13f A1). A search fit takes at most
+  `evinf_control(c_profile_maxit = 100)` EM steps; a fit stopped by that
+  cap is flagged `capped` in [`c_profile()`](../reference/c_profile.md),
+  and one within one log-likelihood unit of the best is continued to
+  convergence before the best is selected (round13f A2). After 20 EM
+  steps, a search fit more than `c_profile_abandon = 10` log-likelihood
+  units below the best of the search’s previous stage, whose last 5
+  steps closed less than 1% of that gap, is stopped and flagged
+  `abandoned` in [`c_profile()`](../reference/c_profile.md) (round13f
+  A3). The second coarse pass fits again only the coarse candidates
+  within 5 log-likelihood units of the best and their neighbours
+  (round13f A4). The refinement no longer fits every candidate around
+  the best coarse points: two cheap conditional profiles over all
+  candidates, one at the ascent’s estimates and one at the best coarse
+  fit’s, pick the `c_profile_refine` best candidates each (now 5 by
+  default, was 3 coarse points), and only those are fitted exactly
+  (round13f A5). On `hks` the search evaluates 24 candidates instead of
+  67.
+
 ### Bug fixes
+
+- `c_search = "ascent"` no longer stops with “log-likelihood is NaN or
+  infinite for all tested values of c” on data with no extreme tail
+  (such as plain negative-binomial data under the wide default `c.lim`).
+  When the log-likelihood is non-finite at every `C_EV` candidate, which
+  happens when the NB dispersion steps below zero in the warm-up, the
+  fit keeps its starting values, as the profile search already did. It
+  is flagged with `$degenerate`, `$degenerate_reason` and
+  `$c_profile_nonfinite`: a full-sample fit with a warning, and a
+  bootstrap replicate is excluded from the summaries like any other
+  degenerate replicate (round13f C1).
+
+- A [`compare_models()`](../reference/compare_models.md) result stores
+  the data its competitors were fitted to once, not on every competitor
+  (round 13e stored a copy on each): the model’s own data, plus one copy
+  each of the winsorised and razorised data in
+  `attr(, "competitor_data")`. A competitor taken out with `$` or `[[`,
+  as in `cmp$zinb`, gets its data back as `$data`, so
+  [`predict()`](https://rdrr.io/r/stats/predict.html) without `newdata`
+  works as before (round13f C3).
+
+- The bootstrap runtime probe no longer throws its work away. It fits
+  the first (up to four) replicates to project the runtime, and those
+  replicates are now the first replicates of the run, with the same
+  seeds and resamples; before, they were fitted again. Results are
+  identical to a run without the probe (round13f C2).
 
 - [`predict()`](https://rdrr.io/r/stats/predict.html) on a
   [`compare_models()`](../reference/compare_models.md) competitor
@@ -229,9 +290,12 @@ for submission.
   from the initial values, as before, the EM at a fixed `C_EV` far from
   the optimum could end well short of its maximum there (27.6
   log-likelihood units on `hks` at `C = 20`) (round13e A1). The
-  fixed-`C_EV` fits inside the search run to `max.diff.par / 10`, so
-  that candidates are compared at convergence rather than where each EM
-  stopped; the final fit keeps `max.diff.par` (round13e A3).
+  fixed-`C_EV` fits inside the search stop at `max.diff.par`; the best
+  three are then re-fitted at `max.diff.par / 10`, each from its own
+  fit, and the best of them is selected, so that a near-tie is not
+  decided by where each EM stopped. The final fit keeps `max.diff.par`
+  (round13f A1; round 13e ran every search fit at `max.diff.par / 10`,
+  which cost 2-4 times as much and never changed the selected `C_EV`).
 
 - [`evinf_control()`](../reference/evinf_control.md) gains
   `c_boot_search`, which sets how bootstrap replicates search for `C_EV`
@@ -240,13 +304,14 @@ for submission.
   (now 3 by default, 5 in round 13d), each from the full-sample
   estimates, and keeps the replicate’s final fit inside that window.
   `"ascent"` is the cheap alternative; it understates the bootstrap
-  spread of `C_EV`, since the ascent tends to stay where it starts.
-  `c_profile_window = "auto"` sizes the window from the full-sample
-  profile instead: every candidate between the lowest and highest point
-  within `c_window_delta` (3) log-likelihood units of the maximum,
-  searched coarse-then-refine beyond `c_window_max` (25) candidates. It
-  is stored as `object$c_boot_window`, and each replicate’s window as
-  `$c_window` (round13e B3).
+  spread of `C_EV`, since the ascent tends to stay where it starts. Each
+  replicate’s window is stored as `$c_window` (round13e B3). Round 13e
+  also had `c_profile_window = "auto"`, a window sized from the flat
+  part of the full-sample profile, with `c_window_delta` and
+  `c_window_max`; it is removed again (round13f B2). It reproduced the
+  window of 1 on `genevzinb2`, took 136 minutes for 300 `hks`
+  replicates, and put about a third of the replicates on the window’s
+  edge on both data sets.
 
 - `n_starts > 1` under `c_search = "profile"`: the default start runs
   the profile search, and each perturbed start jitters the coefficients
@@ -260,8 +325,8 @@ for submission.
   suggests
   [`future::plan()`](https://future.futureverse.org/reference/plan.html)
   when a long search would run sequentially. The hks examples use the
-  ascent: the default search takes minutes on hks without a parallel
-  plan (round13e B5).
+  ascent: the default search takes about 30 seconds on hks without a
+  parallel plan since round 13f (round13e B5).
 
 - [`check_evinf()`](../reference/check_evinf.md)‘s “C_EV on
   candidate-grid boundary” row is now a note when more than 25% of the

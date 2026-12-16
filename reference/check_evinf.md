@@ -36,7 +36,7 @@ with a suggestion for anything not `"ok"`).
 data(genevzinb2)
 model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 3 of 5 bootstrap replicates; consider widening c.lim.
 check_evinf(model)
 #> evinf diagnostic report
 #>   6 checks, 0 warnings, 2 notes
@@ -48,7 +48,7 @@ check_evinf(model)
 #> [ok]     C_EV profile converged (warm-up phase)            
 #>          The warm-up phase settled within max.c.iter.
 #> [note]   C_EV on candidate-grid boundary                   
-#>          The fitted C_EV lies inside the candidate range. 1 of 5 bootstrap replicates landed on a boundary. 2 of 5 bootstrap replicates' C_EV lies on the edge of its search window -- the window may be too narrow; consider a larger c_profile_window, or c_profile_window = "auto".
+#>          The fitted C_EV lies inside the candidate range. 3 of 5 bootstrap replicates landed on a boundary. Consider a wider c.lim in evinf_control().
 #> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      
 #>          min(alpha_pl) = 1.64, above the floor.
 #> [note]   Bootstrap replicates usable                       

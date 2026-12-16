@@ -110,22 +110,21 @@ each component becomes its own block of rows.
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
 #> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
 tidy(model)
 #> # A tibble: 12 × 6
 #>    y.level term        estimate std.error statistic p.value
 #>    <fct>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#>  1 evi     (Intercept)   -2.60         NA        NA       1
-#>  2 evi     x1             1.25         NA        NA       1
-#>  3 evi     x2            -0.699        NA        NA       1
-#>  4 evi     x3             0.285        NA        NA       1
-#>  5 count   (Intercept)    2.03         NA        NA       1
-#>  6 count   x1             1.22         NA        NA       1
-#>  7 count   x2             0.197        NA        NA       1
-#>  8 count   x3             0.903        NA        NA       1
-#>  9 pareto  (Intercept)    1.60         NA        NA       1
-#> 10 pareto  x1             0.108        NA        NA       1
-#> 11 pareto  x2             0.130        NA        NA       1
-#> 12 pareto  x3            -0.527        NA        NA       1
+#>  1 evi     (Intercept)   -2.60      0.557   -4.67      0.25
+#>  2 evi     x1             1.25      0.580    2.16      0.25
+#>  3 evi     x2            -0.699     0.574   -1.22      0.5 
+#>  4 evi     x3             0.285     0.240    1.19      0.5 
+#>  5 count   (Intercept)    2.03      0.437    4.65      0.25
+#>  6 count   x1             1.22      0.444    2.74      0.25
+#>  7 count   x2             0.197     0.224    0.879     0.5 
+#>  8 count   x3             0.903     0.482    1.87      0.5 
+#>  9 pareto  (Intercept)    1.60      0.523    3.06      0.25
+#> 10 pareto  x1             0.108     1.56     0.0693    1   
+#> 11 pareto  x2             0.130     1.07     0.122     0.5 
+#> 12 pareto  x3            -0.527     0.457   -1.15      1   
 # }
 ```

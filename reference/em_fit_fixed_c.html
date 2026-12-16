@@ -60,7 +60,8 @@ of \(C_{EV}\) (<code><a href="em_profile_c.html">em_profile_c</a></code>).</p>
 <span>  <span class="va">ini.val</span>,</span>
 <span>  <span class="va">control</span>,</span>
 <span>  fixed_zc <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="evinf_family.html">evinf_family</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="evinf_family.html">evinf_family</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  abandon <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,6 +96,12 @@ is held at <code>ini.val$Beta.multinom.ZC</code>.</p></dd>
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
 <dd><p>An <code><a href="evinf_family.html">evinf_family()</a></code> object (round9 E.1).</p></dd>
 
+
+<dt id="arg-abandon">abandon<a class="anchor" aria-label="anchor" href="#arg-abandon"></a></dt>
+<dd><p><code>NULL</code>, or <code>list(ref, delta)</code> for the early
+abandonment of a fit inside the profile search (round13f A3; see
+<code>evinf_control(c_profile_abandon = )</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -119,7 +126,10 @@ is held at <code>ini.val$Beta.multinom.ZC</code>.</p></dd>
       iteration cap;</p></dd>
 
     <dt>n_em_steps</dt>
-<dd><p>the number of EM steps taken.</p></dd>
+<dd><p>the number of EM steps taken;</p></dd>
+
+    <dt>abandoned</dt>
+<dd><p>with <code>abandon</code>: whether the fit was abandoned.</p></dd>
 
 
 </dl></div>

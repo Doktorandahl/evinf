@@ -103,24 +103,24 @@ summary(model)
 #> 
 #> Count component (negative binomial)
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)   2.0331     0.4356    4.667     <0.3
-#> x1            1.2153     0.5842    2.080     <0.3
-#> x2            0.1970     0.4825    0.408     <0.3
-#> x3            0.9032     0.5896    1.532     <0.3
+#> (Intercept)   2.0331     0.5321    3.821     <0.5
+#> x1            1.2153     0.1094   11.113     <0.5
+#> x2            0.1970     0.7900    0.249        1
+#> x3            0.9032     0.7512    1.202     <0.5
 #> 
 #> Extreme-value inflation component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  -2.5994     0.3360   -7.736     <0.3
-#> x1            1.2515     0.3100    4.037     <0.3
-#> x2           -0.6992     0.3334   -2.097     <0.3
-#> x3            0.2854     0.3073    0.929     <0.3
+#> (Intercept)  -2.5994     0.1399  -18.584     <0.5
+#> x1            1.2515     0.5565    2.249     <0.5
+#> x2           -0.6992     1.0894   -0.642        1
+#> x3            0.2854     0.2434    1.173     <0.5
 #> 
 #> Pareto (extreme value) component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)   1.6007     0.9304    1.720     <0.3
-#> x1            0.1084     0.4402    0.246    1.000
-#> x2            0.1300     0.4596    0.283     <0.3
-#> x3           -0.5268     1.8083   -0.291    0.667
+#> (Intercept)   1.6007     0.4292    3.730     <0.5
+#> x1            0.1084     0.4405    0.246        1
+#> x2            0.1300     0.7725    0.168     <0.5
+#> x3           -0.5268     1.6272   -0.324     <0.5
 #> 
 #> ----------------------------------------
 #> alpha_NB: 10.32   C_EV: 170
@@ -128,6 +128,6 @@ summary(model)
 #> Mean state proportions:  count = 0.901   evi = 0.099
 #> Observations: 100   Parameters: 14   df: 86
 #> logLik: -259.6   AIC: 547.2   BIC: 583.6   Converged: TRUE
-#> Bootstraps: failed = 0, degenerate = 2
+#> Bootstraps: failed = 0, degenerate = 3
 # }
 ```
