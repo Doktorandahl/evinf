@@ -54,6 +54,16 @@ readiness review and prepares the package for submission.
 
 ## Bug fixes
 
+* `c_search = "ascent"` no longer stops with "log-likelihood is NaN or
+  infinite for all tested values of c" on data with no extreme tail (such as
+  plain negative-binomial data under the wide default `c.lim`). When the
+  log-likelihood is non-finite at every `C_EV` candidate, which happens when
+  the NB dispersion steps below zero in the warm-up, the fit keeps its
+  starting values, as the profile search already did. It is flagged with
+  `$degenerate`, `$degenerate_reason` and `$c_profile_nonfinite`: a full-sample fit
+  with a warning, and a bootstrap replicate is excluded from the summaries
+  like any other degenerate replicate (round13f C1).
+
 * The bootstrap runtime probe no longer throws its work away. It fits the
   first (up to four) replicates to project the runtime, and those replicates
   are now the first replicates of the run, with the same seeds and

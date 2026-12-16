@@ -183,3 +183,44 @@ test_that("a control from an older evinf (no alpha_floor / coef_limit) still val
   expect_equal(ctl$alpha_floor, 0.001)
   expect_equal(ctl$coef_limit, 50)
 })
+
+test_that("the ascent keeps its starting values and flags the fit when every C_EV is non-finite (round13f C1)", {
+  # test-hurdle's plain NB data: no extreme tail. The ascent's warm-up steps
+  # the NB dispersion below zero, after which the log-likelihood is NaN at
+  # every candidate; it used to stop with an error.
+  set.seed(99)
+  n <- 400
+  x1 <- rnorm(n)
+  y <- rnbinom(n, mu = exp(1.2 + 0.3 * x1), size = 1 / 0.5)
+  d <- data.frame(y = y, x1 = x1)
+  f <- y ~ x1
+  environment(f) <- globalenv()
+  expect_warning(
+    m <- suppressMessages(evzinb(f, data = d, n_bootstraps = 6, boot_seed = 1,
+                                 verbose = FALSE,
+                                 control = .ascent_control(c_boot_search = "ascent"))),
+    "NaN or infinite at every C_EV candidate"
+  )
+  # The full sample: its starting values, flagged.
+  expect_true(isTRUE(m$c_profile_nonfinite))
+  expect_true(isTRUE(m$degenerate))
+  expect_match(m$degenerate_reason, "starting values kept")
+  expect_false(m$converge)
+  expect_equal(unname(m$coef$Beta.NB), c(0, 0))
+  expect_equal(m$coef$C, m$control$init.C)
+  expect_true(is.finite(m$log.lik))
+  # The replicates: no errors; one that fails the same way is degenerate with
+  # that reason, and keeps its starting values.
+  expect_false(any(vapply(m$bootstraps, inherits, logical(1), "try-error")))
+  bad <- Filter(function(b) isTRUE(b$c_profile_nonfinite), m$bootstraps)
+  expect_gt(length(bad), 0L)
+  for (b in bad) {
+    expect_true(b$degenerate)
+    expect_match(b$degenerate_reason, "starting values kept")
+  }
+  # The default profile search fits these data.
+  m_pro <- suppressMessages(suppressWarnings(evzinb(f, data = d, bootstrap = FALSE,
+                                                    verbose = FALSE)))
+  expect_true(is.finite(m_pro$log.lik))
+  expect_null(m_pro$c_profile_nonfinite)
+})

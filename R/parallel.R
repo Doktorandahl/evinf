@@ -267,6 +267,8 @@ evinf_format_secs <- function(s) {
 # nonetheless poison the bootstrap summaries. Checks, in order, and records the
 # first matching reason (thresholds from evinf_control(): `alpha_floor`,
 # `coef_limit`):
+#   0. the log-likelihood was non-finite at every C_EV candidate, so em_fit()
+#      kept the starting values (round13f C1);
 #   1. the EM did not converge (inner loop, or the C_EV profile did not settle
 #      within max.c.iter -- see $c_converged to tell these apart);
 #   2. a fitted linear-predictor coefficient or the NB dispersion is non-finite
@@ -279,7 +281,10 @@ evinf_flag_degenerate <- function(boot, X.PL, control) {
   cl <- control$coef_limit %||% 50
   reason <- NA_character_
 
-  if (isFALSE(boot$converge)) {
+  if (isTRUE(boot$c_profile_nonfinite)) {
+    # round13f C1: em_fit() kept the starting values.
+    reason <- evinf_nonfinite_reason
+  } else if (isFALSE(boot$converge)) {
     reason <- if (isFALSE(boot$c_converged)) {
       "C_EV profile did not settle within max.c.iter"
     } else {

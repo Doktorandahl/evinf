@@ -69,6 +69,9 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # extreme tail); the coarse grid then starts from the initial values.
   asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini.val, control, model, family),
                   error = function(e) NULL)
+  if (isTRUE(asc$c_profile_nonfinite)) {
+    asc <- NULL
+  }
   ini_asc <- if (is.null(asc)) ini.val else evinf_par_as_ini(asc$par.mat)
 
   # 2. The coarse grid from the ascent estimates.
