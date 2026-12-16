@@ -572,7 +572,7 @@ inner_hurdle <- function(bootstrap,data,formulas,f_hurdle,dist,y_orig,weights_co
 }
 
 
-# round13g B1: fit a competitor model so that its call stays small.
+# round13g B1/B2: fit a competitor model so that what it stores stays small.
 #
 # * $call: built as `fn(formula = <formula>, data = <data_expr>, ...)` with
 #   `fn` the function's name (quote(pscl::zeroinfl), ...), not the function
@@ -584,6 +584,10 @@ inner_hurdle <- function(bootstrap,data,formulas,f_hurdle,dist,y_orig,weights_co
 #   competitor of the user's model it refits on the user's data; on a
 #   winsorised / razorised one it needs `data =` (that data is
 #   `cmp$<name>$data`).
+# * $terms: pointed at the formula's environment, which since round 13c is
+#   the user's model formula environment. pscl builds the count, zero and full
+#   terms inside zeroinfl()'s / hurdle()'s own frame, which holds the model
+#   frame and matrices: ~600 KB per replicate.
 #
 # The fit is evaluated in a small environment in which `.evinf_data` is the
 # data, enclosed by the caller's frame, where do.call(fn, args) evaluated it
@@ -599,6 +603,21 @@ evinf_competitor_fit <- function(fn, args, data, data_expr, weights_col = NULL) 
   }
   fit <- eval(cl, env)
   fit$call$data <- data_expr
+  evinf_competitor_home_terms(fit, environment(args$formula))
+}
+
+# Point a fit's terms (one terms object, or pscl's list of them) at `env`.
+evinf_competitor_home_terms <- function(fit, env) {
+  if (is.null(env) || is.null(fit$terms)) {
+    return(fit)
+  }
+  home <- function(tt) {
+    if (inherits(tt, "terms")) {
+      attr(tt, ".Environment") <- env
+    }
+    tt
+  }
+  fit$terms <- if (inherits(fit$terms, "terms")) home(fit$terms) else lapply(fit$terms, home)
   fit
 }
 

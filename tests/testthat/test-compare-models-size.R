@@ -57,3 +57,22 @@ test_that("update() refits a competitor (round13g B1)", {
   expect_equal(coef(suppressWarnings(update(w$full_run, data = w$data))),
                coef(w$full_run), tolerance = 1e-4)
 })
+
+test_that("competitor terms live in the formula's environment (round13g B2)", {
+  m <- fit_evzinb_fast(n_bootstraps = 2)
+  cmp <- .cmp_all(m)
+  fenv <- environment(m$formulas$formula_nb)
+  for (nm in setdiff(names(cmp), c("model", "evzinb"))) {
+    fits <- c(list(cmp[[nm]]$full_run), cmp[[nm]]$bootstraps)
+    for (f in fits[!vapply(fits, inherits, logical(1), "try-error")]) {
+      tt <- if (inherits(f$terms, "terms")) list(f$terms) else f$terms
+      for (t in tt) expect_identical(environment(t), fenv, info = nm)
+    }
+  }
+  # predict() and model.matrix() still work on them.
+  nd <- genevzinb2[1:5, ]
+  expect_length(predict(cmp$zinb$full_run, newdata = nd), 5L)
+  expect_length(predict(cmp$hurdle$bootstraps[[1]], newdata = nd), 5L)
+  expect_identical(nrow(model.matrix(cmp$zinb$full_run, model = "count")), 100L)
+  expect_identical(nrow(model.matrix(cmp$nb$full_run)), 100L)
+})
