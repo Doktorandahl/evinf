@@ -173,6 +173,20 @@ readiness review and prepares the package for submission.
   candidates are compared at convergence rather than where each EM
   stopped; the final fit keeps `max.diff.par` (round13e A3).
 
+* `evinf_control()` gains `c_boot_search`, which sets how bootstrap
+  replicates search for `C_EV` under `c_search = "profile"`. The default,
+  `"window"`, profiles the `c_profile_window` candidates either side of the
+  full-sample `C_EV` (now 3 by default, 5 in round 13d), each from the
+  full-sample estimates, and keeps the replicate's final fit inside that
+  window. `"ascent"` is the cheap alternative; it understates the bootstrap
+  spread of `C_EV`, since the ascent tends to stay where it starts.
+  `c_profile_window = "auto"` sizes the window from the full-sample profile
+  instead: every candidate between the lowest and highest point within
+  `c_window_delta` (3) log-likelihood units of the maximum, searched
+  coarse-then-refine beyond `c_window_max` (25) candidates. It is stored as
+  `object$c_boot_window`, and each replicate's window as `$c_window`
+  (round13e B3).
+
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
   boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the

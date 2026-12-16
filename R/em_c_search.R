@@ -89,6 +89,27 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   ll <- ll_of(fits)
 
   # 4. Refine between the coarse neighbours of the best coarse points.
+  fits <- c(fits, evinf_profile_refine(
+    fits, ll, coarse, cand, control,
+    map_chains = function(chains) evinf_pmap(
+      chains, evinf_fit_chain,
+      y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
+      family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
+      chunk_size = 1L
+    )
+  ))
+  # The ascent's own C_EV, unless already profiled.
+  if (!is.null(asc) && !(asc$par.mat$C %in% vapply(fits, `[[`, numeric(1), "C"))) {
+    fits <- c(fits, run(list(list(C = asc$par.mat$C, ini = ini_asc))))
+  }
+  fits
+}
+
+# The refinement stage of a profile search: every candidate strictly between
+# the coarse neighbours of the best `c_profile_refine` coarse points, as one
+# continuation chain per interval (round13e A2), run through `map_chains`
+# (evinf_pmap() for the full sample, lapply() inside a bootstrap replicate).
+evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains) {
   top <- utils::head(order(ll, decreasing = TRUE), control$c_profile_refine)
   between <- numeric(0)
   for (k in top) {
@@ -97,30 +118,20 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     between <- c(between, cand[cand > lo & cand < hi & !(cand %in% coarse)])
   }
   between <- sort(unique(between))
-  # One chain per interval between coarse neighbours, run in parallel: its
-  # candidates are evaluated in order away from the better neighbour, the
-  # first warm-started from that neighbour's fit and each later one from the
-  # fit before it (round13e A2).
+  if (!length(between)) {
+    return(list())
+  }
+  # One chain per interval between coarse neighbours: its candidates are
+  # evaluated in order away from the better neighbour, the first
+  # warm-started from that neighbour's fit and each later one from the fit
+  # before it.
   iv <- vapply(between, function(C) max(which(coarse < C)), integer(1))
   chains <- unname(lapply(split(between, iv), function(Cs) {
     nb <- c(max(which(coarse < Cs[1])), min(which(coarse > Cs[1])))
     list(Cs = if (ll[nb[2]] > ll[nb[1]]) rev(Cs) else Cs,
          ini = evinf_par_as_ini(fits[[nb[which.max(ll[nb])]]]$par))
   }))
-  if (length(chains)) {
-    fits <- c(fits, unlist(evinf_pmap(
-      chains, evinf_fit_chain,
-      y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
-      family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
-      chunk_size = 1L
-    ), recursive = FALSE))
-  }
-  items <- list()
-  # The ascent's own C_EV, unless already profiled.
-  if (!is.null(asc) && !(asc$par.mat$C %in% c(coarse, between))) {
-    items <- c(items, list(list(C = asc$par.mat$C, ini = ini_asc)))
-  }
-  c(fits, run(items))
+  unlist(map_chains(chains), recursive = FALSE)
 }
 
 # A chain of exact-profile points (round13e A2): `chain$Cs` in order, the
@@ -173,17 +184,67 @@ evinf_muffle_many_c <- function(expr) {
   )
 }
 
-# The bootstrap-replicate search: the `c_profile_window` candidates either
-# side of the full-sample C_EV (ini.val$C), each warm-started from the
-# full-sample estimates, run sequentially inside the replicate.
-evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
-                                       family, cand, model = "evzinb") {
-  centre <- which.min(abs(cand - ini.val$C))
+# The candidates a bootstrap replicate profiles under c_boot_search =
+# "window" (round13e B3), among the replicate's own candidates `cand`:
+#   - a fixed window: the `c_profile_window` candidates either side of the
+#     full-sample C_EV;
+#   - "auto": every candidate within the full-sample window `boot_window`
+#     (evinf_auto_c_window()), and at least the one either side of C_EV.
+evinf_boot_window_candidates <- function(cand, C, control, boot_window = NULL) {
+  centre <- which.min(abs(cand - C))
   w <- control$c_profile_window
-  local <- cand[max(1L, centre - w):min(length(cand), centre + w)]
-  lapply(local, evinf_fit_at_c, y = y, x.obj = x.obj, ini.val = ini.val,
-         control = evinf_inner_control(control), fixed_zc = fixed_zc,
-         family = family)
+  if (identical(w, "auto") && length(boot_window)) {
+    rng <- range(boot_window)
+    near <- cand[max(1L, centre - 1L):min(length(cand), centre + 1L)]
+    return(sort(unique(c(cand[cand >= rng[1] & cand <= rng[2]], near))))
+  }
+  if (identical(w, "auto")) {
+    w <- 1L
+  }
+  cand[max(1L, centre - w):min(length(cand), centre + w)]
+}
+
+# The full-sample window behind c_profile_window = "auto" (round13e B3):
+# every candidate from the lowest to the highest point of the exact profile
+# within `c_window_delta` of its maximum, and at least the candidate either
+# side of the fitted C_EV.
+evinf_auto_c_window <- function(prof_c, prof_ll, cand, C, delta) {
+  ok <- is.finite(prof_ll)
+  keep <- prof_c[ok & prof_ll >= max(prof_ll[ok]) - delta]
+  rng <- range(c(keep, C))
+  centre <- which.min(abs(cand - C))
+  near <- cand[max(1L, centre - 1L):min(length(cand), centre + 1L)]
+  sort(unique(c(cand[cand >= rng[1] & cand <= rng[2]], near)))
+}
+
+# The bootstrap-replicate search under c_boot_search = "window": the window
+# candidates, each warm-started from the full-sample estimates. A window of
+# more than `c_window_max` candidates (possible only under "auto") is searched
+# coarse-then-refine instead, as in the full-sample search but sequentially
+# and without the ascent and second coarse pass.
+evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
+                                       family, cand, model = "evzinb",
+                                       boot_window = NULL) {
+  inner <- evinf_inner_control(control)
+  local <- evinf_boot_window_candidates(cand, ini.val$C, control, boot_window)
+  at <- function(C, ini) evinf_fit_at_c(C, y, x.obj, ini, inner, fixed_zc, family)
+  if (length(local) <= control$c_window_max) {
+    fits <- lapply(local, at, ini = ini.val)
+  } else {
+    coarse <- evinf_coarse_c_grid(local, control$c_profile_n)
+    fits <- lapply(coarse, at, ini = ini.val)
+    ll <- vapply(fits, `[[`, numeric(1), "loglik")
+    ll[!is.finite(ll)] <- -Inf
+    fits <- c(fits, evinf_profile_refine(
+      fits, ll, coarse, local, control,
+      map_chains = function(chains) lapply(
+        chains, evinf_fit_chain, y = y, x.obj = x.obj, control = inner,
+        fixed_zc = fixed_zc, family = family
+      )
+    ))
+  }
+  attr(fits, "window") <- range(local)
+  fits
 }
 
 #' Fit with the C_EV search control$c_search asks for (round13d B1)
@@ -204,19 +265,33 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
                           model = c("evzinb", "evinb"), full_sample = TRUE,
-                          family = evinf_family()) {
+                          family = evinf_family(), boot_window = NULL) {
   model <- match.arg(model)
   if (!identical(control$c_search, "profile")) {
     return(em_fit(y, x.obj, ini.val, control, model = model,
                   full_sample = full_sample, family = family))
+  }
+  # round13e B3: c_boot_search = "ascent" -- the replicate runs the ascent
+  # from the full-sample estimates, C_EV included.
+  if (!full_sample && identical(control$c_boot_search, "ascent")) {
+    return(evinf_muffle_many_c(
+      em_fit(y, x.obj, ini.val, control, model = model,
+             full_sample = FALSE, family = family)
+    ))
   }
   fixed_zc <- model == "evinb"
   cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
   if (!length(cand)) {
     stop("No candidate C_EV values in c.lim.", call. = FALSE)
   }
-  search <- if (full_sample) evinf_profile_search_full else evinf_profile_search_local
-  fits <- search(y, x.obj, ini.val, control, fixed_zc, family, cand, model)
+  fits <- if (full_sample) {
+    evinf_profile_search_full(y, x.obj, ini.val, control, fixed_zc, family,
+                              cand, model)
+  } else {
+    evinf_profile_search_local(y, x.obj, ini.val, control, fixed_zc, family,
+                               cand, model, boot_window)
+  }
+  window <- attr(fits, "window")
   prof <- evinf_profile_tibble(fits)
   best <- which.max(replace(prof$loglik, !is.finite(prof$loglik), -Inf))
   if (!length(best) || !is.finite(prof$loglik[best])) {
@@ -228,10 +303,25 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   # The data-driven range is wide by design (evinf_resolve_c()), and
   # refits (lr_test(), compare_models()) inherit it as an explicit c.lim; the
   # ascent here only polishes the profile's best point (evinf_muffle_many_c()).
+  # A replicate's final ascent stays inside its window (round13e B3), so
+  # that its C_EV is the window's maximum and a C_EV on the window's edge
+  # says the window was too narrow.
+  final_control <- control
+  if (!full_sample) {
+    final_control$c.lim <- window
+  }
   fit <- evinf_muffle_many_c(
-    em_fit(y, x.obj, start, control, model = model,
+    em_fit(y, x.obj, start, final_control, model = model,
            full_sample = full_sample, family = family)
   )
+  fit$control <- control
+  if (!full_sample) {
+    fit$c_window <- window
+  } else if (identical(control$c_profile_window, "auto")) {
+    fit$c_boot_window <- evinf_auto_c_window(
+      prof$C, prof$loglik, cand, fit$par.mat$C, control$c_window_delta
+    )
+  }
   ord <- order(prof$C)
   fit$c_profile <- data.frame(
     c = prof$C[ord], loglik = prof$loglik[ord], converged = prof$converged[ord],

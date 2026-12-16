@@ -672,7 +672,8 @@ bootrun_evzinb <- function(
   Ini.Val$C <- object$coef$C
   capture.output(
     evzinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evzinb",
-                          full_sample = FALSE, family = object$family %||% evinf_family())
+                          full_sample = FALSE, family = object$family %||% evinf_family(),
+                          boot_window = object$c_boot_window)
   )
   evzinb_boot$par.mat$Beta.multinom.ZC <- as.numeric(
     evzinb_boot$par.mat$Beta.multinom.ZC
