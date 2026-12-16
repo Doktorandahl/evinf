@@ -4,7 +4,7 @@
 # AIC/BIC/the approximate t p-values) use sum(weights).
 
 tight_ctrl_w <- function(max.diff.par = 1e-6, max.no.em.steps = 3000, ...) {
-  evinf_control(c.lim = c(50, 1000), init.C = 200,
+  .ascent_control(c.lim = c(50, 1000), init.C = 200,
                 max.diff.par = max.diff.par, max.no.em.steps = max.no.em.steps, ...)
 }
 
@@ -250,7 +250,8 @@ test_that("log_lik_fun()/update_bfgs_fun() agree to ~1 ULP between has_weights =
 test_that("a default evzinb() fit is bit-identical to the pre-round9-D.2 baseline (round10 0.5)", {
   data(genevzinb2, package = "evinf", envir = environment())
   m <- suppressMessages(suppressWarnings(evzinb(
-    y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
+    y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
+    control = .legacy_control(y ~ x1 + x2 + x3, genevzinb2)  # the pre-13e default
   )))
   # Pinned from b63b302 (the round9 Part 0 merge, before D.2's weights
   # landed) -- refitting on that commit reproduces this to the last bit, and

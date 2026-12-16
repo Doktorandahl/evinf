@@ -128,7 +128,7 @@ hurdle_em_fixed_c <- function(y, x, family_count, alpha_init = 0.5) {
     Beta.PL = rep(0, np),
     C = 1e6
   )
-  ctrl <- evinf_control(c.lim = c(50, 1e6), init.C = 1e6, max.diff.par = 1e-9,
+  ctrl <- .ascent_control(c.lim = c(50, 1e6), init.C = 1e6, max.diff.par = 1e-9,
                         max.no.em.steps = 4000)
   suppressMessages(evinf:::em_fit_fixed_c(
     y, xo, ini, ctrl, fixed_zc = FALSE,
@@ -255,7 +255,7 @@ fit_evzinb_hurdle <- function(...) {
   d <- data.frame(y = y, x1 = x1)
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1, data = d, family = evinf_family(zero = "hurdle"), bootstrap = FALSE,
-    verbose = FALSE, control = evinf_control(c.lim = c(20, 1000), init.C = 30),
+    verbose = FALSE, control = .ascent_control(c.lim = c(20, 1000), init.C = 30),
     ...
   )))
 }
@@ -359,7 +359,7 @@ test_that("an intercept-only hurdle zero probability equals the observed zero sh
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1, formula_zi = ~1, data = d, family = evinf_family(zero = "hurdle"),
     bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(20, 1000), init.C = 30,
+    control = .ascent_control(c.lim = c(20, 1000), init.C = 30,
                             max.diff.par = 1e-8, max.no.em.steps = 5000)
   )))
   expect_true(m$converge)

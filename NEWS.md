@@ -19,6 +19,29 @@ readiness review and prepares the package for submission.
   `control` therefore give different `C_EV`, coefficients and
   log-likelihoods than before, and take longer (round13e B1).
 
+* **The data-driven `c.lim` is wider** (round 13e). With `c.lim = NULL` the
+  candidates for `C_EV` now run from the median of the positive counts up to
+  the largest observed value below the 10th-largest observation,
+  `evinf_c_lim_default(y)`. They used to start at the 90th percentile,
+  falling back to the 75th, which on `genevzinb2` (`[173, 263]`) and `hks`
+  (`[209, 8586]`) excluded the maximum. The candidates are still the unique
+  observed values: between two of them the likelihood is monotone in `C`, so
+  searching them is exact. This applies to both searches (round13e B2).
+
+* **To reproduce a fit from before round 13e**, restore both defaults. The
+  old range is `evinf_c_lim_legacy(y)`, where `y` is the response of the
+  rows the model uses:
+
+  ```r
+  y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
+  evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+         control = evinf_control(c_search = "ascent",
+                                 c.lim = evinf_c_lim_legacy(y)))
+  ```
+
+  This reproduces the earlier fits exactly, bootstrap replicates included
+  (round13e B2).
+
 ## Bug fixes
 
 * `evzinb()` and `evinb()` accept formulas that use a variable that is not a

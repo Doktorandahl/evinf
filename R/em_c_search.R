@@ -62,9 +62,12 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     ll
   }
 
-  # 1. The ascent fit.
-  asc <- evinf_ascent_quiet(y, x.obj, ini.val, control, model, family)
-  ini_asc <- evinf_par_as_ini(asc$par.mat)
+  # 1. The ascent fit. It can fail where the profile does not (the
+  # log-likelihood NaN at every candidate after warm-up, e.g. on data with no
+  # extreme tail); the coarse grid then starts from the initial values.
+  asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini.val, control, model, family),
+                  error = function(e) NULL)
+  ini_asc <- if (is.null(asc)) ini.val else evinf_par_as_ini(asc$par.mat)
 
   # 2. The coarse grid from the ascent estimates.
   coarse <- evinf_coarse_c_grid(cand, control$c_profile_n)
@@ -114,7 +117,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   }
   items <- list()
   # The ascent's own C_EV, unless already profiled.
-  if (!(asc$par.mat$C %in% c(coarse, between))) {
+  if (!is.null(asc) && !(asc$par.mat$C %in% c(coarse, between))) {
     items <- c(items, list(list(C = asc$par.mat$C, ini = ini_asc)))
   }
   c(fits, run(items))

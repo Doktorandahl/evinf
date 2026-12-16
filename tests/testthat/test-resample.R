@@ -136,7 +136,7 @@ fit_panel_evzinb <- function(scheme, ...) {
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, block = id, time = tm, bootstrap_scheme = scheme,
     n_bootstraps = 4, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }
@@ -163,7 +163,7 @@ test_that("block = alone still defaults to the cluster scheme (unchanged pre-F b
   d$id <- rep(1:10, each = 10)
   m2 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, block = id, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_identical(m2$bootstrap_scheme, "cluster")
 })
@@ -225,7 +225,7 @@ test_that("evinb() supports bootstrap_scheme = moving_block/stationary the same 
   mi <- suppressMessages(suppressWarnings(evinb(
     y ~ x1 + x2, data = d, block = id, time = tm, bootstrap_scheme = "moving_block",
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true(mi$converge)
   expect_identical(mi$bootstrap_scheme, "moving_block")

@@ -105,7 +105,7 @@ test_that("update() edits per-component formulas and other arguments", {
 
 test_that("update() does not embed the data frame in the stored call (N6)", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     control = ctl)))
@@ -144,7 +144,7 @@ test_that("update(data = ) re-resolves a data-driven c.lim, but keeps a pinned o
   expect_true(isTRUE(u$c_lim_default))
 
   # a user-pinned c.lim is kept as-is across a data change
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m2 <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE, control = ctl
   )))

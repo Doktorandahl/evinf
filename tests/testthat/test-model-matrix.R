@@ -72,7 +72,7 @@ test_that("user-supplied init.Beta.NB is actually used (audit 1.8 / R0.6)", {
   m <- suppressMessages(evzinb(
     y ~ x1 + x2 + x3, formula_evi = ~x1, data = d,
     bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(init.Beta.NB = start, c.lim = c(50, 1000))
+    control = .ascent_control(init.Beta.NB = start, c.lim = c(50, 1000))
   ))
   expect_equal(as.numeric(m$ini.val$Beta.NB), start)
 })

@@ -9,6 +9,7 @@ reference:
   - evzinb
   - evinb
   - evinf_control
+  - evinf_c_lim_default
   - evinf_family
   - add_bootstraps
   - failed_bootstraps

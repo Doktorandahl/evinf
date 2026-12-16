@@ -80,7 +80,7 @@ poisson_em_vs_glm <- function(formula_nb, data, tol = 1e-6) {
     Beta.PL = rep(0, np),
     C = 1e6
   )
-  ctrl <- evinf_control(c.lim = c(50, 1e6), init.C = 1e6,
+  ctrl <- .ascent_control(c.lim = c(50, 1e6), init.C = 1e6,
                         max.diff.par = 1e-10, max.no.em.steps = 3000)
   fit <- suppressMessages(evinf:::em_fit_fixed_c(
     y, xo, ini, ctrl, fixed_zc = TRUE, family = evinf_family(count = "poisson")
@@ -117,7 +117,7 @@ fit_evzinb_poisson <- function(...) {
   d$y[1:8] <- d$y[1:8] + 40L  # keep a handful of rows in the extreme-value state
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = d, family = "poisson", bootstrap = FALSE,
-    verbose = FALSE, control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    verbose = FALSE, control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }
@@ -128,7 +128,7 @@ fit_evinb_poisson <- function(...) {
   d$y[1:8] <- d$y[1:8] + 40L
   suppressMessages(suppressWarnings(evinb(
     y ~ x1 + x2 + x3, data = d, family = "poisson", bootstrap = FALSE,
-    verbose = FALSE, control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    verbose = FALSE, control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     ...
   )))
 }
@@ -147,7 +147,7 @@ test_that("a Poisson fit has no Alpha.NB anywhere it would appear for NB (absent
 
 test_that("npar drops by exactly one for a Poisson fit vs. the matching NB fit", {
   data(genevzinb2, package = "evinf", envir = environment())
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m_nb <- suppressMessages(evzinb(y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE,
                                   verbose = FALSE, control = ctrl))
   m_pois <- suppressMessages(evzinb(y ~ x1 + x2, data = genevzinb2, family = "poisson",
@@ -219,7 +219,7 @@ test_that("bootstrap replicates of a Poisson fit inherit the Poisson family (rou
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, family = "poisson", n_bootstraps = 3, boot_seed = 42,
     multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true(length(m$bootstraps) > 0)
   for (b in m$bootstraps) {

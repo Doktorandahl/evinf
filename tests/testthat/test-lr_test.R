@@ -84,7 +84,7 @@ test_that("a weighted fit's LR statistic equals the row-duplicated one (round10 
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
   d$w <- w_int
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200,
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200,
                         max.diff.par = 1e-6, max.no.em.steps = 3000)
 
   m_w <- suppressMessages(suppressWarnings(evzinb(
@@ -110,7 +110,7 @@ test_that("an offset model's LR statistic keeps the offset in the restricted ref
   set.seed(22)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200,
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200,
                         max.diff.par = 1e-6, max.no.em.steps = 3000)
 
   m <- suppressMessages(suppressWarnings(evzinb(

@@ -9,7 +9,7 @@ fit_family <- function(count, zero, ...) {
     y ~ x1 + x2, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 4,
     boot_seed = 11, multicore = FALSE, verbose = FALSE,
     family = evinf_family(count = count, zero = zero),
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200), ...
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200), ...
   )))
 }
 
@@ -34,7 +34,7 @@ test_that("predict(type = 'quantile', quantile = <vector>) is monotone and match
   }
   mi <- suppressMessages(suppressWarnings(evinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   qv <- suppressWarnings(predict(mi, type = "quantile", quantile = c(.5, .9)))
   expect_equal(names(qv), c("q50", "q90"))

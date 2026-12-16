@@ -42,7 +42,7 @@ test_that("a near-Poisson nbinom fit produces no dispersion-boundary warnings (r
 
   expect_no_warning(m <- suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true(m$coef$Alpha.NB > 0)
   expect_lt(m$coef$Alpha.NB, 0.05)  # confirms this data really is near-Poisson
@@ -54,7 +54,8 @@ test_that("default-family fits are unchanged by the eta-interval constraint (rou
   # near the boundary, so evinf_eta_interval_positive_alpha() is a no-op.
   data(genevzinb2, package = "evinf", envir = environment())
   m2 <- suppressMessages(suppressWarnings(evzinb(
-    y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE
+    y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
+    control = .legacy_control(y ~ x1 + x2 + x3, genevzinb2)  # the pre-13e default
   )))
   expect_equal(m2$log.lik, -254.03389449157694, tolerance = 1e-10)
 })

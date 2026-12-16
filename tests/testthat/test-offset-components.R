@@ -10,7 +10,7 @@ make_offset_data2 <- function() {
 }
 
 tight_ctrl2 <- function(...) {
-  evinf_control(c.lim = c(50, 1000), init.C = 200,
+  .ascent_control(c.lim = c(50, 1000), init.C = 200,
                 max.diff.par = 1e-4, max.no.em.steps = 2000, ...)
 }
 

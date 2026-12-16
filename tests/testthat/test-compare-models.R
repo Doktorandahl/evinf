@@ -40,7 +40,7 @@ test_that("predict() on an asymmetric-formula ZINB/ZIP competitor works for ever
   data(genevzinb2, package = "evinf", envir = environment())
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2, formula_zi = ~x1, data = genevzinb2,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200),
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
     n_bootstraps = 4, boot_seed = 123, multicore = FALSE, verbose = FALSE
   )))
   comp <- suppressWarnings(suppressMessages(
@@ -276,7 +276,7 @@ test_that("compare_models() competitor fits are weighted (round10 0.2)", {
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
   d$w <- w_int
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
 
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = d, weights = w,
@@ -318,7 +318,7 @@ test_that("compare_models() carries weights into winsorised/razorised competitor
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = d, weights = w,
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   comp <- suppressWarnings(suppressMessages(
     compare_models(m, winsorize = TRUE, razorize = TRUE, cutoff_value = 5)
@@ -337,7 +337,7 @@ test_that("compare_models() carries weights into bootstrap competitor refits (ro
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = d, weights = w,
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   comp <- suppressWarnings(suppressMessages(compare_models(m)))
 

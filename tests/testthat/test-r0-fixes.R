@@ -24,7 +24,7 @@ test_that("lr_test() refits use the full model's control settings (R0.2)", {
     y ~ x1 + x2 + x3,
     data = { data(genevzinb2, package = "evinf", envir = environment()); genevzinb2 },
     n_bootstraps = 5, boot_seed = 1, verbose = FALSE,
-    control = evinf_control(c.lim = c(20, 500))
+    control = .ascent_control(c.lim = c(20, 500))
   ))
   reduced <- formula_var_remover(m$formulas, "x1", m$data$data)$formulas
   ctrl <- restricted_control(m, reduced, m$data$data)

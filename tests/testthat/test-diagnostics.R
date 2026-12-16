@@ -14,7 +14,7 @@ test_that("n_starts = 1 is bit-identical to a plain fit (round10 G.1)", {
   )))
   m_explicit <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 1)
+    control = evinf::evinf_control(n_starts = 1)
   )))
   expect_identical(m_plain$log.lik, m_explicit$log.lik)
   expect_identical(unname(m_plain$coef$Beta.NB), unname(m_explicit$coef$Beta.NB))
@@ -27,9 +27,9 @@ test_that("n_starts = 10 recovers at least the known-good optimum on the factor 
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 10, start_jitter = 0.5)
+    control = .legacy_control(y ~ x1 + g, d, n_starts = 10, start_jitter = 0.5)
   )))
-  # round8/round9 review history: the good optimum on this example is
+  # round8/round9 review history (under the pre-13e default control): the good optimum on this example is
   # log-lik ~= -253.555; a worse accumulation path can land near -253.68 or
   # below. n_starts = 10 should reach at least the good one (often better).
   expect_gt(m10$log.lik, -253.6)
@@ -47,7 +47,7 @@ test_that("n_starts reproduces with the same start_seed", {
   d <- genevzinb2_factor()
   fit <- function(seed) suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE, multicore = FALSE,
-    start_seed = seed, control = evinf_control(n_starts = 4, start_jitter = 0.5)
+    start_seed = seed, control = .ascent_control(n_starts = 4, start_jitter = 0.5)
   )))
   m_a <- fit(123)
   m_b <- fit(123)
@@ -59,7 +59,7 @@ test_that("glance()/print() report n_starts / n_starts_at_best (round10 G.1)", {
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   g <- glance(m10)
   expect_equal(g$n_starts, 5L)
@@ -79,7 +79,7 @@ test_that("bootstraps warm-start from the winning (not the default) start (round
   d <- genevzinb2_factor()
   m10 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-    verbose = FALSE, control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    verbose = FALSE, control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   expect_length(m10$bootstraps, 2L)
   ok <- !vapply(m10$bootstraps, inherits, logical(1), "try-error")
@@ -97,7 +97,7 @@ test_that("plot(type = 'trace') works for single- and multi-start fits (round10 
   d <- genevzinb2_factor()
   m5 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   p5 <- plot(m5, type = "trace")
   expect_s3_class(p5, "ggplot")
@@ -178,7 +178,7 @@ test_that("check_evinf() adds a start-agreement row only when n_starts > 1 (roun
   d <- genevzinb2_factor()
   m5 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + g, data = d, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(n_starts = 5, start_jitter = 0.5)
+    control = .ascent_control(n_starts = 5, start_jitter = 0.5)
   )))
   expect_true("Multiple starts agree" %in% check_evinf(m5)$check)
 })
@@ -194,7 +194,7 @@ test_that("check_evinf() adds an OOB-fraction row only for the block schemes (ro
   m_block <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = d, block = id, time = tm, bootstrap_scheme = "moving_block",
     n_bootstraps = 3, boot_seed = 1, multicore = FALSE, verbose = FALSE,
-    control = evinf_control(c.lim = c(50, 1000), init.C = 200)
+    control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true("Out-of-bag fraction (block scheme)" %in% check_evinf(m_block)$check)
 })

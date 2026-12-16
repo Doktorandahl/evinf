@@ -114,8 +114,7 @@
 #'   use a tolerance of \code{max.diff.par / 10}, so that the comparison
 #'   between candidates is not decided by where each EM happened to stop. The full fit starts from the best point found. The candidates run in parallel through
 #'   the active \pkg{future} plan. The exact profile is stored on the model
-#'   (see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
-#'   \code{"profile"} searches a wider range (see Details). Each bootstrap
+#'   (see \code{\link{c_profile}()}). Each bootstrap
 #'   replicate profiles only the \code{c_profile_window} candidates either side
 #'   of the full-sample \eqn{C_{EV}}, not the whole grid, to keep its cost
 #'   bounded. With \code{n_starts > 1} the profile search runs from the default
@@ -142,16 +141,13 @@
 #'   already extreme.
 #'
 #' @details When \code{c.lim = NULL}, \code{evzinb()} / \code{evinb()} choose a
-#'   range from the data: the lower bound is the 90th percentile of the positive
-#'   response values (rounded down to an observed value), the upper bound is the
-#'   third-largest unique response value; if fewer than 10 unique positive values
-#'   lie in that range the lower bound drops to the 75th percentile. The chosen
-#'   range is printed with a message and stored in \code{object$control$c.lim}.
-#'
-#'   With \code{c_search = "profile"} and \code{c.lim = NULL}, the range is
-#'   wider: from the median of the positive response values up to the larger of
-#'   the range above and the value below the 10th-largest observation. Like the
-#'   default range, it is printed and stored in \code{object$control$c.lim}.
+#'   range from the data with \code{\link{evinf_c_lim_default}()}: from the
+#'   median of the positive response values up to the largest observed value
+#'   below the 10th-largest observation. The chosen range is printed with a
+#'   message and stored in \code{object$control$c.lim}. Before round 13e the
+#'   range started at the 90th (or 75th) percentile; see
+#'   \code{\link{evinf_c_lim_legacy}()} for that rule and for how to reproduce
+#'   earlier fits.
 #'
 #' @return A list of class \code{"evinf_control"}.
 #' @export
@@ -390,8 +386,70 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
   validate_evinf_control(control)
 }
 
-# Data-driven candidate range for C_EV (audit 4.5), used when control$c.lim is NULL.
-default_c_lim <- function(y) {
+#' Data-driven candidate ranges for C_EV
+#'
+#' \code{evinf_c_lim_default()} is the candidate range for \eqn{C_{EV}} that
+#' \code{\link{evzinb}()} and \code{\link{evinb}()} search when
+#' \code{evinf_control(c.lim = NULL)}, the default. \code{evinf_c_lim_legacy()}
+#' is the rule used before round 13e, kept so earlier fits can be reproduced.
+#'
+#' \code{evinf_c_lim_default()} runs from the median of the positive
+#' response values (the smallest observed value at or above it) up to the
+#' largest observed value below the 10th-largest observation, so at least 10
+#' observations lie above every candidate. It is close to the package's
+#' original behaviour, which searched every unique value. When that range
+#' holds fewer than two observed values (very small or almost constant
+#' data), the legacy rule is used instead.
+#'
+#' \code{evinf_c_lim_legacy()} starts at the 90th percentile of the positive
+#' response values (rounded down to an observed value) and ends at the
+#' third-largest unique value; if fewer than 10 unique positive values lie in
+#' that range, the lower bound drops to the 75th percentile.
+#'
+#' @section Reproducing fits from before round 13e:
+#' Round 13e changed two defaults at once: the \eqn{C_{EV}} search
+#' (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
+#' To reproduce an earlier default fit, restore both:
+#' \preformatted{
+#' y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
+#' evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+#'        control = evinf_control(c_search = "ascent",
+#'                                c.lim = evinf_c_lim_legacy(y)))
+#' }
+#' \code{y} must be the response of the rows the model uses, that is, after
+#' rows with a missing value in any model variable are dropped (as
+#' \code{model.frame()} does above). Bootstrap replicates are reproduced as
+#' well, with the same \code{boot_seed}.
+#'
+#' @param y The response vector.
+#' @return A numeric vector of length 2, the lower and upper end of the range.
+#' @seealso \code{\link{evinf_control}()}
+#' @export
+#'
+#' @examples
+#' data(genevzinb2)
+#' evinf_c_lim_default(genevzinb2$y)
+#' evinf_c_lim_legacy(genevzinb2$y)
+evinf_c_lim_default <- function(y) {
+  y <- as.numeric(y)
+  y <- y[is.finite(y)]
+  pos <- y[y > 0]
+  uy <- sort(unique(y))
+  if (length(pos)) {
+    lo <- min(uy[uy >= stats::quantile(pos, 0.5, names = FALSE)])
+    tenth <- sort(y, decreasing = TRUE)[min(10L, length(y))]
+    below <- uy[uy < tenth]
+    if (length(below) && max(below) > lo) {
+      return(c(lo, max(below)))
+    }
+  }
+  evinf_c_lim_legacy(y)
+}
+
+#' @rdname evinf_c_lim_default
+#' @export
+evinf_c_lim_legacy <- function(y) {
+  y <- as.numeric(y)
   y <- y[is.finite(y)]
   pos <- y[y > 0]
   uniq_pos <- sort(unique(pos))
@@ -418,12 +476,9 @@ default_c_lim <- function(y) {
 # Resolve NULL c.lim / init.C against the response, message once, flag the default.
 evinf_resolve_c <- function(control, y) {
   if (is.null(control$c.lim)) {
-    control$c.lim <- default_c_lim(y)
-    # round13d B1: the exact profile search is cheap enough per candidate to
-    # search a wider range than the coordinate ascent's default.
-    if (identical(control$c_search, "profile")) {
-      control$c.lim <- range(evinf_profile_candidates(y, control$c.lim))
-    }
+    # round13e B2: one rule for both searches (evinf_c_lim_legacy() is the
+    # pre-13e rule).
+    control$c.lim <- evinf_c_lim_default(y)
     control$c_lim_default <- TRUE
     message(
       "evinf: using a data-driven candidate range for C_EV: [",

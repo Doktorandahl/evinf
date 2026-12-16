@@ -30,7 +30,7 @@ quiet_em_fit <- function(...) {
 
 test_that("em_fit(model = 'evinb') returns Beta.multinom.ZC exactly as supplied", {
   f <- make_xo()
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   zc <- c(-100, 0.3, -0.7, 1.1)
   r <- quiet_em_fit(f$y, f$xo, em_ini(f$np, zc), ctl, model = "evinb")
   expect_identical(r$par.mat$Beta.multinom.ZC, zc)
@@ -38,7 +38,7 @@ test_that("em_fit(model = 'evinb') returns Beta.multinom.ZC exactly as supplied"
 
 test_that("em_fit(model = 'evinb') is invariant to the ZI slopes", {
   f <- make_xo()
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   r0 <- quiet_em_fit(f$y, f$xo, em_ini(f$np, c(-100, 0, 0, 0)), ctl, model = "evinb")
   r1 <- quiet_em_fit(f$y, f$xo, em_ini(f$np, c(-100, 5, -5, 3)), ctl, model = "evinb")
   expect_equal(r0$par.mat$Beta.NB, r1$par.mat$Beta.NB, tolerance = 1e-10)
@@ -48,7 +48,7 @@ test_that("em_fit(model = 'evinb') is invariant to the ZI slopes", {
 
 test_that("em_fit(model = 'evzinb') still updates the ZI block", {
   f <- make_xo()
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   r <- quiet_em_fit(f$y, f$xo, em_ini(f$np, rep(0, f$np)), ctl, model = "evzinb")
   expect_gt(max(abs(r$par.mat$Beta.multinom.ZC)), 0)
 })
@@ -57,7 +57,7 @@ test_that("em_fit(model = 'evzinb') still updates the ZI block", {
 
 test_that("em_fit() stops with converge = FALSE when the C_EV profile oscillates (audit0.10 §1.4)", {
   f <- make_xo()
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200, max.c.iter = 5)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200, max.c.iter = 5)
 
   flip_state <- new.env()
   flip_state$flip <- TRUE
@@ -89,7 +89,7 @@ test_that("em_fit() stops with converge = FALSE when the C_EV profile oscillates
 
 test_that("em_fit() records a warm-up-only C_EV cap separately from convergence (round8 0.6, review §7)", {
   f <- make_xo()
-  ctl <- evinf_control(c.lim = c(50, 1000), init.C = 200, max.c.iter = 3)
+  ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200, max.c.iter = 3)
 
   call_state <- new.env()
   call_state$n <- 0L

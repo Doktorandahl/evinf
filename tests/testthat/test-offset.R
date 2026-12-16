@@ -9,7 +9,7 @@ make_offset_data <- function() {
 }
 
 tight_ctrl <- function(...) {
-  evinf_control(c.lim = c(50, 1000), init.C = 200,
+  .ascent_control(c.lim = c(50, 1000), init.C = 200,
                 max.diff.par = 1e-4, max.no.em.steps = 2000, ...)
 }
 
@@ -79,7 +79,7 @@ test_that("bootstrapping works with an offset (audit 4.4)", {
   d <- make_offset_data()
   m <- suppressMessages(evzinb(y ~ x1 + x2 + x3 + offset(zoff), data = d,
                                n_bootstraps = 3, boot_seed = 1, verbose = FALSE,
-                               control = evinf_control(c.lim = c(50, 1000),
+                               control = .ascent_control(c.lim = c(50, 1000),
                                                        init.C = 200)))
   expect_length(m$bootstraps, 3L)
 })

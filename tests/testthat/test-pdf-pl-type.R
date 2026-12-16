@@ -54,7 +54,7 @@ test_that("the exact Pareto gradient/Hessian match central finite differences", 
 test_that("pdf.pl.type = 'exact' has no effect on the default fit (audit0.10 §1.8)", {
   m_approx <- fit_evzinb_fast(bootstrap = FALSE)
   m_exact <- fit_evzinb_fast(bootstrap = FALSE,
-                             control = evinf_control(
+                             control = .ascent_control(
                                c.lim = c(50, 1000), init.C = 200, pdf.pl.type = "exact"))
   # The default control uses "approx"; passing "exact" must change the fit
   # (this is the regression the audit found -- "exact" was a no-op).
@@ -64,7 +64,7 @@ test_that("pdf.pl.type = 'exact' has no effect on the default fit (audit0.10 §1
 test_that("pdf.pl.type = 'exact' reaches a log-likelihood close to 'approx' on genevzinb2", {
   m_approx <- fit_evzinb_fast(bootstrap = FALSE)
   m_exact <- fit_evzinb_fast(bootstrap = FALSE,
-                             control = evinf_control(
+                             control = .ascent_control(
                                c.lim = c(50, 1000), init.C = 200, pdf.pl.type = "exact"))
   expect_gte(m_exact$log.lik, m_approx$log.lik - 1e-6)
 })
@@ -124,11 +124,12 @@ test_that("pdf.pl.type = 'exact' reaches a log-likelihood close to 'approx' on h
   f_hks_pareto <- ~ troopLag_log + epdur_log + brv_AllLag_log + lntpop
 
   m_approx <- suppressWarnings(suppressMessages(evinf::evzinb(
-    f_hks, formula_pareto = f_hks_pareto, data = hks, bootstrap = FALSE, verbose = FALSE
+    f_hks, formula_pareto = f_hks_pareto, data = hks, bootstrap = FALSE, verbose = FALSE,
+    control = .legacy_control(f_hks, hks)
   )))
   m_exact <- suppressWarnings(suppressMessages(evinf::evzinb(
     f_hks, formula_pareto = f_hks_pareto, data = hks, bootstrap = FALSE, verbose = FALSE,
-    control = evinf_control(pdf.pl.type = "exact")
+    control = .legacy_control(f_hks, hks, pdf.pl.type = "exact")
   )))
   expect_gte(m_exact$log.lik, m_approx$log.lik - 1e-6)
 })

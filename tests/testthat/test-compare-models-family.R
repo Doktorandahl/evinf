@@ -9,7 +9,7 @@ test_that("compare_models() carries an offset into the NB/ZINB competitor formul
   set.seed(31)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)
-  ctrl <- evinf_control(c.lim = c(50, 1000), init.C = 200,
+  ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200,
                         max.diff.par = 1e-6, max.no.em.steps = 3000)
 
   m <- suppressMessages(suppressWarnings(evzinb(
