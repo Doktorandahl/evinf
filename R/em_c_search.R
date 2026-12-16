@@ -104,13 +104,45 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   if (!is.null(asc) && !(asc$par.mat$C %in% vapply(fits, `[[`, numeric(1), "C"))) {
     fits <- c(fits, run(list(list(C = asc$par.mat$C, ini = ini_asc))))
   }
-  # 5. The near-ties at the top, at the tighter tolerance.
-  evinf_profile_polish(fits, function(items) evinf_pmap(
+  # 5. The capped fits near the top to convergence, then the near-ties at
+  # the top at the tighter tolerance.
+  refit <- function(ctrl) function(items) evinf_pmap(
     items, evinf_fit_at_c_item,
-    y = y, x.obj = x.obj, control = evinf_polish_control(control),
+    y = y, x.obj = x.obj, control = ctrl,
     fixed_zc = fixed_zc, family = family, seed = 1L, label = "C_EV candidate",
     verbose = FALSE, chunk_size = 1L
-  ))
+  )
+  fits <- evinf_profile_continue(fits, control, refit(control))
+  evinf_profile_polish(fits, refit(evinf_polish_control(control)))
+}
+
+# A search fit stopped by the c_profile_maxit cap (round13f A2): its
+# log-likelihood is a lower bound on the profile there, as the EM is
+# monotone.
+evinf_fit_capped <- function(fit, control) {
+  !isTRUE(fit$converged) && isTRUE(fit$maxit < control$max.no.em.steps)
+}
+
+# Continue to convergence (max.no.em.steps, max.diff.par), each from its own
+# fit, every capped search fit that ended within one log-likelihood unit of
+# the best (round13f A2): its true profile value could be the maximum.
+evinf_profile_continue <- function(fits, control, refit) {
+  ll <- vapply(fits, `[[`, numeric(1), "loglik")
+  ll[!is.finite(ll)] <- -Inf
+  capped <- vapply(fits, evinf_fit_capped, logical(1), control = control)
+  todo <- which(capped & ll >= max(ll) - 1)
+  if (!length(todo)) {
+    return(fits)
+  }
+  new <- refit(lapply(todo, function(k) {
+    list(C = fits[[k]]$C, ini = evinf_par_as_ini(fits[[k]]$par))
+  }))
+  for (j in seq_along(todo)) {
+    if (isTRUE(new[[j]]$loglik >= ll[todo[j]])) {
+      fits[[todo[j]]] <- new[[j]]
+    }
+  }
+  fits
 }
 
 # The number of best candidates evinf_profile_polish() re-fits.
@@ -184,11 +216,15 @@ evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
   out
 }
 
-# The control of the fixed-C fits inside the profile search. Round 13e A3
+# The control of the fixed-C fits inside the profile search: capped at
+# c_profile_maxit EM steps (round13f A2; the final fit, the continuation of
+# capped fits near the top and the polish keep max.no.em.steps). Round 13e A3
 # ran them all at max.diff.par / 10, which cost 2-4x and never changed the
 # selected C_EV; since round13f A1 they use max.diff.par, and only the best
 # few are re-fitted at the tighter tolerance (evinf_polish_control()).
 evinf_inner_control <- function(control) {
+  # round13f A2: at most c_profile_maxit EM steps per search fit.
+  control$max.no.em.steps <- min(control$max.no.em.steps, control$c_profile_maxit)
   control
 }
 
@@ -287,10 +323,12 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
       )
     ))
   }
-  fits <- evinf_profile_polish(fits, function(items) lapply(
+  refit <- function(ctrl) function(items) lapply(
     items, evinf_fit_at_c_item, y = y, x.obj = x.obj,
-    control = evinf_polish_control(control), fixed_zc = fixed_zc, family = family
-  ))
+    control = ctrl, fixed_zc = fixed_zc, family = family
+  )
+  fits <- evinf_profile_continue(fits, control, refit(control))
+  fits <- evinf_profile_polish(fits, refit(evinf_polish_control(control)))
   attr(fits, "window") <- range(local)
   fits
 }
@@ -308,7 +346,8 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @inheritParams em_fit
 #' @return \code{em_fit()}'s return list; under \code{"profile"} with
 #'   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
-#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}) and
+#'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped})
+#'   and
 #'   \code{c_profile_type = "exact"}.
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
@@ -371,9 +410,11 @@ em_fit_search <- function(y, x.obj, ini.val, control,
     )
   }
   ord <- order(prof$C)
+  capped <- vapply(fits, evinf_fit_capped, logical(1), control = control)
   fit$c_profile <- data.frame(
     c = prof$C[ord], loglik = prof$loglik[ord], converged = prof$converged[ord],
-    min_alpha_pl = prof$min_alpha_pl[ord], n_ge_C = prof$n_ge_C[ord]
+    min_alpha_pl = prof$min_alpha_pl[ord], n_ge_C = prof$n_ge_C[ord],
+    capped = capped[ord]
   )
   fit$c_profile_type <- "exact"
   fit

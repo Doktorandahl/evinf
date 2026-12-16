@@ -131,6 +131,13 @@
 #'   of \code{c_search = "profile"}.
 #' @param c_profile_refine How many of the best coarse candidates
 #'   \code{c_search = "profile"} refines around.
+#' @param c_profile_maxit The most EM steps a fit inside the
+#'   \code{c_search = "profile"} search takes (round 13f); the final fit
+#'   keeps \code{max.no.em.steps}. A fit stopped by this cap has a
+#'   log-likelihood that is a lower bound on the profile at its candidate
+#'   (the EM is monotone) and is flagged \code{capped} in the stored profile
+#'   (\code{\link{c_profile}()}). A capped fit within one log-likelihood unit
+#'   of the best is continued to convergence before the best is selected.
 #' @param c_boot_search How a bootstrap replicate searches for
 #'   \eqn{C_{EV}} under \code{c_search = "profile"} (round 13e).
 #'   \code{"window"} (the default) profiles the candidates in a window around
@@ -216,6 +223,7 @@ evinf_control <- function(
   c_search = c("profile", "ascent"),
   c_profile_n = 15L,
   c_profile_refine = 3L,
+  c_profile_maxit = 100L,
   c_profile_window = 3L,
   c_boot_search = c("window", "ascent"),
   c_window_delta = 3,
@@ -255,6 +263,7 @@ evinf_control <- function(
     c_search = c_search,
     c_profile_n = c_profile_n,
     c_profile_refine = c_profile_refine,
+    c_profile_maxit = c_profile_maxit,
     c_profile_window = c_profile_window,
     c_boot_search = c_boot_search,
     c_window_delta = c_window_delta,
@@ -303,6 +312,9 @@ validate_evinf_control <- function(control) {
   if (is.null(control$c_profile_refine)) {
     control$c_profile_refine <- 3L
   }
+  if (is.null(control$c_profile_maxit)) {
+    control$c_profile_maxit <- 100L
+  }
   if (is.null(control$c_profile_window)) {
     control$c_profile_window <- 3L
   }
@@ -327,7 +339,7 @@ validate_evinf_control <- function(control) {
     stop("evinf_control(): `c_search` must be \"ascent\" or \"profile\".",
          call. = FALSE)
   }
-  for (nm in c("c_profile_n", "c_profile_refine",
+  for (nm in c("c_profile_n", "c_profile_refine", "c_profile_maxit",
                if (!auto_window) "c_profile_window", "c_window_max")) {
     v <- control[[nm]]
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 1 || v != round(v)) {

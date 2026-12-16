@@ -70,7 +70,7 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb
     # its maximiser.
     cp <- c_profile(m_pro)
     expect_identical(attr(cp, "type"), "exact")
-    expect_named(cp, c("c", "loglik", "converged", "min_alpha_pl", "n_ge_C"))
+    expect_named(cp, c("c", "loglik", "converged", "min_alpha_pl", "n_ge_C", "capped"))
     expect_equal(cp$c[which.max(cp$loglik)], best$C)
     expect_equal(max(cp$loglik), best$loglik, tolerance = 0.05 / abs(best$loglik))
     full_at <- evinf:::c_profile_full(m_pro, candidates = cp$c)
@@ -293,6 +293,61 @@ test_that("evinf_profile_polish() keeps the best of the re-fits (round13f A1)", 
   })
   expect_equal(seen, c(3, 4, 2))
   expect_equal(vapply(out, `[[`, numeric(1), "loglik"), c(-10, -2.5, -0.5, -1.5, NaN))
+})
+
+test_that("search fits stop at c_profile_maxit; capped fits near the top are continued (round13f A2)", {
+  expect_identical(evinf::evinf_control()$c_profile_maxit, 100L)
+  expect_error(.ascent_control(c_profile_maxit = 0), "positive integer")
+  old <- unclass(.ascent_control())
+  old$c_profile_maxit <- NULL
+  expect_identical(evinf:::validate_evinf_control(old)$c_profile_maxit, 100L)
+
+  steps <- integer(0)
+  steps_final <- integer(0)
+  real_at <- evinf:::evinf_fit_at_c
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, control, ...) {
+      steps <<- c(steps, control$max.no.em.steps)
+      real_at(C, y, x.obj, ini.val, control, ...)
+    },
+    em_fit = function(y, x.obj, ini.val, control, ...) {
+      steps_final <<- c(steps_final, control$max.no.em.steps)
+      real_em(y, x.obj, ini.val, control, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .fast_control(c_search = "profile", c_profile_n = 5L, c_profile_maxit = 4L,
+                        max.diff.par = 1e-4)
+  m <- fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  # The search fits at the cap; the continued and re-fitted ones, the ascent
+  # warm start and the final fit at max.no.em.steps.
+  expect_gt(sum(steps == 4L), 5L)
+  expect_true(all(steps %in% c(4L, 500L)))
+  expect_true(all(steps_final == 500L))
+  cp <- c_profile(m)
+  expect_true("capped" %in% names(cp))
+  expect_true(any(cp$capped))
+  # A capped point is one that did not converge, and none is left within one
+  # log-likelihood unit of the best.
+  expect_false(any(cp$capped & cp$converged))
+  expect_false(any(cp$capped & cp$loglik >= max(cp$loglik) - 1))
+  expect_equal(m$coef$C, cp$c[which.max(cp$loglik)])
+})
+
+test_that("evinf_profile_continue() continues only capped fits within one unit of the best (round13f A2)", {
+  ctrl <- list(max.no.em.steps = 500L)
+  mk <- function(C, ll, conv, maxit) list(C = C, loglik = ll, converged = conv, maxit = maxit,
+                                         par = list(Beta.PL = C, Props = 1))
+  fits <- list(mk(1, -10, TRUE, 100L), mk(2, -10.5, FALSE, 100L), mk(3, -12, FALSE, 100L),
+               mk(4, -10.9, FALSE, 500L))
+  seen <- NULL
+  out <- evinf:::evinf_profile_continue(fits, ctrl, function(items) {
+    seen <<- vapply(items, `[[`, numeric(1), "C")
+    lapply(items, function(it) mk(it$C, -9, TRUE, 500L))
+  })
+  expect_equal(seen, 2)
+  expect_equal(vapply(out, `[[`, numeric(1), "loglik"), c(-10, -9, -12, -10.9))
 })
 
 # ---- Round 13e B2: the data-driven c.lim ----------------------------------

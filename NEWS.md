@@ -47,7 +47,10 @@ readiness review and prepares the package for submission.
   log-likelihood of the final fit can differ in the third or fourth decimal
   from a round 13e fit. The search fits now stop at `max.diff.par`, and only
   the best three candidates are re-fitted at `max.diff.par / 10`
-  (round13f A1).
+  (round13f A1). A search fit takes at most `evinf_control(c_profile_maxit
+  = 100)` EM steps; a fit stopped by that cap is flagged `capped` in
+  `c_profile()`, and one within one log-likelihood unit of the best is
+  continued to convergence before the best is selected (round13f A2).
 
 ## Bug fixes
 

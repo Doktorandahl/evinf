@@ -35,6 +35,7 @@ evinf_control(
   c_search = c("profile", "ascent"),
   c_profile_n = 15L,
   c_profile_refine = 3L,
+  c_profile_maxit = 100L,
   c_profile_window = 3L,
   c_boot_search = c("window", "ascent"),
   c_window_delta = 3,
@@ -198,6 +199,14 @@ of \code{c_search = "profile"}.}
 
 \item{c_profile_refine}{How many of the best coarse candidates
 \code{c_search = "profile"} refines around.}
+
+\item{c_profile_maxit}{The most EM steps a fit inside the
+\code{c_search = "profile"} search takes (round 13f); the final fit
+keeps \code{max.no.em.steps}. A fit stopped by this cap has a
+log-likelihood that is a lower bound on the profile at its candidate
+(the EM is monotone) and is flagged \code{capped} in the stored profile
+(\code{\link{c_profile}()}). A capped fit within one log-likelihood unit
+of the best is continued to convergence before the best is selected.}
 
 \item{c_profile_window}{The bootstrap window of \code{c_boot_search =
 "window"}: either a number of candidates either side of the full-sample

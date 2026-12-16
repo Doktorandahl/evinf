@@ -90,6 +90,9 @@ evinf_fit_at_c <- function(C, y, x.obj, ini.val, control, fixed_zc, family) {
     converged = isTRUE(est$converge),
     min_alpha_pl = min(alpha),
     n_ge_C = sum(y >= C),
+    # The iteration cap the fit ran under (round13f A2): with it, a fit that
+    # did not converge can be told apart as stopped by a search's cap.
+    maxit = control$max.no.em.steps,
     par = par
   )
 }
