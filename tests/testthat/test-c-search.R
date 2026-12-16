@@ -405,3 +405,30 @@ test_that("an \"auto\" window wider than c_window_max is searched coarse-then-re
   per_rep <- (n_eval - n_full) / 2
   expect_lt(per_rep, length(m$c_boot_window))
 })
+
+# ---- Round 13e B4: n_starts > 1 under "profile" ------------------------------
+
+test_that("perturbed starts under \"profile\" jitter the coefficients at the profile's C_EV (round13e B4)", {
+  seen_C <- numeric(0)
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    # The ascent's starts draw C_EV from the grid; under "profile" they must not.
+    evinf_jitter_ini_val = function(...) stop("an ascent-style start was drawn"),
+    em_fit = function(y, x.obj, ini.val, control, ...) {
+      seen_C <<- c(seen_C, ini.val$C)
+      real_em(y, x.obj, ini.val, control, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .ascent_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                          n_starts = 3L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl, start_seed = 1L)
+  expect_equal(nrow(m$starts), 3L)
+  # em_fit() runs: the profile search's ascent warm start, its final fit, and
+  # one per perturbed start, each from the C_EV the profile search chose.
+  expect_length(seen_C, 4L)
+  expect_equal(seen_C[3:4], rep(m$starts$C[1], 2L))
+  expect_equal(m$log.lik, max(m$starts$loglik))
+  # The stored profile is the default start's.
+  expect_identical(attr(c_profile(m), "type"), "exact")
+})

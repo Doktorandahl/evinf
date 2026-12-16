@@ -133,7 +133,13 @@ log-likelihood is kept -- the EM can land in different local optima
 depending on floating-point accumulation order, and multiple starts are
 the principled response. Every replicate's outcome is recorded in
 \code{object$starts}; bootstrap replicates warm-start from the winning
-solution, same as they would from a single-start fit.}
+solution, same as they would from a single-start fit. Under
+\code{c_search = "profile"} (the default) the default start runs the
+profile search, and the perturbed starts jitter the coefficients it
+found at the \eqn{C_{EV}} it chose and rerun the final fit from there,
+so every start begins at the profile's \eqn{C_{EV}}; under
+\code{"ascent"} each perturbed start also draws its starting
+\eqn{C_{EV}} from the candidate grid.}
 
 \item{start_jitter}{Standard deviation of the \code{N(0, start_jitter^2)}
 perturbation applied to each component's starting coefficients for the
@@ -182,7 +188,8 @@ the active \pkg{future} plan. The exact profile is stored on the model
 (see \code{\link{c_profile}()}). Bootstrap replicates search as
 \code{c_boot_search} says, not over the whole grid, to keep their cost
 bounded. With \code{n_starts > 1} the profile search runs from the default
-start; the perturbed starts use \code{"ascent"}.}
+start; each perturbed start jitters the coefficients it found, at the
+\eqn{C_{EV}} it chose, and reruns its final fit (see \code{n_starts}).}
 
 \item{c_profile_n}{Number of quantile-spaced candidates in the coarse grid
 of \code{c_search = "profile"}.}

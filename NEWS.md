@@ -187,6 +187,13 @@ readiness review and prepares the package for submission.
   `object$c_boot_window`, and each replicate's window as `$c_window`
   (round13e B3).
 
+* `n_starts > 1` under `c_search = "profile"`: the default start runs the
+  profile search, and each perturbed start jitters the coefficients it found
+  at the `C_EV` it chose and reruns the final fit from there, so
+  `object$starts` holds one kind of fit. In round 13d the perturbed starts
+  ran the ascent from a random `C_EV`. The kept fit carries the default
+  start's exact profile (round13e B4).
+
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
   boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
