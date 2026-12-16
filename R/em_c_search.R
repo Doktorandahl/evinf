@@ -44,13 +44,14 @@ evinf_par_as_ini <- function(par) {
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
                                       family, cand, model = "evzinb") {
+  inner <- evinf_inner_control(control)
   run <- function(items) {
     if (!length(items)) {
       return(list())
     }
     evinf_pmap(
       items, evinf_fit_at_c_item,
-      y = y, x.obj = x.obj, control = control, fixed_zc = fixed_zc,
+      y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
       family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
       chunk_size = control$chunk_size
     )
@@ -106,7 +107,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   if (length(chains)) {
     fits <- c(fits, unlist(evinf_pmap(
       chains, evinf_fit_chain,
-      y = y, x.obj = x.obj, control = control, fixed_zc = fixed_zc,
+      y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
       family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
       chunk_size = 1L
     ), recursive = FALSE))
@@ -129,6 +130,15 @@ evinf_fit_chain <- function(chain, y, x.obj, control, fixed_zc, family) {
     ini <- evinf_par_as_ini(out[[i]]$par)
   }
   out
+}
+
+# The control of the fixed-C fits inside the profile search (round13e A3): a
+# tolerance ten times tighter than the final fit's, so that comparisons
+# between candidates are not dominated by where each EM happened to stop (at
+# max.diff.par = 0.01 fits stop 0.3-0.5 log-likelihood units short).
+evinf_inner_control <- function(control) {
+  control$max.diff.par <- control$max.diff.par / 10
+  control
 }
 
 # em_fit() as the warm start of the profile search: console output captured,
@@ -169,7 +179,8 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
   w <- control$c_profile_window
   local <- cand[max(1L, centre - w):min(length(cand), centre + w)]
   lapply(local, evinf_fit_at_c, y = y, x.obj = x.obj, ini.val = ini.val,
-         control = control, fixed_zc = fixed_zc, family = family)
+         control = evinf_inner_control(control), fixed_zc = fixed_zc,
+         family = family)
 }
 
 #' Fit with the C_EV search control$c_search asks for (round13d B1)

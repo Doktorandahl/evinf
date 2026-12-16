@@ -134,7 +134,10 @@ readiness review and prepares the package for submission.
   before it (round13e A2). The ascent's own `C_EV` is profiled too, so the search never ends
   below the ascent. Started from the initial values, as before, the EM at a
   fixed `C_EV` far from the optimum could end well short of its maximum
-  there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1).
+  there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1). The
+  fixed-`C_EV` fits inside the search run to `max.diff.par / 10`, so that
+  candidates are compared at convergence rather than where each EM
+  stopped; the final fit keeps `max.diff.par` (round13e A3).
 
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`

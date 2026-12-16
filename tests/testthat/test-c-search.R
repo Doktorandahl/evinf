@@ -231,3 +231,29 @@ test_that("refinement runs as a continuation inside each interval (round13e A2)"
   }
   expect_gt(n_chained, 0L)
 })
+
+test_that("fixed-C fits inside the search use a tolerance ten times tighter (round13e A3)", {
+  tol_in <- numeric(0)
+  tol_final <- numeric(0)
+  real_at <- evinf:::evinf_fit_at_c
+  real_em <- evinf:::em_fit
+  local_mocked_bindings(
+    evinf_fit_at_c = function(C, y, x.obj, ini.val, control, ...) {
+      tol_in <<- c(tol_in, control$max.diff.par)
+      real_at(C, y, x.obj, ini.val, control, ...)
+    },
+    em_fit = function(y, x.obj, ini.val, control, ...) {
+      tol_final <<- c(tol_final, control$max.diff.par)
+      real_em(y, x.obj, ini.val, control, ...)
+    },
+    .package = "evinf"
+  )
+  ctrl <- .fast_control(c_search = "profile", c_profile_window = 1L, max.diff.par = 0.02)
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 2)
+  expect_gt(length(tol_in), 0L)
+  expect_true(all(tol_in == 0.002))
+  # The ascent warm start, the final fits and the replicates' final fits keep
+  # max.diff.par itself.
+  expect_true(all(tol_final == 0.02))
+  expect_identical(m$control$max.diff.par, 0.02)
+})
