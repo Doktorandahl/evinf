@@ -51,10 +51,12 @@ readiness review and prepares the package for submission.
   replicates, against 2.6 minutes for the ascent. `"window"` stays
   available (round13f B1).
 
-* **Round 13f makes the default profile search cheaper.** Its selected
-  `C_EV` is unchanged on `genevzinb2`, `hks` and the benchmark data; the
-  log-likelihood of the final fit can differ in the third or fourth decimal
-  from a round 13e fit. The search fits now stop at `max.diff.par`, and only
+* **Round 13f makes the default profile search cheaper.** The full-sample
+  default fit on `hks` takes 9 seconds on 10 workers and 26 seconds
+  sequentially, against 57 and 191 seconds in round 13e. Its selected `C_EV`
+  is unchanged on `genevzinb2`, `hks` and the benchmark data (170, 195 and
+  50); the log-likelihood of the final fit differs from round 13e's by less
+  than 0.01. The search fits now stop at `max.diff.par`, and only
   the best three candidates are re-fitted at `max.diff.par / 10`
   (round13f A1). A search fit takes at most `evinf_control(c_profile_maxit
   = 100)` EM steps; a fit stopped by that cap is flagged `capped` in
@@ -261,8 +263,8 @@ readiness review and prepares the package for submission.
 * A verbose fit under `c_search = "profile"` says, once, how many candidates
   it will profile and about how many fits that takes, and suggests
   `future::plan()` when a long search would run sequentially. The hks
-  examples use the ascent: the default search takes minutes on hks without
-  a parallel plan (round13e B5).
+  examples use the ascent: the default search takes about 30 seconds on hks
+  without a parallel plan since round 13f (round13e B5).
 
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`

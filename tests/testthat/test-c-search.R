@@ -79,7 +79,7 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on genevzinb
 })
 
 test_that("c_search = \"profile\" reaches the exact-profile maximum on the bench data (round13d B1)", {
-  # A few minutes sequentially since round 13e (A1, A3): run locally
+  # Several seconds even after round 13f's speed-ups: run locally
   # (NOT_CRAN=true) on 4 workers, not on CI.
   skip_on_cran()
   skip_on_ci()
@@ -106,7 +106,7 @@ test_that("c_search = \"profile\" reaches the exact-profile maximum on the bench
 })
 
 test_that("c_search = \"profile\" reaches the exact-profile maximum on hks (round13d B1)", {
-  # Several minutes sequentially since round 13e (A1, A3): run locally
+  # About 30 s sequentially after round 13f's speed-ups: run locally
   # (NOT_CRAN=true) on 4 workers, not on CI.
   skip_on_cran()
   skip_on_ci()

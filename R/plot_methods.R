@@ -63,7 +63,7 @@ evinf_scale_log1p <- function(axis = c("x", "y"),
 #'
 #' \donttest{
 #' data(hks)
-#' # The default C_EV search (c_search = "profile") takes minutes on hks
+#' # The default C_EV search (c_search = "profile") takes about 30 s on hks
 #' # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 #' hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
 #'                   data = hks, n_bootstraps = 2, multicore = FALSE,

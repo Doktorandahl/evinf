@@ -486,9 +486,9 @@ run_evzinb <- function(
 #' \donttest{
 #' data(hks)
 #' # The default C_EV search (c_search = "profile") over the default range
-#' # takes minutes on hks without a parallel plan, so this example searches a
-#' # narrow range around the profile maximum (C_EV = 195) with the cheaper
-#' # ascent. Set future::plan(future::multisession) and drop `control` for
+#' # takes about 30 s on hks without a parallel plan, so this example
+#' # searches a narrow range around the profile maximum (C_EV = 195) with the
+#' # cheaper ascent. Set future::plan(future::multisession) and drop `control` for
 #' # the default search.
 #' hks_mod <- evzinb(
 #'   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +

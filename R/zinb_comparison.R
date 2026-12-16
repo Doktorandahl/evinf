@@ -65,7 +65,7 @@ inv <- function(x){
 #'
 #' \donttest{
 #' data(hks)
-#' # The default C_EV search (c_search = "profile") takes minutes on hks
+#' # The default C_EV search (c_search = "profile") takes about 30 s on hks
 #' # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 #' hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
 #'                   formula_pareto = ~ log1p(troopLag),
