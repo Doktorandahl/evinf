@@ -159,7 +159,7 @@ data(hks)
 # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
                   formula_pareto = ~ log1p(troopLag),
-                  data = hks, n_bootstraps = 2, multicore = FALSE,
+                  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
                   control = evinf_control(c_search = "ascent"))
 cmp <- compare_models(hks_mod)
 compare_fit(cmp)
