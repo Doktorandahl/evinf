@@ -127,12 +127,14 @@ test_that("bootstrap replicates under \"profile\" search a local window (round13
     },
     .package = "evinf"
   )
-  m <- fit_evzinb_fast(control = .fast_control(c_search = "profile", c_profile_window = 2),
-                       n_bootstraps = 3)
-  n_full <- nrow(c_profile(m))
-  # The full sample profiles its coarse grid plus refinement; each replicate
-  # at most 2 * 2 + 1 candidates around the full-sample C_EV. (The runtime
-  # estimate runs min(4, n_bootstraps) replicates once more.)
+  ctrl <- .fast_control(c_search = "profile", c_profile_window = 2)
+  fit_evzinb_fast(control = ctrl, bootstrap = FALSE)
+  n_full <- n_eval
+  n_eval <- 0L
+  m <- fit_evzinb_fast(control = ctrl, n_bootstraps = 3)
+  # Beyond the full-sample search, each replicate profiles at most 2 * 2 + 1
+  # candidates around the full-sample C_EV. (The runtime estimate runs
+  # min(4, n_bootstraps) replicates once more.)
   expect_lte(n_eval - n_full, 2L * 3L * (2L * 2L + 1L))
   expect_length(m$bootstraps, 3L)
   for (b in m$bootstraps) {
@@ -147,4 +149,52 @@ test_that("evinb() supports c_search = \"profile\" (round13d B1)", {
   cp <- c_profile(m)
   expect_identical(attr(cp, "type"), "exact")
   expect_gte(m$log.lik, max(cp$loglik) - 0.05)
+})
+
+# ---- Round 13e A1: warm starts in the full-sample profile search ------------
+
+test_that("the profile search warm-starts its coarse grid from an ascent fit, twice (round13e A1)", {
+  data(genevzinb2, package = "evinf", envir = environment())
+  calls <- list()
+  real <- evinf:::evinf_fit_at_c_item
+  local_mocked_bindings(
+    evinf_fit_at_c_item = function(item, ...) {
+      out <- real(item, ...)
+      calls[[length(calls) + 1L]] <<- list(C = item$C, ini = item$ini, loglik = out$loglik)
+      out
+    },
+    .package = "evinf"
+  )
+  ctrl <- evinf_control(c_search = "profile", c.lim = c(30, 263), init.C = 200,
+                        c_profile_n = 6L)
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = ctrl)
+  # The ascent fit the coarse grid starts from (the same em_fit() call).
+  ini <- list(Beta.multinom.ZC = rep(0, 4), Beta.multinom.PL = rep(0, 4),
+              Beta.NB = rep(0, 4), Alpha.NB = 0.01, Beta.PL = rep(0, 4), C = 200)
+  asc <- NULL
+  utils::capture.output(asc <- suppressWarnings(evinf:::em_fit(
+    m$data$y, evinf:::evinf_object_xobj(m), ini, ctrl, full_sample = FALSE
+  )))
+  y <- m$data$y
+  cand <- sort(unique(y[y >= 30 & y <= 263]))
+  coarse <- evinf:::evinf_coarse_c_grid(cand, 6L)
+  first <- calls[seq_along(coarse)]
+  expect_equal(vapply(first, `[[`, numeric(1), "C"), coarse)
+  for (f in first) {
+    expect_equal(as.numeric(f$ini$Beta.PL), as.numeric(asc$par.mat$Beta.PL))
+    expect_equal(as.numeric(f$ini$Beta.NB), as.numeric(asc$par.mat$Beta.NB))
+  }
+  # The second pass: every other coarse point, from the best first-pass fit.
+  ll1 <- vapply(first, `[[`, numeric(1), "loglik")
+  second <- calls[length(coarse) + seq_len(length(coarse) - 1L)]
+  expect_equal(vapply(second, `[[`, numeric(1), "C"), coarse[-which.max(ll1)])
+  # The stored profile keeps the better of the two fits at each coarse C.
+  cp <- c_profile(m)
+  for (k in seq_along(coarse)) {
+    both <- vapply(Filter(function(f) f$C == coarse[k], calls[seq_len(2L * length(coarse) - 1L)]),
+                   `[[`, numeric(1), "loglik")
+    expect_equal(cp$loglik[cp$c == coarse[k]], max(both))
+  }
+  # The search never ends below the ascent.
+  expect_gte(m$log.lik, asc$log.lik - 1e-6)
 })

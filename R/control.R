@@ -96,11 +96,16 @@
 #'   Vegelius (2024): EM steps at a fixed \eqn{C_{EV}} alternate with a grid
 #'   update of \eqn{C_{EV}} that holds every other parameter fixed. This is
 #'   coordinate ascent, and it can stop at a local optimum in \eqn{C_{EV}}.
-#'   \code{"profile"} computes the exact profile likelihood instead: the EM is
-#'   run to convergence at each of about \code{c_profile_n} quantile-spaced
-#'   candidates, every candidate between the neighbours of the best
-#'   \code{c_profile_refine} of them is then evaluated too, and the full fit
-#'   starts from the best point found. The candidates run in parallel through
+#'   \code{"profile"} computes the exact profile likelihood instead. An
+#'   ascent fit runs first, as a warm start. The EM is then run to
+#'   convergence at each of about \code{c_profile_n} quantile-spaced
+#'   candidates, each started from the ascent estimates, and a second time
+#'   from the best of those fits, keeping the better fit at each candidate
+#'   (the EM at a fixed \eqn{C_{EV}} can end at different maxima from
+#'   different starts). Every candidate between the neighbours of the best
+#'   \code{c_profile_refine} of them is then evaluated too, each started from
+#'   the better of its two neighbours, and so is the ascent's own
+#'   \eqn{C_{EV}}. The full fit starts from the best point found. The candidates run in parallel through
 #'   the active \pkg{future} plan. The exact profile is stored on the model
 #'   (see \code{\link{c_profile}()}). When \code{c.lim} is data-driven,
 #'   \code{"profile"} searches a wider range (see Details). Each bootstrap

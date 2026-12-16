@@ -126,6 +126,15 @@ readiness review and prepares the package for submission.
   `C_EV`. `c_profile()` and `plot_c_profile()` show the exact profile for
   these fits (round13d).
 
+* `c_search = "profile"` warm-starts its search. An ascent fit runs first;
+  every coarse-grid candidate starts from its estimates, and then again from
+  the best coarse fit, keeping the better fit at each candidate. Each
+  refinement candidate starts from the better of its two coarse neighbours,
+  and the ascent's own `C_EV` is profiled too, so the search never ends
+  below the ascent. Started from the initial values, as before, the EM at a
+  fixed `C_EV` far from the optimum could end well short of its maximum
+  there (27.6 log-likelihood units on `hks` at `C = 20`) (round13e A1).
+
 * `check_evinf()`'s "C_EV on candidate-grid boundary" row is now a note when
   more than 25% of the bootstrap replicates' `C_EV` landed on a `c.lim`
   boundary (it was `ok` whenever the full-sample `C_EV` was inside). When the
