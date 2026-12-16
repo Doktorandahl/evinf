@@ -98,3 +98,24 @@ genevzinb2_factor <- function() {
   genevzinb2$g <- factor(sample(c("a", "b", "c"), nrow(genevzinb2), replace = TRUE))
   genevzinb2
 }
+
+# round13g: simulated data compared with a fixture written on arm64 macOS.
+# rnorm() / rlnorm() can differ in the last bit on other platforms (x86 Linux
+# and Windows on CI), so there the double columns are compared to 1e-12 and
+# everything else (counts, factors, names, classes) exactly.
+expect_same_sim <- function(actual, expected) {
+  on_ref_platform <- identical(Sys.info()[["sysname"]], "Darwin") &&
+    identical(R.version$arch, "aarch64")
+  if (on_ref_platform) return(testthat::expect_identical(actual, expected))
+  testthat::expect_identical(names(actual), names(expected))
+  testthat::expect_identical(class(actual), class(expected))
+  for (v in names(expected)) {
+    if (is.double(expected[[v]])) {
+      testthat::expect_equal(actual[[v]], expected[[v]], tolerance = 1e-12,
+                             label = paste0("column ", v))
+    } else {
+      testthat::expect_identical(actual[[v]], expected[[v]],
+                                 label = paste0("column ", v))
+    }
+  }
+}

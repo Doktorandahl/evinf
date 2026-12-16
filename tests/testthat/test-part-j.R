@@ -29,9 +29,9 @@ test_that("evinf_bench_data() is reproducible, correctly shaped, and leaves the 
 test_that("evinf_bench_data() keeps the round-10 bench DGP bit-identical", {
   # Written by the round-10 generator (13f), evinf_bench_data(200, seed = 1).
   ref <- readRDS(test_path("fixtures", "bench_data_200_seed1.rds"))
-  expect_identical(evinf_bench_data(200, seed = 1), ref)
-  expect_identical(evinf_bench_data(200, seed = 1, model = "evzinb",
-                                    scenario = "bench"), ref)
+  expect_same_sim(evinf_bench_data(200, seed = 1), ref)
+  expect_same_sim(evinf_bench_data(200, seed = 1, model = "evzinb",
+                                   scenario = "bench"), ref)
 })
 
 test_that("evinf_bench_data() is reproducible by default (seed = 1)", {

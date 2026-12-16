@@ -1,11 +1,11 @@
 # round13g A3/A4: the example data sets sim_evzinb and sim_evinb.
 
 test_that("sim_evzinb and sim_evinb are reproduced by their generator calls", {
-  expect_identical(
+  expect_same_sim(
     evinf_bench_data(1000, seed = 1, model = "evzinb", scenario = "example"),
     evinf::sim_evzinb
   )
-  expect_identical(
+  expect_same_sim(
     evinf_bench_data(1000, seed = 1, model = "evinb", scenario = "example"),
     evinf::sim_evinb
   )
