@@ -76,10 +76,13 @@ argument of <code><a href="evzinb.html">evzinb()</a></code> / <code><a href="evi
 <span>  n_starts <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  start_jitter <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  chunk_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  c_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ascent"</span>, <span class="st">"profile"</span><span class="op">)</span>,</span>
+<span>  c_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"profile"</span>, <span class="st">"ascent"</span><span class="op">)</span>,</span>
 <span>  c_profile_n <span class="op">=</span> <span class="fl">15L</span>,</span>
 <span>  c_profile_refine <span class="op">=</span> <span class="fl">3L</span>,</span>
-<span>  c_profile_window <span class="op">=</span> <span class="fl">5L</span></span>
+<span>  c_profile_window <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  c_boot_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"window"</span>, <span class="st">"ascent"</span><span class="op">)</span>,</span>
+<span>  c_window_delta <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  c_window_max <span class="op">=</span> <span class="fl">25L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -209,7 +212,13 @@ log-likelihood is kept – the EM can land in different local optima
 depending on floating-point accumulation order, and multiple starts are
 the principled response. Every replicate's outcome is recorded in
 <code>object$starts</code>; bootstrap replicates warm-start from the winning
-solution, same as they would from a single-start fit.</p></dd>
+solution, same as they would from a single-start fit. Under
+<code>c_search = "profile"</code> (the default) the default start runs the
+profile search, and the perturbed starts jitter the coefficients it
+found at the \(C_{EV}\) it chose and rerun the final fit from there,
+so every start begins at the profile's \(C_{EV}\); under
+<code>"ascent"</code> each perturbed start also draws its starting
+\(C_{EV}\) from the candidate grid.</p></dd>
 
 
 <dt id="arg-start-jitter">start_jitter<a class="anchor" aria-label="anchor" href="#arg-start-jitter"></a></dt>
@@ -239,22 +248,33 @@ explicitly to override, e.g. <code>1L</code> to restore the pre-J.2 default.</p>
 
 <dt id="arg-c-search">c_search<a class="anchor" aria-label="anchor" href="#arg-c-search"></a></dt>
 <dd><p>How \(C_{EV}\) is searched for (round13d B1).
-<code>"ascent"</code> (the default) is the ECME algorithm of Randahl and
-Vegelius (2024): EM steps at a fixed \(C_{EV}\) alternate with a grid
-update of \(C_{EV}\) that holds every other parameter fixed. This is
-coordinate ascent, and it can stop at a local optimum in \(C_{EV}\).
-<code>"profile"</code> computes the exact profile likelihood instead: the EM is
-run to convergence at each of about <code>c_profile_n</code> quantile-spaced
-candidates, every candidate between the neighbours of the best
-<code>c_profile_refine</code> of them is then evaluated too, and the full fit
-starts from the best point found. The candidates run in parallel through
+<code>"profile"</code> (the default since round 13e) maximises the exact
+profile likelihood in \(C_{EV}\). <code>"ascent"</code> is the ECME
+algorithm of Randahl and Vegelius (2024), and was the default before:
+EM steps at a fixed \(C_{EV}\) alternate with a grid update of
+\(C_{EV}\) that holds every other parameter fixed. This is coordinate
+ascent, and it can stop at a local optimum in \(C_{EV}\). Between two
+observed values the likelihood is monotone in \(C_{EV}\), so every
+local maximum is at an observed value and the profile is a sawtooth
+with its teeth there; searching the observed values is exact.
+<code>"profile"</code> works as follows. An
+ascent fit runs first, as a warm start. The EM is then run to
+convergence at each of about <code>c_profile_n</code> quantile-spaced
+candidates, each started from the ascent estimates, and a second time
+from the best of those fits, keeping the better fit at each candidate
+(the EM at a fixed \(C_{EV}\) can end at different maxima from
+different starts). Every candidate between the neighbours of the best
+<code>c_profile_refine</code> of them is then evaluated too, in order away
+from the better of its two neighbours, each started from the fit before
+it; so is the ascent's own \(C_{EV}\). These fixed-\(C_{EV}\) fits
+use a tolerance of <code>max.diff.par / 10</code>, so that the comparison
+between candidates is not decided by where each EM happened to stop. The full fit starts from the best point found. The candidates run in parallel through
 the active <span class="pkg">future</span> plan. The exact profile is stored on the model
-(see <code><a href="c_profile.html">c_profile()</a></code>). When <code>c.lim</code> is data-driven,
-<code>"profile"</code> searches a wider range (see Details). Each bootstrap
-replicate profiles only the <code>c_profile_window</code> candidates either side
-of the full-sample \(C_{EV}\), not the whole grid, to keep its cost
+(see <code><a href="c_profile.html">c_profile()</a></code>). Bootstrap replicates search as
+<code>c_boot_search</code> says, not over the whole grid, to keep their cost
 bounded. With <code>n_starts &gt; 1</code> the profile search runs from the default
-start; the perturbed starts use <code>"ascent"</code>.</p></dd>
+start; each perturbed start jitters the coefficients it found, at the
+\(C_{EV}\) it chose, and reruns its final fit (see <code>n_starts</code>).</p></dd>
 
 
 <dt id="arg-c-profile-n">c_profile_n<a class="anchor" aria-label="anchor" href="#arg-c-profile-n"></a></dt>
@@ -268,9 +288,38 @@ of <code>c_search = "profile"</code>.</p></dd>
 
 
 <dt id="arg-c-profile-window">c_profile_window<a class="anchor" aria-label="anchor" href="#arg-c-profile-window"></a></dt>
-<dd><p>Number of candidates either side of the
-full-sample \(C_{EV}\) that each bootstrap replicate profiles under
-<code>c_search = "profile"</code>.</p></dd>
+<dd><p>The bootstrap window of <code>c_boot_search =
+"window"</code>: either a number of candidates either side of the full-sample
+\(C_{EV}\) (default 3), or <code>"auto"</code>. A fixed window counts
+candidate <em>positions</em>, so its span in counts depends on how
+densely the observed values lie near \(C_{EV}\). <code>"auto"</code>
+follows the flatness of the full-sample profile instead: the window runs
+from the lowest to the highest profiled candidate whose log-likelihood is
+within <code>c_window_delta</code> of the maximum, and holds every candidate
+in between, at least one either side of \(C_{EV}\). It is stored as
+<code>object$c_boot_window</code>. A window of more than <code>c_window_max</code>
+candidates is searched coarse-then-refine. Each replicate's own window is
+stored as <code>$c_window</code> on the replicate.</p></dd>
+
+
+<dt id="arg-c-boot-search">c_boot_search<a class="anchor" aria-label="anchor" href="#arg-c-boot-search"></a></dt>
+<dd><p>How a bootstrap replicate searches for
+\(C_{EV}\) under <code>c_search = "profile"</code> (round 13e).
+<code>"window"</code> (the default) profiles the candidates in a window around
+the full-sample \(C_{EV}\) (see <code>c_profile_window</code>), each fit
+warm-started from the full-sample estimates, and the replicate's final
+fit stays inside that window. This reflects the uncertainty about the
+threshold. <code>"ascent"</code> is cheaper: each replicate runs the
+coordinate ascent warm-started at the full-sample estimates. The ascent
+tends to stay at the \(C_{EV}\) it starts from, so it understates the
+bootstrap spread of \(C_{EV}\). Under <code>c_search = "ascent"</code> every
+replicate uses the ascent and this argument is unused.</p></dd>
+
+
+<dt id="arg-c-window-delta-c-window-max">c_window_delta, c_window_max<a class="anchor" aria-label="anchor" href="#arg-c-window-delta-c-window-max"></a></dt>
+<dd><p>The log-likelihood distance from the
+maximum, and the largest number of candidates searched one by one, of
+<code>c_profile_window = "auto"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -280,15 +329,13 @@ full-sample \(C_{EV}\) that each bootstrap replicate profiles under
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>When <code>c.lim = NULL</code>, <code><a href="evzinb.html">evzinb()</a></code> / <code><a href="evinb.html">evinb()</a></code> choose a
-  range from the data: the lower bound is the 90th percentile of the positive
-  response values (rounded down to an observed value), the upper bound is the
-  third-largest unique response value; if fewer than 10 unique positive values
-  lie in that range the lower bound drops to the 75th percentile. The chosen
-  range is printed with a message and stored in <code>object$control$c.lim</code>.</p>
-<p>With <code>c_search = "profile"</code> and <code>c.lim = NULL</code>, the range is
-  wider: from the median of the positive response values up to the larger of
-  the range above and the value below the 10th-largest observation. Like the
-  default range, it is printed and stored in <code>object$control$c.lim</code>.</p>
+  range from the data with <code><a href="evinf_c_lim_default.html">evinf_c_lim_default()</a></code>: from the
+  median of the positive response values up to the largest observed value
+  below the 10th-largest observation. The chosen range is printed with a
+  message and stored in <code>object$control$c.lim</code>. Before round 13e the
+  range started at the 90th (or 75th) percentile; see
+  <code><a href="evinf_c_lim_default.html">evinf_c_lim_legacy()</a></code> for that rule and for how to reproduce
+  earlier fits.</p>
     </div>
 
     <div class="section level2">
@@ -303,7 +350,7 @@ full-sample \(C_{EV}\) that each bootstrap replicate profiles under
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pdf.pl.type              approx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   init.Alpha.NB            0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   init.C                   NULL (data-driven)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   c_search                 ascent</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   c_search                 profile</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

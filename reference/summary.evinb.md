@@ -95,39 +95,39 @@ default, misleadingly precise `"<2e-16"`.
 # \donttest{
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
 summary(model)
 #> EVINB model summary
 #> ===================
 #> 
 #> Count component (negative binomial)
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)   2.2479     0.2649    8.486     <0.3
-#> x1            1.3922     0.8949    1.556     <0.3
-#> x2            0.1915     0.1048    1.827     <0.3
-#> x3            0.3861     0.1123    3.437     <0.3
+#> (Intercept)   2.0331     0.4356    4.667     <0.3
+#> x1            1.2153     0.5842    2.080     <0.3
+#> x2            0.1970     0.4825    0.408     <0.3
+#> x3            0.9032     0.5896    1.532     <0.3
 #> 
 #> Extreme-value inflation component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept) -2.69047    0.06292  -42.760     <0.3
-#> x1           0.90183    0.28205    3.197     <0.3
-#> x2          -0.57989    0.41755   -1.389     <0.3
-#> x3           0.35354    0.15342    2.304     <0.3
+#> (Intercept)  -2.5994     0.3360   -7.736     <0.3
+#> x1            1.2515     0.3100    4.037     <0.3
+#> x2           -0.6992     0.3334   -2.097     <0.3
+#> x3            0.2854     0.3073    0.929     <0.3
 #> 
 #> Pareto (extreme value) component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  2.80276    0.03698    75.79     <0.3
-#> x1          -2.44928    0.13581   -18.04     <0.3
-#> x2           1.57041    0.07062    22.24     <0.3
-#> x3           1.67644    0.09915    16.91     <0.3
+#> (Intercept)   1.6007     0.9304    1.720     <0.3
+#> x1            0.1084     0.4402    0.246    1.000
+#> x2            0.1300     0.4596    0.283     <0.3
+#> x3           -0.5268     1.8083   -0.291    0.667
 #> 
 #> ----------------------------------------
-#> alpha_NB: 10.05   C_EV: 184
-#> Observations at or above C_EV: 10
-#> Mean state proportions:  count = 0.920   evi = 0.080
+#> alpha_NB: 10.32   C_EV: 170
+#> Observations at or above C_EV: 12
+#> Mean state proportions:  count = 0.901   evi = 0.099
 #> Observations: 100   Parameters: 14   df: 86
-#> logLik: -261.1   AIC: 550.2   BIC: 586.7   Converged: TRUE
+#> logLik: -259.6   AIC: 547.2   BIC: 583.6   Converged: TRUE
 #> Bootstraps: failed = 0, degenerate = 2
 # }
 ```

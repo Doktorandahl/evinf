@@ -237,91 +237,86 @@ fixed plan.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>,data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]   52.3536769   57.1668382  376.9452698   11.1639892   38.8170530</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [6]   35.9055806  126.3183686   90.7615236   37.3853032   34.0306144</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [11]    3.8757346    0.7290348  211.7443391   12.7340813   32.1514187</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [16]   14.0972436  391.8414203   25.8481012  220.0886236    3.4952654</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [21]    9.8384299    5.9820263   12.6066990   12.1342843    0.7762911</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [26]   76.3148527   14.1944891   18.5612434    9.6734937   28.8526825</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [31]   16.5098346   22.4290441   38.6944355   41.3541612    7.8551612</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [36]  114.3658285    3.1848768   22.0641625   10.4536677   71.7961908</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [41] 1339.4846921    3.5523495   10.0391497   19.7056928   28.4332799</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [46]  102.5571596   57.4677195   38.7979659  100.6043594    2.7228403</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [51]   20.6829272   41.1815094   15.9032426   55.6687633   95.2497252</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [56]   11.9472583    1.1241349  164.7064471   89.6777189   21.1429787</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [61]   18.3951387   52.2695260    3.2066429  119.4794260   66.6140901</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [66]   26.6852148   10.1881157   29.5384885  188.2644629   68.4199363</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [71]    1.8008339   20.0119216   45.7608924  122.9404740    2.6452961</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [76]   17.6827614   24.1374749    4.8513851   12.8528147   53.8795835</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [81]   33.1428461   14.5640965    7.6367303   16.1336634    7.4460037</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [86]   26.0772200    2.8713642  113.1886229    2.0980822   24.7794615</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [91]   11.0102490   64.8139950  752.3960504   74.1029728   38.7799201</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [96]   21.6369011  132.7022803    9.7755182   19.1935263   38.9803140</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]  44.1177424  63.5955843 319.8502885   9.4106247  44.2411268  43.0073595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [7]  66.8586058  79.6771551  37.8041671  25.6029410   3.5166848   0.5396148</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [13] 171.9636922  13.2201351  34.5127552  14.4098608  43.6123119  32.4046434</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [19]  64.3263420   3.2541079   9.7957823   5.7253126  11.9549118  14.0470693</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [25]   0.6742286  67.4261181  13.8139880  20.1156890  10.5838908  25.4762926</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [31]  18.1987269  25.0142984  32.1249421  51.5851308   9.3740051  79.8954397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [37]   2.8495855  20.5096541   9.5407568  59.1844513  46.5325372   3.2585050</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [43]   8.7763763  16.1422814  17.2430912 134.6599824  81.9081944  45.7452297</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [49] 109.9561680   2.5315046  16.9721328  49.2819046  20.4239142  54.2358054</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [55]  49.9151533  11.7025872   0.9679053  94.1450730  79.6957401  24.4526090</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [61]  21.1194757  58.5282392   2.9010969  59.4880041  52.0676060  25.3327049</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [67]   8.9615081  31.3505254  69.2013101  77.4209492   1.8439085  17.5994934</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [73]  51.3436343  77.7514382   2.5368606  14.3253641  32.8998498   4.4252419</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [79]  11.8964071  42.7827498  34.8948788  15.6834659   7.4606999  14.6010730</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [85]   4.5201388  21.2804848   2.7858528 105.6662479   2.8405224  27.3031613</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [91]   9.3169359  79.8607242  50.2775854  97.7436632  39.3998144  23.9621430</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [97]  70.0322387  11.0757384  20.0581779  94.0492552</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'all'</span>, quantile <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="co"># all available predicted values</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>evinf (explog prediction): 3 fitted Pareto alpha values below 0.1 (smallest: 0.019); the geometric-mean prediction C * exp(1 / alpha_pl) is effectively undefined there (e.g. exp(10) ~= 2.2e4) and may be Inf. Consider predict(..., type = "explog", clamp_alpha_pl = TRUE).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 100 × 10</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    harmonic explog   q90 pr_zero pr_count pr_evi pr_zc pr_pareto  count</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     52.4   57.3   216   0.450    0.422 0.128  0.450    0.128   35.9 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     57.2   57.2   184   0.712    0.255 0.032<span style="text-decoration: underline;">6</span> 0.712    0.032<span style="text-decoration: underline;">6</span> 200.  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>    377.   377.   <span style="text-decoration: underline;">1</span>227   0.500    0.388 0.112  0.500    0.112  917.  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     11.2   11.8     7   0.674    0.287 0.038<span style="text-decoration: underline;">5</span> 0.674    0.038<span style="text-decoration: underline;">5</span>   4.43</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     38.8   38.8   182   0.600    0.344 0.055<span style="text-decoration: underline;">6</span> 0.600    0.055<span style="text-decoration: underline;">6</span>  83.0 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     35.9   35.9   186   0.377    0.488 0.135  0.377    0.135   20.1 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    126.   194.    486   0.445    0.401 0.154  0.445    0.154  131.  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     90.8   94.5   278   0.342    0.464 0.193  0.342    0.193   86.4 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     37.4   38.0   190   0.453    0.431 0.116  0.453    0.116   26.0 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     34.0   34.2   150   0.649    0.295 0.055<span style="text-decoration: underline;">9</span> 0.649    0.055<span style="text-decoration: underline;">9</span>  74.5 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>    44.1   45.2    196   0.441    0.382 0.177  0.441    0.177   16.7 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>    63.6   63.7    218   0.738    0.227 0.035<span style="text-decoration: underline;">1</span> 0.738    0.035<span style="text-decoration: underline;">1</span> 250.  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>   320.   321.    <span style="text-decoration: underline;">1</span>041   0.524    0.326 0.150  0.524    0.150  883.  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     9.41   9.49     4   0.666    0.288 0.045<span style="text-decoration: underline;">5</span> 0.666    0.045<span style="text-decoration: underline;">5</span>   2.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>    44.2   44.5    179   0.629    0.313 0.058<span style="text-decoration: underline;">5</span> 0.629    0.058<span style="text-decoration: underline;">5</span> 103.  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>    43.0   44.8    196   0.392    0.457 0.151  0.392    0.151   18.3 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    66.9   68.1    212   0.416    0.336 0.248  0.416    0.248   44.0 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    79.7   82.7    241   0.332    0.395 0.273  0.332    0.273   44.1 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>    37.8   38.8    188   0.454    0.398 0.148  0.454    0.148   15.3 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>    25.6   25.8     98   0.650    0.272 0.077<span style="text-decoration: underline;">9</span> 0.650    0.077<span style="text-decoration: underline;">9</span>  38.2 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 90 more rows</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 1 more variable: pareto_alpha &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'quantile'</span>, quantile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.5</span>, <span class="fl">.9</span>, <span class="fl">.99</span><span class="op">)</span><span class="op">)</span> <span class="co"># several quantiles (H.3)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 100 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      q50   q90   q99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     2   216   812</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     0   184   748</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     0  <span style="text-decoration: underline;">1</span>227  <span style="text-decoration: underline;">3</span>927</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     0     7   313</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     0   182   343</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     3   186   209</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     9   486 <span style="text-decoration: underline;">15</span>120</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    26   278   671</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     1   190   321</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     0   150   317</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     2   196   350</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     0   218   796</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     0  <span style="text-decoration: underline;">1</span>041  <span style="text-decoration: underline;">3</span>137</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     0     4   208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     0   179   376</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     4   196   441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    12   212   364</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    24   241   524</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     1   188   344</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     0    98   233</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 90 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'distribution'</span><span class="op">)</span> <span class="co"># the full predictive distribution (H.2)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf (predict distribution): the default support's upper bound (88558359203933, the 0.999 mixture quantile of the heaviest-tailed row) exceeds max_support (1e+05); truncating there. Pass `support = ` explicitly for a wider (or narrower) support.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10,000,100 × 3</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     .row     y    prob</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     1     0 0.476  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     1     1 0.018<span style="text-decoration: underline;">2</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     1     2 0.015<span style="text-decoration: underline;">2</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     1     3 0.013<span style="text-decoration: underline;">4</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     1     4 0.012<span style="text-decoration: underline;">1</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     1     5 0.011<span style="text-decoration: underline;">2</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     1     6 0.010<span style="text-decoration: underline;">4</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     1     7 0.009<span style="text-decoration: underline;">79</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     1     8 0.009<span style="text-decoration: underline;">25</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     1     9 0.008<span style="text-decoration: underline;">76</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 10,000,090 more rows</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 579,100 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     .row     y   prob</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     1     0 0.465 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     1     1 0.021<span style="text-decoration: underline;">3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     1     2 0.019<span style="text-decoration: underline;">7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     1     3 0.018<span style="text-decoration: underline;">3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     1     4 0.017<span style="text-decoration: underline;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     1     5 0.016<span style="text-decoration: underline;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     1     6 0.015<span style="text-decoration: underline;">1</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     1     7 0.014<span style="text-decoration: underline;">2</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     1     8 0.013<span style="text-decoration: underline;">3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     1     9 0.012<span style="text-decoration: underline;">5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 579,090 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'exceedance'</span>, threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span> <span class="co"># exceedance probs (H.4)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 100 × 2</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    p_ge_10 p_ge_100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  0.415    0.163 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  0.262    0.171 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  0.486    0.431 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  0.079<span style="text-decoration: underline;">3</span>   0.038<span style="text-decoration: underline;">5</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  0.336    0.155 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  0.404    0.143 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>  0.500    0.324 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>  0.573    0.333 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>  0.380    0.132 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>  0.292    0.132 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  0.388    0.179 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  0.252    0.185 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  0.472    0.439 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  0.052<span style="text-decoration: underline;">5</span>   0.045<span style="text-decoration: underline;">5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  0.340    0.177 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  0.415    0.153 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>  0.513    0.284 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>  0.585    0.316 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>  0.357    0.149 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>  0.285    0.099<span style="text-decoration: underline;">1</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 90 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'draws'</span>, n_draws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span> <span class="co"># predictive draws (H.5)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10,000 × 3</span></span>
@@ -329,14 +324,14 @@ fixed plan.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     1     1     0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     2     1     0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     3     1  <span style="text-decoration: underline;">2</span>576</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     3     1  <span style="text-decoration: underline;">1</span>938</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     4     1     0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     5     1   137</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     6     1     0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     7     1     0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     8     1   310</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     9     1     0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>    10     1    15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     5     1     0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     6     1     3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     7     1   186</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     8     1   233</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     9     1    16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>    10     1     0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 9,990 more rows</span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

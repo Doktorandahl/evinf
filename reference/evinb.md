@@ -281,18 +281,23 @@ a single fixed plan.
 # \donttest{
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 # }
 
 # \donttest{
 data(hks)
+# The default C_EV search (c_search = "profile") over the default range
+# takes minutes on hks without a parallel plan, so this example searches a
+# narrow range around the profile maximum (C_EV = 195) with the cheaper
+# ascent. Set future::plan(future::multisession) and drop `control` for
+# the default search.
 hks_mod <- evinb(
   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
   formula_pareto = ~ log1p(troopLag),
-  data = hks, n_bootstraps = 2, multicore = FALSE
+  data = hks, n_bootstraps = 2, multicore = FALSE,
+  control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 )
-#> evinf: using a data-driven candidate range for C_EV: [209, 8586]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (209) in 2 of 2 bootstrap replicates; consider widening c.lim.
 # }
 ```

@@ -51,7 +51,7 @@ See [`evinf_family`](evinf_family.md).
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 print(compare_models(model))
 #> Warning: iteration limit reached
 #> Warning: NaNs produced
@@ -114,7 +114,7 @@ print(compare_models(model))
 #> 
 #> Fit summary
 #>  model nobs npar logLik   aic   bic
-#>  model  100   18 -254.0 544.1 591.0
+#>  model  100   18 -251.3 538.5 585.4
 #>     nb  100    4 -273.2 556.4 569.4
 #>   zinb  100    9 -266.1 550.3 573.7
 #> 
@@ -122,13 +122,13 @@ print(compare_models(model))
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic          -27.4400             1.000       3
-#>     nb    bic            6.4320             0.333       3
-#>     nb   rmse         1014.0000             0.000       3
-#>     nb  rmsle            0.6163             0.000       3
-#>   zinb    aic          -12.4600             1.000       3
-#>   zinb    bic           10.9900             0.333       3
-#>   zinb   rmse         1001.0000             0.000       3
-#>   zinb  rmsle            0.6902             0.000       3
+#>     nb    aic         -44.75000              1.00       4
+#>     nb    bic         -10.88000              0.75       4
+#>     nb   rmse           0.21440              0.50       4
+#>     nb  rmsle           0.05850              0.50       4
+#>   zinb    aic         -28.12000              1.00       4
+#>   zinb    bic          -4.67100              0.75       4
+#>   zinb   rmse           2.57500              0.50       4
+#>   zinb  rmsle           0.01957              0.50       4
 # }
 ```

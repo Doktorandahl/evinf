@@ -49,21 +49,21 @@ and `.post_state` (the MAP posterior state).
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 augment(model)
 #> # A tibble: 100 × 14
 #>        y      x1     x2      x3 .fitted .prob_zero .prob_count .prob_evi .state
 #>    <dbl>   <dbl>  <dbl>   <dbl>   <dbl>      <dbl>       <dbl>     <dbl> <fct> 
-#>  1     2  0.702  -0.134 -0.253     52.4      0.450       0.422    0.128  zero  
-#>  2     0  0.654   2.29   1.03      57.2      0.712       0.255    0.0326 zero  
-#>  3     0  1.94    2.81   1.56     377.       0.500       0.388    0.112  zero  
-#>  4     0 -0.772  -1.15  -1.25      11.2      0.674       0.287    0.0385 zero  
-#>  5   184  0.332   1.23   1.13      38.8      0.600       0.344    0.0556 zero  
-#>  6    23  0.0440 -0.625  0.861     35.9      0.377       0.488    0.135  count 
-#>  7     0  1.62    0.813 -0.453    126.       0.445       0.401    0.154  zero  
-#>  8   207  1.25    0.304  0.372     90.8      0.342       0.464    0.193  count 
-#>  9     2  0.366  -0.324  0.0459    37.4      0.453       0.431    0.116  zero  
-#> 10     0  0.787   1.03  -0.425     34.0      0.649       0.295    0.0559 zero  
+#>  1     2  0.702  -0.134 -0.253    44.1       0.441       0.382    0.177  zero  
+#>  2     0  0.654   2.29   1.03     63.6       0.738       0.227    0.0351 zero  
+#>  3     0  1.94    2.81   1.56    320.        0.524       0.326    0.150  zero  
+#>  4     0 -0.772  -1.15  -1.25      9.41      0.666       0.288    0.0455 zero  
+#>  5   184  0.332   1.23   1.13     44.2       0.629       0.313    0.0585 zero  
+#>  6    23  0.0440 -0.625  0.861    43.0       0.392       0.457    0.151  count 
+#>  7     0  1.62    0.813 -0.453    66.9       0.416       0.336    0.248  zero  
+#>  8   207  1.25    0.304  0.372    79.7       0.332       0.395    0.273  count 
+#>  9     2  0.366  -0.324  0.0459   37.8       0.454       0.398    0.148  zero  
+#> 10     0  0.787   1.03  -0.425    25.6       0.650       0.272    0.0779 zero  
 #> # ℹ 90 more rows
 #> # ℹ 5 more variables: .resid <dbl>, .post_zero <dbl>, .post_count <dbl>,
 #> #   .post_evi <dbl>, .post_state <fct>

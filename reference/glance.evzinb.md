@@ -60,18 +60,17 @@ phase.
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 glance(model)
 #> # A tibble: 1 × 25
 #>    nobs sum_weights  npar family    alpha parameter   aic   bic logLik converged
 #>   <int>       <dbl> <int> <chr>     <dbl>     <dbl> <dbl> <dbl>  <dbl> <lgl>    
-#> 1   100         100    18 nbinom/m…  1.43       184  544.  591.  -254. TRUE     
+#> 1   100         100    18 nbinom/m…  1.05       170  539.  585.  -251. TRUE     
 #> # ℹ 15 more variables: c_converged <lgl>, n_above_c <int>, n_em_steps <int>,
 #> #   min_alpha_pl <dbl>, n_bootstraps <int>, n_failed_bootstraps <int>,
 #> #   n_degenerate_bootstraps <int>, n_c_on_boundary <int>,
 #> #   oob_fraction_mean <dbl>, oob_fraction_min <dbl>, oob_fraction_max <dbl>,
-#> #   n_starts <int>, n_starts_at_best <int>, median_boot_em_steps <dbl>,
+#> #   n_starts <int>, n_starts_at_best <int>, median_boot_em_steps <int>,
 #> #   n_boot_c_capped <int>
 # }
 ```

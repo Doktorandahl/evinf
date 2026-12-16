@@ -109,23 +109,23 @@ each component becomes its own block of rows.
 # \donttest{
 data(genevzinb2)
 model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
 tidy(model)
 #> # A tibble: 12 × 6
 #>    y.level term        estimate std.error statistic p.value
 #>    <fct>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#>  1 evi     (Intercept)   -2.69     0.430     -6.26      0.5
-#>  2 evi     x1             0.902    0.105      8.62      0.5
-#>  3 evi     x2            -0.580    0.0469   -12.4       0.5
-#>  4 evi     x3             0.354    0.164      2.16      0.5
-#>  5 count   (Intercept)    2.25     0.160     14.1       0.5
-#>  6 count   x1             1.39     0.240      5.80      0.5
-#>  7 count   x2             0.192    0.835      0.229     1  
-#>  8 count   x3             0.386    0.204      1.90      1  
-#>  9 pareto  (Intercept)    2.80     0.0395    70.9       0.5
-#> 10 pareto  x1            -2.45     0.120    -20.4       0.5
-#> 11 pareto  x2             1.57     0.104     15.1       0.5
-#> 12 pareto  x3             1.68     0.0400    41.9       0.5
+#>  1 evi     (Intercept)   -2.60         NA        NA       1
+#>  2 evi     x1             1.25         NA        NA       1
+#>  3 evi     x2            -0.699        NA        NA       1
+#>  4 evi     x3             0.285        NA        NA       1
+#>  5 count   (Intercept)    2.03         NA        NA       1
+#>  6 count   x1             1.22         NA        NA       1
+#>  7 count   x2             0.197        NA        NA       1
+#>  8 count   x3             0.903        NA        NA       1
+#>  9 pareto  (Intercept)    1.60         NA        NA       1
+#> 10 pareto  x1             0.108        NA        NA       1
+#> 11 pareto  x2             0.130        NA        NA       1
+#> 12 pareto  x3            -0.527        NA        NA       1
 # }
 ```

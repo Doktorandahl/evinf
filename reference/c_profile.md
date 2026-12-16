@@ -41,19 +41,20 @@ candidates the search evaluated are included.
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 3 of 5 bootstrap replicates; consider widening c.lim.
 c_profile(model)
-#> # A tibble: 9 × 2
-#>       c loglik
-#>   <dbl>  <dbl>
-#> 1   173  -259.
-#> 2   184  -254.
-#> 3   190  -257.
-#> 4   191  -260.
-#> 5   207  -262.
-#> 6   210  -263.
-#> 7   216  -266.
-#> 8   237  -318.
-#> 9   263  -321.
+#> # A tibble: 9 × 5
+#>       c loglik converged min_alpha_pl n_ge_C
+#>   <dbl>  <dbl> <lgl>            <dbl>  <int>
+#> 1    30  -263. TRUE       0.000000148     20
+#> 2    50  -263. TRUE       0.591           19
+#> 3    58  -262. TRUE       0.595           18
+#> 4    65  -262. TRUE       0.0108          17
+#> 5    74  -261. TRUE       0.279           16
+#> 6    75  -263. TRUE       0.371           15
+#> 7   153  -253. TRUE       1.29            13
+#> 8   170  -251. TRUE       1.64            12
+#> 9   173  -255. TRUE       0.228           11
 # }
 ```

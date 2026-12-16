@@ -72,7 +72,7 @@ A `ggplot` object.
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 plot(model, type = "coefficients")
 
 plot(model, type = "prediction", variable = "x1")
@@ -83,10 +83,15 @@ plot(model, type = "prediction", variable = "x1")
 
 # \donttest{
 data(hks)
+# The default C_EV search (c_search = "profile") takes minutes on hks
+# without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
-                  data = hks, n_bootstraps = 2, multicore = FALSE)
-#> evinf: using a data-driven candidate range for C_EV: [209, 8586]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (209) in 1 of 2 bootstrap replicates; consider widening c.lim.
+                  data = hks, n_bootstraps = 2, multicore = FALSE,
+                  control = evinf_control(c_search = "ascent"))
+#> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
 plot(hks_mod, type = "prediction", variable = "troopLag")
 #> Warning: Removed 100 rows containing missing values or values outside the scale range
 #> (`geom_ribbon()`).

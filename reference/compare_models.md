@@ -172,113 +172,15 @@ a single fixed plan.
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
 compare_models(model)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
 #> Warning: alternation limit reached
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: alternation limit reached
+#> Warning: step size truncated due to divergence
 #> 
 #> Model comparison of evzinb
 #>  Compared models: nb, zinb
@@ -287,7 +189,7 @@ compare_models(model)
 #> 
 #> Fit summary
 #>  model nobs npar logLik   aic   bic
-#>  model  100   18 -254.0 544.1 591.0
+#>  model  100   18 -251.3 538.5 585.4
 #>     nb  100    4 -273.2 556.4 569.4
 #>   zinb  100    9 -266.1 550.3 573.7
 #> 
@@ -295,22 +197,28 @@ compare_models(model)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic         -21.85000                 1       1
-#>     nb    bic          12.02000                 0       1
-#>     nb   rmse         -26.65000                 1       1
-#>     nb  rmsle           0.20790                 0       1
-#>   zinb    aic          -4.64900                 1       1
-#>   zinb    bic          18.80000                 0       1
-#>   zinb   rmse        -126.50000                 1       1
-#>   zinb  rmsle           0.08852                 0       1
+#>     nb    aic         -31.36000               1.0       1
+#>     nb    bic           2.50700               0.0       1
+#>     nb   rmse          -1.85400               1.0       1
+#>     nb  rmsle           0.09405               0.0       1
+#>   zinb    aic         -34.01000               1.0       2
+#>   zinb    bic         -10.56000               0.5       2
+#>   zinb   rmse           7.72400               0.0       2
+#>   zinb  rmsle           0.12950               0.0       2
 # }
 
 # \donttest{
 data(hks)
+# The default C_EV search (c_search = "profile") takes minutes on hks
+# without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
                   formula_pareto = ~ log1p(troopLag),
-                  data = hks, n_bootstraps = 2, multicore = FALSE)
-#> evinf: using a data-driven candidate range for C_EV: [209, 8586]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+                  data = hks, n_bootstraps = 2, multicore = FALSE,
+                  control = evinf_control(c_search = "ascent"))
+#> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
 cmp <- compare_models(hks_mod)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
@@ -322,19 +230,20 @@ cmp <- compare_models(hks_mod)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
 #> Warning: alternation limit reached
 compare_fit(cmp)
 #> Paired bootstrap fit comparison (evinf - compared)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -1.417e+03               1.0       2
-#>     nb    bic        -1.336e+03               1.0       2
-#>     nb   rmse        -3.788e+07               1.0       2
-#>     nb  rmsle        -9.961e-01               1.0       2
-#>   zinb    aic        -3.584e+02               1.0       2
-#>   zinb    bic        -3.086e+02               1.0       2
-#>   zinb   rmse        -2.517e+00               0.5       2
-#>   zinb  rmsle        -9.101e-01               1.0       2
+#>     nb    aic        -1.558e+03                 1       2
+#>     nb    bic        -1.477e+03                 1       2
+#>     nb   rmse        -7.300e+18                 1       2
+#>     nb  rmsle        -2.537e+00                 1       2
+#>   zinb    aic        -4.317e+02                 1       2
+#>   zinb    bic        -3.819e+02                 1       2
+#>   zinb   rmse        -4.628e+03                 1       2
+#>   zinb  rmsle        -1.489e+00                 1       2
 # }
 ```

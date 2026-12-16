@@ -40,14 +40,14 @@ A vector of randomly drawn values from the fitted evzinb if n_draws ==
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
 revzinb_fit(model)
-#>   [1]   5   0   0   0   0   0   0   0   0  52   0   0 155   0   0   6   0   0
-#>  [19]   8   0   0   0   0   0   3   8   0   0   0   0   0   0   0   0   9   0
-#>  [37]   0  32   0 365   0   0   0   9   0   0 190  18 206 184   0 149   0   0
-#>  [55]   8   0   0   0  86 427   0   0   0 276 699   0   0   2 192  85   0   0
-#>  [73]   1 219   0  43  27   0   0   4 190 186   0   0   0   0   0 374   0   0
-#>  [91]   0 235  44   6   0  60  37   8   0   0
+#>   [1]  43  36   0   0   0   0   1  15 223  15   0   0  15   0   5   0   0   0
+#>  [19] 208   0   0   0   0   0   0  10   0   0   0 212   0  34 244   0   0   3
+#>  [37]   0  14   0  38   0   0   2 174   0  59 173 191  26  16   0 288   0 182
+#>  [55]   0   6   0  55   0   0   0  50   0 227   0   0   0 261  50 305   0   0
+#>  [73]   0  56   0   0  12   0  12   0   0   0   0   0   1   0   0   0   0 170
+#>  [91]   0 421 183   0   0  35   4   0   5   0
 # }
 ```

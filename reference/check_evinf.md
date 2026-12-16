@@ -35,10 +35,11 @@ with a suggestion for anything not `"ok"`).
 # \donttest{
 data(genevzinb2)
 model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> Warning: C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.
 check_evinf(model)
 #> evinf diagnostic report
-#>   6 checks, 0 warnings, 1 note
+#>   6 checks, 0 warnings, 2 notes
 #> 
 #> [ok]     EM converged                                      
 #>          The EM algorithm converged.
@@ -46,11 +47,11 @@ check_evinf(model)
 #>          The C_EV profile settled within max.c.iter.
 #> [ok]     C_EV profile converged (warm-up phase)            
 #>          The warm-up phase settled within max.c.iter.
-#> [ok]     C_EV on candidate-grid boundary                   
-#>          The fitted C_EV lies inside the candidate range.
+#> [note]   C_EV on candidate-grid boundary                   
+#>          The fitted C_EV lies inside the candidate range. 1 of 5 bootstrap replicates landed on a boundary. 2 of 5 bootstrap replicates' C_EV lies on the edge of its search window -- the window may be too narrow; consider a larger c_profile_window, or c_profile_window = "auto".
 #> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      
-#>          min(alpha_pl) = 0.019, above the floor.
+#>          min(alpha_pl) = 1.64, above the floor.
 #> [note]   Bootstrap replicates usable                       
-#>          3 usable of 5 (0 failed, 2 degenerate) -- see failed_bootstraps() for the details. A high degenerate share signals a thin tail sample: few observations at or above C_EV in many resamples, too few to pin down the Pareto shape (consider a simpler formula_pareto).
+#>          2 usable of 5 (0 failed, 3 degenerate) -- see failed_bootstraps() for the details. A high degenerate share signals a thin tail sample: few observations at or above C_EV in many resamples, too few to pin down the Pareto shape (consider a simpler formula_pareto).
 # }
 ```

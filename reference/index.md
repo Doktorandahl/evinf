@@ -10,6 +10,9 @@ Estimate the EVZINB / EVINB model and tune the EM algorithm.
   binomial model with bootstrapping
 - [`evinf_control()`](evinf_control.md) : Control settings for evzinb()
   / evinb()
+- [`evinf_c_lim_default()`](evinf_c_lim_default.md)
+  [`evinf_c_lim_legacy()`](evinf_c_lim_default.md) : Data-driven
+  candidate ranges for C_EV
 - [`evinf_family()`](evinf_family.md) : Model family for evzinb() /
   evinb() (round9 E.0)
 - [`add_bootstraps()`](add_bootstraps.md) : Add more bootstrap

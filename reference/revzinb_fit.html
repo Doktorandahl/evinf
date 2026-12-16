@@ -81,15 +81,15 @@ instead of a bare vector/list.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>, data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="fu">revzinb_fit</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]   5   0   0   0   0   0   0   0   0  52   0   0 155   0   0   6   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [19]   8   0   0   0   0   0   3   8   0   0   0   0   0   0   0   0   9   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [37]   0  32   0 365   0   0   0   9   0   0 190  18 206 184   0 149   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [55]   8   0   0   0  86 427   0   0   0 276 699   0   0   2 192  85   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [73]   1 219   0  43  27   0   0   4 190 186   0   0   0   0   0 374   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [91]   0 235  44   6   0  60  37   8   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [1]  43  36   0   0   0   0   1  15 223  15   0   0  15   0   5   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [19] 208   0   0   0   0   0   0  10   0   0   0 212   0  34 244   0   0   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [37]   0  14   0  38   0   0   2 174   0  59 173 191  26  16   0 288   0 182</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [55]   0   6   0  55   0   0   0  50   0 227   0   0   0 261  50 305   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [73]   0  56   0   0  12   0  12   0   0   0   0   0   1   0   0   0   0 170</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [91]   0 421 183   0   0  35   4   0   5   0</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

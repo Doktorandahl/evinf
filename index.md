@@ -52,13 +52,12 @@ remotes::install_github("Doktorandahl/evinf")
 library(evinf)
 data(genevzinb2)
 
-future::plan(future::multisession, workers = 4) # bootstraps run in parallel
+future::plan(future::multisession, workers = 4) # fits and bootstraps run in parallel
 
-# c.lim pins the extreme-value threshold's candidate range (see c_profile());
-# left NULL, it is chosen from the data.
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
-                control = evinf_control(c.lim = c(173, 263)),
-                n_bootstraps = 20)
+# The extreme-value threshold C_EV is found by the exact profile likelihood
+# over the observed values in a data-driven range (see ?evinf_control and
+# c_profile()); pass evinf_control(c.lim = ...) to set the range yourself.
+model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 20)
 
 summary(model)
 tidy(model)                       # all components, one row per coefficient

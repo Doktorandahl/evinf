@@ -125,7 +125,8 @@ by a custom <code><a href="https://generics.r-lib.org/reference/glance.html" cla
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"modelsummary"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"broom"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">modelsummary</span><span class="fu">::</span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html" class="external-link">modelsummary</a></span><span class="op">(</span></span></span>
@@ -138,61 +139,93 @@ by a custom <code><a href="https://generics.r-lib.org/reference/glance.html" cla
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> |                       | y.level | (1)     |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +=======================+=========+=========+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | (Intercept)           | zero    | 0.511   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | (Intercept)           | zero    | 0.583   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -1.729  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.110) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 3.131   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -1.518  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 2.714   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.545) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | x1                    | zero    | -0.674  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 2.806   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 0.736   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.091) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.843   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 1.662   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | -2.278  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (1.660) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | x2                    | zero    | 0.607   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | x1                    | zero    | -0.641  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -0.429  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.109) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.599   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 1.009   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 1.449   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.629) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | x3                    | zero    | -0.420  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.398   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 0.166   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.280) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.241   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | -0.459  |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 1.503   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (2.614) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | x2                    | zero    | 0.613   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.094) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | -0.476  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.552) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.776   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.033) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | 0.430   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (1.519) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | x3                    | zero    | -0.375  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.253) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | evi     | 0.079   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.271) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | count   | 0.659   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (0.338) |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       | pareto  | -0.381  |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> |                       |         | (2.680) |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Observations          |         | 100     |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Parameters            |         | 18      |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | alpha_nb              |         | 1.43    |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | alpha_nb              |         | 1.05    |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV                  |         | 184     |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV                  |         | 170     |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Obs. above C_EV       |         | 10      |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Obs. above C_EV       |         | 12      |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | logLik                |         | -254.03 |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | logLik                |         | -251.26 |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | AIC                   |         | 544.1   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | AIC                   |         | 538.5   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | BIC                   |         | 591.0   |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | BIC                   |         | 585.4   |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Usable bootstraps     |         | 1       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Usable bootstraps     |         | 2       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Failed bootstraps     |         | 0       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Degenerate bootstraps |         | 4       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | Degenerate bootstraps |         | 3       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV on boundary      |         | 0       |</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> | C_EV on boundary      |         | 1       |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> | Converged             |         | TRUE    |</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------------+---------+---------+</span>

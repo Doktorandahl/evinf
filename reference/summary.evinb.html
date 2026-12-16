@@ -118,39 +118,39 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evinb.html">evinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>,data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [173, 263]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the lower endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> EVINB model summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ===================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Count component (negative binomial)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   2.2479     0.2649    8.486     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1            1.3922     0.8949    1.556     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.1915     0.1048    1.827     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3            0.3861     0.1123    3.437     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   2.0331     0.4356    4.667     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1            1.2153     0.5842    2.080     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.1970     0.4825    0.408     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3            0.9032     0.5896    1.532     &lt;0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Extreme-value inflation component</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -2.69047    0.06292  -42.760     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1           0.90183    0.28205    3.197     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2          -0.57989    0.41755   -1.389     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           0.35354    0.15342    2.304     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  -2.5994     0.3360   -7.736     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1            1.2515     0.3100    4.037     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2           -0.6992     0.3334   -2.097     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3            0.2854     0.3073    0.929     &lt;0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pareto (extreme value) component</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  2.80276    0.03698    75.79     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1          -2.44928    0.13581   -18.04     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2           1.57041    0.07062    22.24     &lt;0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           1.67644    0.09915    16.91     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   1.6007     0.9304    1.720     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1            0.1084     0.4402    0.246    1.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.1300     0.4596    0.283     &lt;0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           -0.5268     1.8083   -0.291    0.667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_NB: 10.05   C_EV: 184</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Observations at or above C_EV: 10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Mean state proportions:  count = 0.920   evi = 0.080</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_NB: 10.32   C_EV: 170</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observations at or above C_EV: 12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean state proportions:  count = 0.901   evi = 0.099</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observations: 100   Parameters: 14   df: 86</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> logLik: -261.1   AIC: 550.2   BIC: 586.7   Converged: TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> logLik: -259.6   AIC: 547.2   BIC: 583.6   Converged: TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Bootstraps: failed = 0, degenerate = 2</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

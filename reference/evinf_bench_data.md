@@ -57,6 +57,6 @@ parameterisation [`coef()`](https://rdrr.io/r/stats/coef.html) returns):
 d <- evinf_bench_data(200, seed = 1)
 # \donttest{
 m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
-#> evinf: using a data-driven candidate range for C_EV: [10, 93]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+#> evinf: using a data-driven candidate range for C_EV: [4, 26]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 # }
 ```
