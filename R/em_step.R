@@ -59,6 +59,9 @@ evinf_eta_interval_positive_alpha <- function(eta_int, alpha_old, d, margin = 0.
 #'     \item{par_end}{the updated free parameters as a flat numeric vector;}
 #'     \item{max_abs_par_diff}{the largest absolute parameter change this step;}
 #'     \item{log_lik}{the log-likelihood at the updated parameters;}
+#'     \item{eta}{the damping factor each block's line search chose
+#'       (\code{nb}, \code{pl}, \code{zc}, \code{plm}; \code{NA} when the
+#'       block was not searched);}
 #'     \item{upd_obj}{the raw return of \code{update_bfgs_fun()} (its
 #'       \code{prop} and \code{resp} elements are the E-step quantities).}
 #'   }
@@ -112,6 +115,8 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
   }
 
   # --- line search over eta for each component that stepped downhill ---------
+  # round13j A1: the eta each block's line search chose (NA: not searched).
+  eta <- c(nb = NA_real_, pl = NA_real_, zc = NA_real_, plm = NA_real_)
   if (!is.na(upd$func_val_after_nb) &&
       upd$func_val_after_nb < upd$func_val_before_bfgs &&
       sum(is.na(upd$change_nb_bfgs)) == 0) {
@@ -126,6 +131,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     )
     opt_nb <- stats::optimise(obj_nb, interval = eta_int_nb)
     th <- theta0 + opt_nb$minimum * upd$change_nb_bfgs
+    eta[["nb"]] <- opt_nb$minimum
     # round13i C2: when the guard shortened eta.int, the dispersion's bound
     # also holds back the NB coefficients, which share the step: near
     # alpha_nb = 0 the whole NB block stopped moving and the EM declared
@@ -144,6 +150,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
       opt_beta <- stats::optimise(obj_beta, interval = control$eta.int)
       if (isTRUE(opt_beta$objective < opt_nb$objective)) {
         th <- theta0 + opt_beta$minimum * dir_beta
+        eta[["nb"]] <- opt_beta$minimum
       }
     }
     nb_new    <- th[seq_len(n_beta_nb)]
@@ -158,6 +165,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     }
     eta_pl <- stats::optimise(obj_pl, interval = control$eta.int)$minimum
     pl_new <- pl_old + eta_pl * upd$change_pl_bfgs
+    eta[["pl"]] <- eta_pl
   }
 
   if (!fixed_zc &&
@@ -169,6 +177,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     }
     eta_zc <- stats::optimise(obj_zc, interval = control$eta.int)$minimum
     zc_new <- zc_old + eta_zc * upd$change_mult_z_bfgs
+    eta[["zc"]] <- eta_zc
   }
 
   if (!is.na(upd$func_val_after_mult_pl) &&
@@ -179,6 +188,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     }
     eta_plm <- stats::optimise(obj_plm, interval = control$eta.int)$minimum
     pl_mult_new <- pl_mult_old + eta_plm * upd$change_mult_pl_bfgs
+    eta[["plm"]] <- eta_plm
   }
 
   # round13i C2: each block's step is searched with the other blocks at their
@@ -217,8 +227,10 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     ),
     par_end          = par_end,
     max_abs_par_diff = max(abs(par_end - par_start)),
+    delta_par        = par_end - par_start,
     log_lik          = ll_new,
-    upd_obj          = upd
+    upd_obj          = upd,
+    eta              = eta
   )
 }
 

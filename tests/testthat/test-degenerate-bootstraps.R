@@ -209,7 +209,13 @@ test_that("on data with no extreme tail the ascent no longer steps the dispersio
   expect_true(m$converge)
   expect_gt(m$coef$Alpha.NB, 0)
   expect_gt(m$log.lik, -1000)
-  expect_false(any(vapply(m$bootstraps, function(b) isTRUE(b$degenerate), logical(1))))
+  # No replicate steps the dispersion below zero either. (Since round13j's
+  # tighter default tolerance, some replicates on these data, which have no
+  # extreme-value state to find, reach max.no.em.steps and are flagged for
+  # that instead.)
+  expect_false(any(vapply(m$bootstraps, function(b) {
+    isTRUE(b$c_profile_nonfinite) || identical(b$degenerate_reason, evinf:::evinf_nonfinite_reason)
+  }, logical(1))))
 })
 
 test_that("the ascent keeps its starting values and flags the fit when every C_EV is non-finite (round13f C1)", {

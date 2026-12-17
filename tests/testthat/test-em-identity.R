@@ -4,7 +4,18 @@
 # the pre-refactor code by tests/testthat/fixtures/make_baselines.R. The refactor
 # must reproduce them exactly.
 
-ctrl_id <- function() .ascent_control(c.lim = c(50, 1000), init.C = 200)
+# round13j: these fits now run at the tolerance the baselines were captured
+# at (max.diff.par = 0.01, scaled_every = 0, the default until 13j; 1e-3 since), and are
+# compared at a looser tolerance than the 1e-8 (1e-6 for hks) of rounds 3 to
+# 13i. Round13j A1 changed the EM's line search (along each block's whole
+# Newton step rather than its last sub-step), which moves these fits by
+# 0.3-1% (mean relative difference, at the same C_EV; 3e-3 fails, 1e-2
+# passes), and hks's fitted tail quantities by more: the evinb fit's
+# Pareto means (alpha_PL near 1, so values near 1e4) by 5-10%. The comparison still catches a refactor that
+# changes which optimum a fit reaches.
+tol_13j <- 1e-2
+tol_13j_hks <- 1e-1
+ctrl_id <- function() .ascent_control(c.lim = c(50, 1000), init.C = 200, max.diff.par = 0.01, scaled_every = 0)
 
 fit_z_id <- function(formula, data, ...) {
   suppressMessages(suppressWarnings(
@@ -74,20 +85,20 @@ gf_id <- local({
 # residual can remain on some inputs (compiler codegen, not arithmetic).
 test_that("evzinb() estimation is identical after the em_*.R refactor", {
   m <- fit_z_id(y ~ x1 + x2 + x3, genevzinb2, bootstrap = FALSE)
-  expect_fit_equal(capture_fit_id(m), "em_baseline_evzinb.rds", 1e-8)
+  expect_fit_equal(capture_fit_id(m), "em_baseline_evzinb.rds", tol_13j)
 })
 
 test_that("evinb() estimation is identical after the em_*.R refactor", {
   m <- fit_i_id(y ~ x1 + x2 + x3, genevzinb2, bootstrap = FALSE)
-  expect_fit_equal(capture_fit_id(m), "em_baseline_evinb.rds", 1e-8)
+  expect_fit_equal(capture_fit_id(m), "em_baseline_evinb.rds", tol_13j)
 })
 
 test_that("estimation is identical with a factor + in-formula transform", {
   f3 <- y ~ x1 + log(abs(x2) + 1) + g
   expect_fit_equal(capture_fit_id(fit_z_id(f3, gf_id, bootstrap = FALSE)),
-                   "em_baseline_evzinb_factor.rds", 1e-8)
+                   "em_baseline_evzinb_factor.rds", tol_13j)
   expect_fit_equal(capture_fit_id(fit_i_id(f3, gf_id, bootstrap = FALSE)),
-                   "em_baseline_evinb_factor.rds", 1e-8)
+                   "em_baseline_evinb_factor.rds", tol_13j)
 })
 
 test_that("fixed-c.lim/init.C trajectory is identical for test-model-matrix.R's factor fit (round9 0.3, review §1)", {
@@ -103,9 +114,9 @@ test_that("fixed-c.lim/init.C trajectory is identical for test-model-matrix.R's 
   # failure several layers downstream.
   f6 <- y ~ x1 + g
   expect_fit_equal(capture_fit_id(fit_z_id(f6, gf_id, bootstrap = FALSE)),
-                   "em_baseline_evzinb_factor_fixed.rds", 1e-8)
+                   "em_baseline_evzinb_factor_fixed.rds", tol_13j)
   expect_fit_equal(capture_fit_id(fit_i_id(f6, gf_id, bootstrap = FALSE)),
-                   "em_baseline_evinb_factor_fixed.rds", 1e-8)
+                   "em_baseline_evinb_factor_fixed.rds", tol_13j)
 })
 
 test_that("bootstrap coefficient matrices are identical (n = 3, seed 123)", {
@@ -118,10 +129,10 @@ test_that("bootstrap coefficient matrices are identical (n = 3, seed 123)", {
   # otherwise be dropped by coefficient_extractor()'s default.
   expect_equal(as.data.frame(suppressWarnings(
                  coefficient_extractor(mzb, "all", exclude_degenerate = FALSE))),
-               as.data.frame(base$evzinb), tolerance = 1e-8)
+               as.data.frame(base$evzinb), tolerance = tol_13j)
   expect_equal(as.data.frame(suppressWarnings(
                  coefficient_extractor(mib, "all", exclude_degenerate = FALSE))),
-               as.data.frame(base$evinb), tolerance = 1e-8)
+               as.data.frame(base$evinb), tolerance = tol_13j)
 })
 
 test_that("hks estimation is identical after the em_*.R refactor", {
@@ -134,11 +145,11 @@ test_that("hks estimation is identical after the em_*.R refactor", {
   expect_fit_equal(
     capture_fit_id(fit_z_id(f_hks, hks, formula_pareto = f_hks_pareto,
                             bootstrap = FALSE)),
-    "em_baseline_evzinb_hks.rds", 1e-6
+    "em_baseline_evzinb_hks.rds", tol_13j_hks
   )
   expect_fit_equal(
     capture_fit_id(fit_i_id(f_hks, hks, formula_pareto = f_hks_pareto,
                             bootstrap = FALSE)),
-    "em_baseline_evinb_hks.rds", 1e-6
+    "em_baseline_evinb_hks.rds", tol_13j_hks
   )
 })

@@ -5,7 +5,7 @@
 \title{Control settings for evzinb() / evinb()}
 \usage{
 evinf_control(
-  max.diff.par = 0.01,
+  max.diff.par = 0.001,
   max.no.em.steps = 500,
   max.no.em.steps.warmup = 5,
   c.lim = NULL,
@@ -39,13 +39,28 @@ evinf_control(
   c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("ascent", "window"),
-  c_profile_parallel_min = "auto"
+  c_profile_parallel_min = "auto",
+  convergence = c("param_abs", "loglik_rel"),
+  loglik_rel_tol = 1e-08,
+  scaled_every = 100L,
+  scaled_tol = 0.01
 )
 }
 \arguments{
 \item{max.diff.par}{EM convergence tolerance: the algorithm has converged when
-the maximum absolute change in the parameter estimates falls below this.
-The EM log-likelihood can have close local optima; a tighter tolerance
+the maximum absolute change in the parameter estimates falls below this
+(see also \code{convergence}). The default is \code{1e-3} since round 13j;
+it was \code{0.01} before. With \code{0.01}, bootstrap replicates, which
+start at the full-sample estimates, stopped before they had moved far
+enough: in a simulation with 100 data sets of 1000 observations, the
+bootstrap standard deviations of the zero- and extreme-value-state
+coefficients were 76-92\% of their sampling standard deviations, and the
+shortfall grew with the sample size (65-79\% at n = 3000), because a
+fixed absolute change is a larger share of a smaller standard error. At
+\code{1e-3}, replicates recover 96-99\% of the spread of replicates
+converged to \code{1e-4}, at 2.4--2.9 times the bootstrap time and
+1.3--1.45 times the full-sample time of \code{0.01}. \code{max.diff.par = 0.01} restores the old
+rule. The EM log-likelihood can have close local optima; a tighter tolerance
 reduces (without eliminating) the chance that two \pkg{future} backends run
 with the same \code{boot_seed} settle in different ones (see the
 \strong{Reproducibility} section of \code{?\link{evzinb}}).}
@@ -174,7 +189,12 @@ observed values the likelihood is monotone in \eqn{C_{EV}}, so every
 local maximum is at an observed value and the profile is a sawtooth
 with its teeth there; searching the observed values is exact.
 \code{"profile"} works as follows. An
-ascent fit runs first, as a warm start. The EM is then run to
+ascent fit runs first, as a warm start. If that ascent started from the
+default starting values and failed (flagged degenerate, or not
+converged), it is run again from a short negative binomial GLM fit of the
+count block to the positive responses below the starting \eqn{C_{EV}},
+the better of the two is kept, and the fit records
+\code{$c_search_start = "glm"} (round 13j). The EM is then run to
 convergence at each of about \code{c_profile_n} quantile-spaced
 candidates, each started from the ascent estimates; those within 5
 log-likelihood units of the best, and their neighbours, are fitted a
@@ -257,6 +277,33 @@ machine is. A number is a fixed threshold in seconds (0.05 was the
 default in round 13g); \code{0} always uses the plan and \code{Inf}
 never does. A plan with one worker always runs the search sequentially.
 The fits use no random numbers, so the result is the same either way.}
+
+\item{convergence}{The stopping rule of the EM at a fixed \eqn{C_{EV}}
+(round 13j). \code{"param_abs"} (the default) stops when the largest
+absolute parameter change of an EM step is at most \code{max.diff.par}.
+\code{"loglik_rel"} also requires the relative change of the
+log-likelihood, \eqn{|\Delta\ell| / (|\ell| + 1)}, to be below
+\code{loglik_rel_tol}. It is stricter: in round 13j's simulation it
+recovered over 99\% of the bootstrap spread of fully converged replicates
+at every sample size, against 96-99\% for the default, at 1.35-1.45
+times the default's bootstrap time. The rule applies to every EM run: the full-sample fit, the
+\eqn{C_{EV}} search and bootstrap replicates.}
+
+\item{loglik_rel_tol}{The tolerance on the relative log-likelihood change
+of \code{convergence = "loglik_rel"}.}
+
+\item{scaled_every, scaled_tol}{A fallback for slow fits (round 13j). An EM
+run at a fixed \eqn{C_{EV}} that has not met \code{convergence} after a
+multiple of \code{scaled_every} steps also stops when no parameter
+changed in the last step by more than \code{scaled_tol} times its
+standard error, computed from a numerical Hessian of the log-likelihood
+there. On a nearly flat ridge, where a coefficient is barely identified
+(\code{hks} with eight covariates), the absolute rule otherwise runs for
+hundreds of steps while the log-likelihood gains a few hundredths, and
+bootstrap replicates reach \code{max.no.em.steps} and are dropped as
+degenerate (5 of 6 on that model). Such a stop counts as converged.
+\code{scaled_every = 0} turns the fallback off; with
+\code{max.diff.par = 0.01} that is the rule before round 13j.}
 }
 \value{
 A list of class \code{"evinf_control"}.

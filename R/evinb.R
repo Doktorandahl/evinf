@@ -477,14 +477,16 @@ bootrun_evinb <- function(
 #' # The default C_EV search (c_search = "profile") over the default range
 #' # takes about 30 s on hks without a parallel plan, so this example
 #' # searches a narrow range around the profile maximum (C_EV = 200) with the
-#' # cheaper ascent. Set future::plan(future::multisession) and drop `control` for
-#' # the default search.
+#' # cheaper ascent, at the tolerance before round 13j (max.diff.par = 0.01;
+#' # the default is 1e-3). Set future::plan(future::multisession) and drop
+#' # `control` for the default search.
 #' hks_mod <- evinb(
 #'   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
 #'     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
 #'   formula_pareto = ~ log1p(troopLag),
 #'   data = hks, bootstrap = FALSE,
-#'   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
+#'   control = evinf_control(c_search = "ascent", c.lim = c(180, 215),
+#'                           max.diff.par = 0.01)
 #' )
 #' coef(hks_mod)
 #' }

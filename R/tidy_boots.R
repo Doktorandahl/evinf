@@ -21,9 +21,12 @@
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent",
+#'                                                        max.diff.par = 0.01))
 #' # Fit only the competitor shown here.
 #' zinb_comp <- compare_models(model, nb_comparison = FALSE)
 #' tidy(zinb_comp$zinb)
@@ -166,10 +169,13 @@ evinf_boot_confint <- function(tab, boot_long, confint, conf_level, err_df,
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
 #'                 family = evinf_family(zero = "hurdle"), n_bootstraps = 5,
-#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent",
+#'                                                        max.diff.par = 0.01))
 #' # Fit only the competitor shown here.
 #' hurdle_comp <- compare_models(model, nb_comparison = FALSE,
 #'                               zinb_comparison = FALSE)
@@ -297,9 +303,12 @@ tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent",
+#'                                                        max.diff.par = 0.01))
 #' # Fit only the competitor shown here. init_theta starts glm.nb() near its
 #' # estimate (about 0.29) rather than from a Poisson fit, which need not
 #' # converge on every resample.
@@ -400,10 +409,13 @@ tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
 #'                 n_bootstraps = 5, boot_seed = 1,
-#'                 control = evinf_control(c_search = "ascent"))
+#'                 control = evinf_control(c_search = "ascent",
+#'                                         max.diff.par = 0.01))
 #' # Fit only the competitor shown here.
 #' zip_comp <- compare_models(model, nb_comparison = FALSE,
 #'                            zinb_comparison = FALSE,
@@ -522,10 +534,13 @@ tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('o
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
 #'                 n_bootstraps = 5, boot_seed = 1,
-#'                 control = evinf_control(c_search = "ascent"))
+#'                 control = evinf_control(c_search = "ascent",
+#'                                         max.diff.par = 0.01))
 #' # Fit only the competitor shown here.
 #' pois_comp <- compare_models(model, nb_comparison = FALSE,
 #'                             zinb_comparison = FALSE,

@@ -86,7 +86,9 @@ test_that("design matrix rejects non-finite columns (R0.8)", {
 })
 
 test_that("fitted-value computation is unchanged by vectorisation (4.13)", {
-  m <- fit_evzinb_fast(bootstrap = FALSE)
+  # The tolerance the baseline was captured at (round13j B made it 1e-3,
+  # at which this ascent reaches -251.2637, 0.0045 higher).
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = .fast_control(max.diff.par = 0.01, scaled_every = 0))
   # value captured from the pre-vectorisation loop; refreshed for round8 0.3
   # (review §4), which recomputes props-derived quantities from the
   # final-parameter props instead of the one-step-stale props.old. The

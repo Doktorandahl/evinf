@@ -6,11 +6,46 @@
 #' argument of \code{\link{evzinb}()} / \code{\link{evinb}()}.
 #'
 #' @param max.diff.par EM convergence tolerance: the algorithm has converged when
-#'   the maximum absolute change in the parameter estimates falls below this.
-#'   The EM log-likelihood can have close local optima; a tighter tolerance
+#'   the maximum absolute change in the parameter estimates falls below this
+#'   (see also \code{convergence}). The default is \code{1e-3} since round 13j;
+#'   it was \code{0.01} before. With \code{0.01}, bootstrap replicates, which
+#'   start at the full-sample estimates, stopped before they had moved far
+#'   enough: in a simulation with 100 data sets of 1000 observations, the
+#'   bootstrap standard deviations of the zero- and extreme-value-state
+#'   coefficients were 76-92\% of their sampling standard deviations, and the
+#'   shortfall grew with the sample size (65-79\% at n = 3000), because a
+#'   fixed absolute change is a larger share of a smaller standard error. At
+#'   \code{1e-3}, replicates recover 96-99\% of the spread of replicates
+#'   converged to \code{1e-4}, at 2.4--2.9 times the bootstrap time and
+#'   1.3--1.45 times the full-sample time of \code{0.01}. \code{max.diff.par = 0.01} restores the old
+#'   rule. The EM log-likelihood can have close local optima; a tighter tolerance
 #'   reduces (without eliminating) the chance that two \pkg{future} backends run
 #'   with the same \code{boot_seed} settle in different ones (see the
 #'   \strong{Reproducibility} section of \code{?\link{evzinb}}).
+#' @param convergence The stopping rule of the EM at a fixed \eqn{C_{EV}}
+#'   (round 13j). \code{"param_abs"} (the default) stops when the largest
+#'   absolute parameter change of an EM step is at most \code{max.diff.par}.
+#'   \code{"loglik_rel"} also requires the relative change of the
+#'   log-likelihood, \eqn{|\Delta\ell| / (|\ell| + 1)}, to be below
+#'   \code{loglik_rel_tol}. It is stricter: in round 13j's simulation it
+#'   recovered over 99\% of the bootstrap spread of fully converged replicates
+#'   at every sample size, against 96-99\% for the default, at 1.35-1.45
+#'   times the default's bootstrap time. The rule applies to every EM run: the full-sample fit, the
+#'   \eqn{C_{EV}} search and bootstrap replicates.
+#' @param loglik_rel_tol The tolerance on the relative log-likelihood change
+#'   of \code{convergence = "loglik_rel"}.
+#' @param scaled_every,scaled_tol A fallback for slow fits (round 13j). An EM
+#'   run at a fixed \eqn{C_{EV}} that has not met \code{convergence} after a
+#'   multiple of \code{scaled_every} steps also stops when no parameter
+#'   changed in the last step by more than \code{scaled_tol} times its
+#'   standard error, computed from a numerical Hessian of the log-likelihood
+#'   there. On a nearly flat ridge, where a coefficient is barely identified
+#'   (\code{hks} with eight covariates), the absolute rule otherwise runs for
+#'   hundreds of steps while the log-likelihood gains a few hundredths, and
+#'   bootstrap replicates reach \code{max.no.em.steps} and are dropped as
+#'   degenerate (5 of 6 on that model). Such a stop counts as converged.
+#'   \code{scaled_every = 0} turns the fallback off; with
+#'   \code{max.diff.par = 0.01} that is the rule before round 13j.
 #' @param max.no.em.steps Maximum number of EM steps.
 #' @param max.no.em.steps.warmup Number of EM steps in each warm-up round.
 #' @param c.lim \code{NULL} or a numeric vector of length 2. The candidate set for
@@ -108,7 +143,12 @@
 #'   local maximum is at an observed value and the profile is a sawtooth
 #'   with its teeth there; searching the observed values is exact.
 #'   \code{"profile"} works as follows. An
-#'   ascent fit runs first, as a warm start. The EM is then run to
+#'   ascent fit runs first, as a warm start. If that ascent started from the
+#'   default starting values and failed (flagged degenerate, or not
+#'   converged), it is run again from a short negative binomial GLM fit of the
+#'   count block to the positive responses below the starting \eqn{C_{EV}},
+#'   the better of the two is kept, and the fit records
+#'   \code{$c_search_start = "glm"} (round 13j). The EM is then run to
 #'   convergence at each of about \code{c_profile_n} quantile-spaced
 #'   candidates, each started from the ascent estimates; those within 5
 #'   log-likelihood units of the best, and their neighbours, are fitted a
@@ -213,7 +253,7 @@
 #' @examples
 #' evinf_control(max.no.em.steps = 300, c.lim = c(20, 500))
 evinf_control <- function(
-  max.diff.par = 1e-2,
+  max.diff.par = 1e-3,
   max.no.em.steps = 500,
   max.no.em.steps.warmup = 5,
   c.lim = NULL,
@@ -247,9 +287,14 @@ evinf_control <- function(
   c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("ascent", "window"),
-  c_profile_parallel_min = "auto"
+  c_profile_parallel_min = "auto",
+  convergence = c("param_abs", "loglik_rel"),
+  loglik_rel_tol = 1e-8,
+  scaled_every = 100L,
+  scaled_tol = 0.01
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
+  convergence <- match.arg(convergence)
   c_search <- match.arg(c_search)
   c_boot_search <- match.arg(c_boot_search)
   control <- list(
@@ -287,7 +332,11 @@ evinf_control <- function(
     c_profile_abandon = c_profile_abandon,
     c_profile_window = c_profile_window,
     c_boot_search = c_boot_search,
-    c_profile_parallel_min = c_profile_parallel_min
+    c_profile_parallel_min = c_profile_parallel_min,
+    convergence = convergence,
+    loglik_rel_tol = loglik_rel_tol,
+    scaled_every = scaled_every,
+    scaled_tol = scaled_tol
   )
   validate_evinf_control(control)
 }
@@ -346,6 +395,33 @@ validate_evinf_control <- function(control) {
   if (is.null(control$c_profile_window)) {
     control$c_profile_window <- 3L
   }
+  # round13j B: a control object saved before the convergence rule existed
+  # keeps the rule it was fitted with (and its own max.diff.par, 0.01 by
+  # default then).
+  if (is.null(control$convergence)) {
+    control$convergence <- "param_abs"
+    control$scaled_every <- control$scaled_every %||% 0L
+  }
+  if (is.null(control$scaled_every)) {
+    control$scaled_every <- 100L
+  }
+  se <- control$scaled_every
+  if (!is.numeric(se) || length(se) != 1L || !is.finite(se) || se < 0 || se != round(se)) {
+    stop("evinf_control(): `scaled_every` must be a single integer >= 0 (0 turns ",
+         "the fallback off).", call. = FALSE)
+  }
+  control$scaled_every <- as.integer(se)
+  if (is.null(control$scaled_tol)) {
+    control$scaled_tol <- 0.01
+  }
+  if (!(is.character(control$convergence) && length(control$convergence) == 1L &&
+        control$convergence %in% c("param_abs", "loglik_rel"))) {
+    stop("evinf_control(): `convergence` must be \"param_abs\" or \"loglik_rel\".",
+         call. = FALSE)
+  }
+  if (is.null(control$loglik_rel_tol)) {
+    control$loglik_rel_tol <- 1e-8
+  }
   # round13g C1: speed only, so a control object saved without it takes the
   # default ("auto" since round13h C2).
   if (is.null(control$c_profile_parallel_min)) {
@@ -402,7 +478,8 @@ validate_evinf_control <- function(control) {
     "max.upd.par.zc.multinomial", "max.upd.par.pl.multinomial",
     "max.upd.par.nb", "max.upd.par.pl", "no.m.bfgs.steps.multinomial",
     "no.m.bfgs.steps.nb", "no.m.bfgs.steps.pl", "init.Alpha.NB", "alpha_floor",
-    "coef_limit", "max.c.iter", "alpha_pl_floor", "n_starts", "start_jitter"
+    "coef_limit", "max.c.iter", "alpha_pl_floor", "n_starts", "start_jitter",
+    "loglik_rel_tol", "scaled_tol"
   )
   for (nm in pos_scalar) {
     v <- control[[nm]]
@@ -492,7 +569,8 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' \code{evinf_c_lim_default()} is the candidate range for \eqn{C_{EV}} that
 #' \code{\link{evzinb}()} and \code{\link{evinb}()} search when
 #' \code{evinf_control(c.lim = NULL)}, the default. \code{evinf_c_lim_legacy()}
-#' is the rule used before round 13e, kept so earlier fits can be reproduced.
+#' is the rule used before round 13e. It reproduces that rule's candidate
+#' \emph{range}, not earlier fits bit-for-bit (see below).
 #'
 #' \code{evinf_c_lim_default()} runs from the median of the positive
 #' response values (the smallest observed value at or above it) up to the
@@ -510,17 +588,26 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' @section Reproducing fits from before round 13e:
 #' Round 13e changed two defaults at once: the \eqn{C_{EV}} search
 #' (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
-#' To reproduce an earlier default fit, restore both:
+#' Round 13j changed the default tolerance \code{max.diff.par} from 0.01 to
+#' 0.001. To come close to an earlier default fit, restore all three:
 #' \preformatted{
 #' y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
 #' evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
 #'        control = evinf_control(c_search = "ascent",
-#'                                c.lim = evinf_c_lim_legacy(y)))
+#'                                c.lim = evinf_c_lim_legacy(y),
+#'                                max.diff.par = 0.01))
 #' }
 #' \code{y} must be the response of the rows the model uses, that is, after
 #' rows with a missing value in any model variable are dropped (as
-#' \code{model.frame()} does above). Bootstrap replicates are reproduced as
-#' well, with the same \code{boot_seed}.
+#' \code{model.frame()} does above).
+#'
+#' This reproduces the old candidate range and search, not the old fits
+#' bit-for-bit: round 13j also changed the direction of the EM's line search
+#' (when a block's Newton step lowers the log-likelihood, the search now runs
+#' along that whole step rather than its last sub-step), which moves most
+#' fits in their last digits and some, such as an ascent in a narrow
+#' \code{c.lim}, by more. Bootstrap replicates use the same resamples for
+#' the same \code{boot_seed}.
 #'
 #' @param y The response vector.
 #' @return A numeric vector of length 2, the lower and upper end of the range.
@@ -604,7 +691,7 @@ evinf_resolve_c <- function(control, y) {
 #' @export
 print.evinf_control <- function(x, ...) {
   cat("<evinf_control>\n")
-  show <- c("max.diff.par", "max.no.em.steps", "max.no.em.steps.warmup",
+  show <- c("max.diff.par", "convergence", "max.no.em.steps", "max.no.em.steps.warmup",
             "c.lim", "prune.c.range", "pdf.pl.type", "init.Alpha.NB", "init.C",
             "c_search")
   for (nm in show) {

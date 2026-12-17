@@ -179,9 +179,12 @@ data(sim_evzinb)
 # g is a factor (with no true effect, see ?sim_evzinb): its effects are
 # contrasts against the first level.
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb, n_bootstraps = 10,
-                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+                boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                       max.diff.par = 0.01))
 marginal_effects(model, variables = c("x1", "g"))
 }
 }

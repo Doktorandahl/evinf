@@ -34,6 +34,9 @@ A list with
     \item{par_end}{the updated free parameters as a flat numeric vector;}
     \item{max_abs_par_diff}{the largest absolute parameter change this step;}
     \item{log_lik}{the log-likelihood at the updated parameters;}
+    \item{eta}{the damping factor each block's line search chose
+      (\code{nb}, \code{pl}, \code{zc}, \code{plm}; \code{NA} when the
+      block was not searched);}
     \item{upd_obj}{the raw return of \code{update_bfgs_fun()} (its
       \code{prop} and \code{resp} elements are the E-step quantities).}
   }

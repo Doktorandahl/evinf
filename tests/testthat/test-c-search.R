@@ -245,8 +245,9 @@ test_that("refinement runs as a continuation inside each interval (round13e A2)"
   y <- m$data$y
   cand <- sort(unique(y[y >= 30 & y <= 263]))
   coarse <- evinf:::evinf_coarse_c_grid(cand, 4L)
-  # Leave out the coarse passes and the 3 tighter re-fits (round13f A1).
-  refine <- utils::head(calls[-seq_len(2L * length(coarse) - 1L)], -3L)
+  # Leave out the coarse passes, the fit at the ascent's own C_EV (always
+  # made since round13j A2) and the 3 tighter re-fits (round13f A1).
+  refine <- utils::head(calls[-seq_len(2L * length(coarse) - 1L)], -4L)
   refine <- Filter(function(f) !(f$C %in% coarse), refine)
   expect_gt(length(refine), 2L)
   # Within an interval, each candidate after the first starts from the fit
@@ -491,11 +492,17 @@ test_that("the legacy recipe reproduces the pre-13e default fit (round13e B2)", 
   genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
               control = evinf::evinf_control(
-                c_search = "ascent", c.lim = evinf::evinf_c_lim_legacy(genevzinb2$y)))
-  # The values evinf at round 13d (main, e298d23) gave with the default control.
+                c_search = "ascent", c.lim = evinf::evinf_c_lim_legacy(genevzinb2$y),
+                max.diff.par = 0.01, scaled_every = 0))
+  # The C_EV and starting C_EV evinf at round 13d (main, e298d23) gave with
+  # the default control. Its log-likelihood was -254.033894491577; round13j
+  # A1 (the line search along each block's whole step) moved it to the value
+  # below, so the recipe reproduces the old range and search, not the old
+  # fit bit-for-bit.
   expect_identical(m$coef$C, 184)
   expect_identical(m$control$init.C, 207)
-  expect_equal(m$log.lik, -254.033894491577, tolerance = 1e-12)
+  expect_equal(m$log.lik, -254.03068384486497, tolerance = 1e-10)
+  expect_lt(abs(m$log.lik - (-254.033894491577)), 0.01)
 })
 
 # ---- Round 13e B3: bootstrap replicates under "profile" ---------------------

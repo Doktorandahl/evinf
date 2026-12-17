@@ -258,7 +258,10 @@ test_that("a default evzinb() fit is bit-identical to the pre-round9-D.2 baselin
   # so does this fit after round10 0.5. test-em-identity.R's fixtures guard
   # the general case at a CI-portable 1e-8; this pins the exact value as a
   # tripwire specific to this fix.
-  expect_equal(m$log.lik, -254.03389449157694, tolerance = 1e-10)
+  # round13j A1 (the line search along each block's whole step) moved this
+  # fit from -254.03389449157694 (round 13d's default, which this pinned
+  # until 13j) to the value below, at the same C_EV = 184.
+  expect_equal(m$log.lik, -254.03068384486497, tolerance = 1e-10)
 })
 
 # round13h A2: compare_models() fits its competitors with the raw weights
