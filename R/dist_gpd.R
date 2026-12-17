@@ -82,3 +82,86 @@ qgpd_disc <- function(p, u, kappa, alpha) {
 rgpd_disc <- function(n, u, kappa, alpha) {
   floor((u - kappa) + kappa * stats::runif(n)^(-1 / alpha))
 }
+
+# --- tail summaries (round15 E4) -------------------------------------------
+#
+# The point predictions use summaries of the continuous EV-state law. For
+# the Pareto (kappa = u) they are closed form: E[1/Y] = alpha / (u (alpha +
+# 1)) and exp(E[log Y]) = u exp(1 / alpha). Under the GPD write Y = u +
+# kappa (e^T - 1), T ~ Exp(alpha), and Y0 = u e^T for the Pareto with the
+# same threshold and tail index; then
+#
+#   E[1/Y]   = alpha / (u (alpha + 1)) + E[1/Y - 1/Y0],
+#   E[log Y] = log u + 1 / alpha       + E[log(Y / Y0)],
+#
+# where the corrections are bounded integrands,
+#
+#   1/Y - 1/Y0  = (1 - r)(1 - e^-t) / (u - kappa + kappa e^t),
+#   log(Y / Y0) = log(r + (1 - r) e^-t),          r = kappa / u,
+#
+# that vanish identically at kappa = u (so the Pareto values come back
+# exactly there). They are integrated against alpha e^(-alpha t) by
+# Gauss-Legendre on panels [0, eps] and a geometric grid from eps to
+# 45 / alpha (where the exponential weight is e^-45), eps = 1e-4 min(1, 1/r)
+# resolving the corrections' scale log(1 + u / kappa) near 0. Against
+# integrate() at rel.tol 1e-12 the relative error is below 1e-12 for
+# kappa / u in [0.1, 1000] and alpha in [0.01, 500].
+
+evinf_gl_nodes <- local({
+  cache <- list()
+  function(m) {
+    key <- as.character(m)
+    if (is.null(cache[[key]])) {
+      # Golub-Welsch: the nodes are the eigenvalues of the Jacobi matrix.
+      j <- seq_len(m - 1)
+      b <- j / sqrt(4 * j^2 - 1)
+      J <- matrix(0, m, m)
+      J[cbind(j, j + 1)] <- b
+      J[cbind(j + 1, j)] <- b
+      e <- eigen(J, symmetric = TRUE)
+      o <- order(e$values)
+      cache[[key]] <<- list(x = e$values[o], w = 2 * e$vectors[1, o]^2)
+    }
+    cache[[key]]
+  }
+})
+
+# E[1/Y - 1/Y0] (what = "inv") or E[log(Y / Y0)] (what = "log"), vectorised
+# and recycled over u, kappa, alpha.
+evinf_gpd_tail_correction <- function(u, kappa, alpha, what = c("inv", "log"),
+                                      m = 12L, panels = 24L) {
+  what <- match.arg(what)
+  n <- max(length(u), length(kappa), length(alpha))
+  u <- rep_len(u, n)
+  kappa <- rep_len(kappa, n)
+  alpha <- rep_len(alpha, n)
+  gl <- evinf_gl_nodes(m)
+  r <- kappa / u
+  eps <- 1e-4 * pmin(1, 1 / r)
+  tmax <- pmax(45 / alpha, 10 * eps)
+  k <- (seq_len(panels) - 1) / (panels - 1)
+  edges <- cbind(0, eps * (tmax / eps)^matrix(k, n, panels, byrow = TRUE))
+  out <- numeric(n)
+  for (p in seq_len(panels)) {
+    h <- (edges[, p + 1] - edges[, p]) / 2
+    c0 <- (edges[, p + 1] + edges[, p]) / 2
+    for (q in seq_len(m)) {
+      t <- c0 + h * gl$x[q]
+      f <- if (what == "log") {
+        log(r + (1 - r) * exp(-t))
+      } else {
+        (1 - r) * (-expm1(-t)) / (u - kappa + kappa * exp(t))
+      }
+      out <- out + h * gl$w[q] * f * alpha * exp(-alpha * t)
+    }
+  }
+  out
+}
+
+# 1 / E[1/Y] and exp(E[log Y]) of the continuous GPD EV state.
+evinf_gpd_harmonic <- function(u, kappa, alpha) {
+  1 / (alpha / (u * (alpha + 1)) + evinf_gpd_tail_correction(u, kappa, alpha, "inv"))
+}
+evinf_gpd_explog <- function(u, kappa, alpha) {
+  u * exp(1 / alpha + evinf_gpd_tail_correction(u, kappa, alpha, "log"))
+}

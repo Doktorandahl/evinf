@@ -144,9 +144,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   m <- gpd_fit(bootstrap = TRUE)
   msg <- "not yet supported for ev = \"gpd\" fits \\(evinf 1.1.0 development\\)"
   calls <- list(
-    predict = function() predict(m),
-    fitted = function() fitted(m),
-    residuals = function() residuals(m),
     marginal_effects = function() marginal_effects(m),
     lr_test = function() lr_test(m, "x1"),
     compare_models = function() compare_models(m),

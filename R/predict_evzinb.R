@@ -41,8 +41,11 @@ evinf_hurdle_mean <- function(mu, alpha_nb, family) {
   mu / (1 - f0)
 }
 
+# round15 E4: `kappa` (the per-row scale of an ev = "gpd" fit) replaces the
+# Pareto's 1 / E[1/Y] = C (1/alpha + 1) with the GPD's (evinf_gpd_harmonic());
+# NULL (ev = "pareto") computes exactly what it always did.
 harmonic_calc <- function(pr_count, count, pr_pareto, C, pareto_alpha,
-                          floor = 0.01, warn = TRUE) {
+                          floor = 0.01, warn = TRUE, kappa = NULL) {
   pareto_alpha <- evinf_clamp_alpha_pl(pareto_alpha, floor = floor,
                                        context = "harmonic prediction",
                                        warn = warn)
@@ -53,6 +56,9 @@ harmonic_calc <- function(pr_count, count, pr_pareto, C, pareto_alpha,
   # y ~ x1 + g fit). 1/alpha + 1 is exact for finite alpha and gives the
   # mathematically correct limit (1) as alpha -> Inf, so no floor/ceiling on
   # alpha is needed for this specific failure mode.
+  if (!is.null(kappa)) {
+    return(pr_count * count + pr_pareto * evinf_gpd_harmonic(C, kappa, pareto_alpha))
+  }
   pr_count * count + pr_pareto * C * (1 / pareto_alpha + 1)
 }
 
@@ -86,8 +92,9 @@ canonical_prbs <- function(prbs) {
 # there instead. `warn = FALSE` silences the per-call warning/message (used
 # for the per-bootstrap-replicate calls in evinf_predict_per_boot(), so a
 # confint = TRUE call warns once instead of once per replicate).
+# round15 E4: `kappa` as in harmonic_calc() (evinf_gpd_explog()).
 explog_calc <- function(pr_count, count, pr_pareto, C, pareto_alpha,
-                        clamp_alpha_pl = FALSE, warn = TRUE) {
+                        clamp_alpha_pl = FALSE, warn = TRUE, kappa = NULL) {
   if (isFALSE(clamp_alpha_pl)) {
     bad <- pareto_alpha < 0.1
     n_bad <- sum(bad, na.rm = TRUE)
@@ -115,6 +122,9 @@ explog_calc <- function(pr_count, count, pr_pareto, C, pareto_alpha,
     pareto_alpha <- evinf_clamp_alpha_pl(pareto_alpha, floor = clamp_floor,
                                          context = "explog prediction",
                                          warn = FALSE)
+  }
+  if (!is.null(kappa)) {
+    return(pr_count * count + pr_pareto * evinf_gpd_explog(C, kappa, pareto_alpha))
   }
   pr_count * count + C * pr_pareto * exp(1 / pareto_alpha)
 }
@@ -150,6 +160,7 @@ evinf_predict_one_boot <- function(b, newdata, quantile, want_q, evzinb, nd_id,
   cnts  <- counts_from_evzinb(b, newdata = newdata)
   alphs <- fitted_alpha_from_evzinb(b, newdata = newdata)
   C     <- b$coef$C
+  kappa <- fitted_kappa_from_evzinb(b, newdata = newdata)  # round15 E4
   list(
     prbs  = dplyr::bind_cols(prbs, tibble::tibble(id = nd_id)),
     cnts  = dplyr::bind_cols(cnts, tibble::tibble(id = nd_id)),
@@ -171,7 +182,8 @@ evinf_predict_one_boot <- function(b, newdata, quantile, want_q, evzinb, nd_id,
       evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
       pr_pareto = prbs$pr_pareto,
       C = C, pareto_alpha = alphs$pareto_alpha,
-      floor = b$control$alpha_pl_floor %||% 0.01, warn = FALSE), id = nd_id),
+      floor = b$control$alpha_pl_floor %||% 0.01, warn = FALSE, kappa = kappa),
+      id = nd_id),
     # round11 A4: warn = FALSE -- this runs once per bootstrap replicate,
     # so the user-facing warning/message comes from the single
     # point-estimate call in evinf_predict_engine() instead. Every
@@ -182,7 +194,7 @@ evinf_predict_one_boot <- function(b, newdata, quantile, want_q, evzinb, nd_id,
       evinf_hurdle_mean(cnts$count, b$coef$Alpha.NB, b$family %||% evinf_family()),
       pr_pareto = prbs$pr_pareto,
       C = C, pareto_alpha = alphs$pareto_alpha,
-      clamp_alpha_pl = clamp_alpha_pl, warn = FALSE), id = nd_id)
+      clamp_alpha_pl = clamp_alpha_pl, warn = FALSE, kappa = kappa), id = nd_id)
   )
 }
 
@@ -334,6 +346,7 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
     ## Estimate pareto alpha for all individuals
     alphs <- fitted_alpha_from_evzinb(object, newdata = newdata)
     C_est <- object$coef$C
+    kappa <- fitted_kappa_from_evzinb(object, newdata = newdata)  # round15 E4
 
     # round11 A4: only warn for the quantity the caller actually asked for --
     # harmonic_calc()'s own warning used to fire even for type = "explog" (and
@@ -348,7 +361,8 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
       C = C_est,
       pareto_alpha = alphs$pareto_alpha,
       floor = object$control$alpha_pl_floor %||% 0.01,
-      warn = type %in% c('harmonic', 'all')
+      warn = type %in% c('harmonic', 'all'),
+      kappa = kappa
     )
 
     explog <- explog_calc(
@@ -359,7 +373,8 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
       C = C_est,
       pareto_alpha = alphs$pareto_alpha,
       clamp_alpha_pl = clamp_alpha_pl,
-      warn = type %in% c('explog', 'all')
+      warn = type %in% c('explog', 'all'),
+      kappa = kappa
     )
   } else if (pred == 'bootstrap_median') {
     prbs <- prbs_boot %>%
@@ -647,7 +662,6 @@ predict.evzinb <- function(
   clamp_alpha_pl = FALSE,
   ...
 ) {
-  evinf_require_pareto(object, "predict()")  # round14: until round 15
   type_checked <- normalize_predict_type(type, .evinf_predict_types_evzinb)
   evinf_validate_predict_args(
     type_checked, list(...),
@@ -783,7 +797,6 @@ predict.evinb <- function(
   clamp_alpha_pl = FALSE,
   ...
 ) {
-  evinf_require_pareto(object, "predict()")  # round14: until round 15
   type_checked <- normalize_predict_type(type, .evinf_predict_types_evinb)
   evinf_validate_predict_args(
     type_checked, list(...),

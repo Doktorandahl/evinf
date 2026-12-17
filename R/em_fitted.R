@@ -14,7 +14,8 @@
 #'   \code{\link{em_extend_design}}); its \code{offset.nb} element (or a zero
 #'   offset) enters \eqn{\mu_{NB}}.
 #' @param par List of estimated parameters with elements \code{Beta.NB} and
-#'   \code{Beta.PL}.
+#'   \code{Beta.PL}, and \code{Beta.Scale} for an \code{ev = "gpd"} fit
+#'   (whose tail summaries are then those of the GPD; round 15 E4).
 #' @param props Numeric matrix \eqn{n \times 3} of prior state probabilities
 #'   (zero, count, extreme-value), as returned in \code{par.mat$Props}.
 #' @param c_ev The estimated extreme-value threshold \eqn{C_{EV}}.
@@ -46,14 +47,30 @@ em_fitted_values <- function(x_obj, par, props, c_ev,
   alpha.pl.clamped <- evinf_clamp_alpha_pl(alpha.pl.vec, floor = floor,
                                            context = "em_fitted_values()",
                                            warn = FALSE)
-  exp.E.log.y <- c_ev * exp(1 / alpha.pl.clamped)
-  E.inv.y <- alpha.pl.clamped / (c_ev * (alpha.pl.clamped + 1))
-  mean.pl.vec <- ifelse(
-    alpha.pl.clamped > 1,
-    alpha.pl.clamped * c_ev / (alpha.pl.clamped - 1),
-    NA_real_
-  )
-  median.pl.vec <- c_ev * 2^(1 / alpha.pl.clamped)
+  if (is.null(par$Beta.Scale) || is.null(ext$sc)) {
+    exp.E.log.y <- c_ev * exp(1 / alpha.pl.clamped)
+    E.inv.y <- alpha.pl.clamped / (c_ev * (alpha.pl.clamped + 1))
+    mean.pl.vec <- ifelse(
+      alpha.pl.clamped > 1,
+      alpha.pl.clamped * c_ev / (alpha.pl.clamped - 1),
+      NA_real_
+    )
+    median.pl.vec <- c_ev * 2^(1 / alpha.pl.clamped)
+  } else {
+    # round15 E4: the continuous GPD EV state, Y = C_EV + kappa (e^T - 1),
+    # T ~ Exp(alpha): mean C_EV + kappa / (alpha - 1), median C_EV + kappa
+    # (2^(1/alpha) - 1), and the harmonic / geometric means by quadrature
+    # (evinf_gpd_tail_correction()). Each is the Pareto's at kappa = C_EV.
+    kappa <- c_ev * exp(drop(ext$sc %*% par$Beta.Scale) + ext$offset_sc)
+    exp.E.log.y <- evinf_gpd_explog(c_ev, kappa, alpha.pl.clamped)
+    E.inv.y <- 1 / evinf_gpd_harmonic(c_ev, kappa, alpha.pl.clamped)
+    mean.pl.vec <- ifelse(
+      alpha.pl.clamped > 1,
+      c_ev + kappa / (alpha.pl.clamped - 1),
+      NA_real_
+    )
+    median.pl.vec <- c_ev + kappa * expm1(log(2) / alpha.pl.clamped)
+  }
 
   list(
     mu.nb.vec        = mu.nb.vec,

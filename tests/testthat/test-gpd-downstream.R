@@ -16,17 +16,28 @@ gpd_ds_fit <- function(..., formula_scale = ~ x1, bootstrap = FALSE,
 # Beta.Scale = 0 the GPD is exactly the Pareto, so every downstream quantity
 # of the two must agree.
 as_pareto_twin <- function(m) {
-  p <- m
-  p$family$ev <- "pareto"
-  p$coef$Beta.Scale <- NULL
-  p$data$x.sc <- NULL
-  p$offset_sc <- NULL
-  p$terms$scale <- NULL
-  p$xlevels$scale <- NULL
+  strip <- function(p) {
+    if (inherits(p, "try-error")) return(p)
+    p$family$ev <- "pareto"
+    p$coef$Beta.Scale <- NULL
+    p$data$x.sc <- NULL
+    p$offset_sc <- NULL
+    p$terms$scale <- NULL
+    p$xlevels$scale <- NULL
+    p
+  }
+  p <- strip(m)
+  if (!is.null(p$bootstraps)) p$bootstraps <- lapply(p$bootstraps, strip)
   p
 }
 zero_scale <- function(m) {
   m$coef$Beta.Scale[] <- 0
+  if (!is.null(m$bootstraps)) {
+    m$bootstraps <- lapply(m$bootstraps, function(b) {
+      if (!inherits(b, "try-error")) b$coef$Beta.Scale[] <- 0
+      b
+    })
+  }
   m
 }
 
@@ -206,4 +217,103 @@ test_that("simulate()/revzinb_fit()/revinb_fit() draw the GPD EV state (round15 
                     evinf:::dgpd_disc(emp, m$coef$C, dp$kappa[i], dp$pl_alpha[i])))
   # ... and they are not the Pareto's at the same C_EV and alpha.
   expect_false(isTRUE(all.equal(theo, evinf:::qpareto_disc(qs, m$coef$C, dp$pl_alpha[i]))))
+})
+
+# integrate() reference for the GPD tail summaries.
+gpd_tail_ref <- function(u, kappa, alpha) {
+  num <- function(g) {
+    f <- function(t) g(t) * alpha * exp(-alpha * t)
+    brk <- sort(unique(c(0, u / kappa * c(0.01, 0.1, 1, 10), c(0.1, 1, 10, 50, 80) / alpha)))
+    sum(vapply(seq_len(length(brk) - 1), function(i)
+      stats::integrate(f, brk[i], brk[i + 1], rel.tol = 1e-12,
+                       subdivisions = 2000L, stop.on.error = FALSE)$value, numeric(1)))
+  }
+  c(harmonic = 1 / num(function(t) 1 / (u + kappa * expm1(t))),
+    explog = exp(num(function(t) t + log(kappa + (u - kappa) * exp(-t)))))
+}
+
+test_that("the GPD harmonic and geometric means match integrate() (round15 E4)", {
+  grid <- expand.grid(u = c(1, 50, 1000), r = c(0.1, 0.5, 3, 100, 1000),
+                      alpha = c(0.01, 0.3, 1, 5, 500))
+  for (i in seq_len(nrow(grid))) {
+    g <- grid[i, ]
+    k <- g$r * g$u
+    ref <- gpd_tail_ref(g$u, k, g$alpha)
+    expect_equal(evinf:::evinf_gpd_harmonic(g$u, k, g$alpha), unname(ref["harmonic"]),
+                 tolerance = 1e-10, info = paste(g, collapse = " "))
+    expect_equal(evinf:::evinf_gpd_explog(g$u, k, g$alpha), unname(ref["explog"]),
+                 tolerance = 1e-10, info = paste(g, collapse = " "))
+  }
+  # At kappa = u the corrections vanish exactly: the Pareto's closed forms.
+  a <- c(0.01, 0.7, 3, 40)
+  expect_identical(evinf:::evinf_gpd_tail_correction(50, 50, a, "inv"), rep(0, 4))
+  expect_identical(evinf:::evinf_gpd_tail_correction(50, 50, a, "log"), rep(0, 4))
+  expect_equal(evinf:::evinf_gpd_harmonic(50, 50, a), 50 * (1 / a + 1), tolerance = 1e-14)
+  expect_equal(evinf:::evinf_gpd_explog(50, 50, a), 50 * exp(1 / a), tolerance = 1e-14)
+})
+
+test_that("predict()/fitted()/residuals() take a gpd fit (round15 E4)", {
+  fits <- gpd_family_fits()
+  fits$boot <- gpd_ds_fit(bootstrap = TRUE)
+  types <- c("harmonic", "explog", "counts", "pareto_alpha", "evinf", "states", "all")
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    dp <- evinf:::evinf_dist_params(m)
+    cnt <- evinf:::evinf_hurdle_mean(dp$nb_mu, m$coef$Alpha.NB, m$family)
+    alpha <- evinf:::evinf_clamp_alpha_pl(dp$pl_alpha, 0.01, warn = FALSE)
+    expect_equal(
+      predict(m, type = "harmonic"),
+      dp$probabilities[, 2] * cnt +
+        dp$probabilities[, 3] * evinf:::evinf_gpd_harmonic(m$coef$C, dp$kappa, alpha),
+      tolerance = 1e-12, ignore_attr = TRUE, info = nm
+    )
+    expect_equal(
+      suppressWarnings(predict(m, type = "explog")),  # alpha_pl < 0.1 warns
+      dp$probabilities[, 2] * cnt +
+        dp$probabilities[, 3] * evinf:::evinf_gpd_explog(m$coef$C, dp$kappa, alpha),
+      tolerance = 1e-12, ignore_attr = TRUE, info = nm
+    )
+    expect_identical(fitted(m), predict(m, type = "harmonic"), info = nm)
+    expect_equal(residuals(m), m$data$y - predict(m, type = "harmonic"),
+                 ignore_attr = TRUE, info = nm)
+    # The stored tail summaries are the GPD's.
+    a <- evinf:::evinf_clamp_alpha_pl(m$fitted$alpha.pl, 0.01, warn = FALSE)
+    expect_equal(m$fitted$pl_median, m$coef$C + dp$kappa * (2^(1 / a) - 1),
+                 tolerance = 1e-12, ignore_attr = TRUE, info = nm)
+    expect_equal(m$fitted$pl_mean, ifelse(a > 1, m$coef$C + dp$kappa / (a - 1), NA),
+                 tolerance = 1e-12, ignore_attr = TRUE, info = nm)
+    expect_equal(m$fitted$pl_exp.E.log.y, evinf:::evinf_gpd_explog(m$coef$C, dp$kappa, a),
+                 tolerance = 1e-12, ignore_attr = TRUE, info = nm)
+
+    # At Beta.Scale = 0 every prediction type, residual and newdata path is
+    # the Pareto's.
+    g <- zero_scale(m)
+    p <- as_pareto_twin(g)
+    tps <- if (inherits(m, "evzinb")) c(types, "zi") else types
+    for (tp in tps) {
+      expect_equal(suppressWarnings(predict(g, type = tp)),
+                   suppressWarnings(predict(p, type = tp)), tolerance = 1e-12,
+                   info = paste(nm, tp))
+    }
+    nd <- m$data$data[c(2, 4, 6), ]
+    expect_equal(predict(g, newdata = nd, type = "quantile", quantile = c(0.5, 0.95)),
+                 predict(p, newdata = nd, type = "quantile", quantile = c(0.5, 0.95)))
+    expect_equal(predict(g, newdata = nd, type = "exceedance", threshold = c(10, 100)),
+                 predict(p, newdata = nd, type = "exceedance", threshold = c(10, 100)),
+                 tolerance = 1e-12)
+    expect_equal(residuals(g, type = "quantile", seed = 2),
+                 residuals(p, type = "quantile", seed = 2), tolerance = 1e-12)
+    if (!is.null(m$bootstraps)) {
+      for (tp in c("harmonic", "explog", "quantile")) {
+        expect_equal(suppressWarnings(predict(g, type = tp, confint = TRUE, quantile = 0.9)),
+                     suppressWarnings(predict(p, type = tp, confint = TRUE, quantile = 0.9)),
+                     tolerance = 1e-12, info = paste(nm, tp, "confint"))
+      }
+      expect_identical(predict(g, type = "draws", n_draws = 2, seed = 5,
+                               parameter_uncertainty = TRUE),
+                       predict(p, type = "draws", n_draws = 2, seed = 5,
+                               parameter_uncertainty = TRUE))
+      expect_no_error(predict(m, type = "harmonic", confint = TRUE, pred = "bootstrap_median"))
+    }
+  }
 })

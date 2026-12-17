@@ -347,7 +347,6 @@ terms.evinb <- function(x, component = "count", ...) {
 fitted.evzinb <- function(object,
                           type = c("harmonic", "explog", "counts", "pareto_alpha"),
                           ...) {
-  evinf_require_pareto(object, "fitted()")  # round14: until round 15
   type <- match.arg(type)
   stats::predict(object, type = type, ...)
 }
@@ -359,7 +358,6 @@ fitted.evinb <- fitted.evzinb
 #' @export
 residuals.evzinb <- function(object, type = c("response", "quantile"),
                              seed = NULL, newdata = NULL, ...) {
-  evinf_require_pareto(object, "residuals()")  # round14: until round 15
   type <- match.arg(type)
   if (is.null(newdata)) {
     y <- object$data$y
