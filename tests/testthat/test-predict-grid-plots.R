@@ -95,3 +95,45 @@ test_that("plot() needs a variable for states / prediction and bootstraps for co
   expect_error(plot(m0, type = "prediction"), "variable")
   expect_error(plot(m0, type = "coefficients"), "bootstrap = TRUE")
 })
+
+# round13h A1: 13g reported all-NA predict_grid(confint = TRUE) intervals on
+# sim_evzinb. The grid -> predict() path is sound (this test guards it, with
+# and without the exposure offset, and for the factor covariate g); the NA
+# rows came from plot(type = "prediction") drawing its ribbon over the
+# quantile series, which carry no interval (see the next test).
+test_that("predict_grid(confint = TRUE) is finite and brackets the estimate on sim_evzinb (round13h A1)", {
+  skip_on_cran()
+  data(sim_evzinb, package = "evinf", envir = environment())
+  ctrl <- evinf_control(c_search = "ascent")
+  fits <- list(
+    offset = evzinb(y ~ x1 + x2 + x3 + g + offset(log(exposure)),
+                    data = sim_evzinb, n_bootstraps = 30, boot_seed = 1,
+                    multicore = FALSE, control = ctrl),
+    plain = evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb,
+                   n_bootstraps = 30, boot_seed = 1, multicore = FALSE,
+                   control = ctrl)
+  )
+  for (nm in names(fits)) {
+    for (v in c("x1", "g")) {
+      g <- predict_grid(fits[[nm]], v, type = "harmonic", n = 10, confint = TRUE)
+      info <- paste(nm, v)
+      expect_true(all(is.finite(g$conf.low)), info = info)
+      expect_true(all(is.finite(g$conf.high)), info = info)
+      expect_true(all(g$conf.low <= g$estimate & g$estimate <= g$conf.high),
+                  info = info)
+    }
+  }
+  expect_identical(levels(predict_grid(fits$offset, "g", type = "harmonic")$value),
+                   c("a", "b", "c"))
+})
+
+test_that("plot(type = 'prediction') draws its ribbon without removed-row warnings (round13h A1)", {
+  skip_if_not_installed("ggplot2")
+  m <- fit_evzinb_fast(n_bootstraps = 5)
+  p <- plot(m, type = "prediction", variable = "x1")
+  expect_no_warning(ggplot2::ggplotGrob(p))
+  # the ribbon is the harmonic mean's interval only
+  ribbon <- Filter(function(l) inherits(l$geom, "GeomRibbon"), p$layers)
+  expect_length(ribbon, 1)
+  expect_true(all(is.finite(ribbon[[1]]$data$conf.low)))
+})

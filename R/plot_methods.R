@@ -122,7 +122,11 @@ evinf_plot_prediction <- function(x, variable, quantiles, ...) {
   p <- ggplot2::ggplot(dat, ggplot2::aes(.data$value, .data$estimate,
                                          colour = .data$type, fill = .data$type))
   if (has_boot) {
+    # round13h A1: only the harmonic series carries an interval; the quantile
+    # series have NA conf.low/conf.high, and mapping the ribbon over them made
+    # ggplot2 warn "Removed N rows ... geom_ribbon()".
     p <- p + ggplot2::geom_ribbon(
+      data = harm,
       ggplot2::aes(ymin = .data$conf.low, ymax = .data$conf.high),
       alpha = 0.15, colour = NA
     )
