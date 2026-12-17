@@ -77,8 +77,9 @@ readiness review and prepares the package for submission.
 ## Bug fixes
 
 * **`update()` keeps weights passed as a numeric vector** (round 13i). It
-  refitted such a model unweighted, without a message (`genevzinb2`:
-  log-likelihood -400.39 became -255.65). It now re-evaluates the `weights`
+  refitted such a model unweighted, without a message (`genevzinb2`
+  with weights `runif(n, 0.5, 2)`: log-likelihood -318.43 became -251.27,
+  the unweighted fit's). It now re-evaluates the `weights`
   expression where it is called, as it does `data`, and stops, naming the
   expression, if it cannot be found there (round13i C1).
 
