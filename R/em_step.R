@@ -216,15 +216,20 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
 
   par_end <- c(zc_new, pl_mult_new, nb_new, alpha_new, pl_new)
 
+  par_new <- list(
+    Beta.multinom.ZC = zc_new,
+    Beta.multinom.PL = pl_mult_new,
+    Beta.NB          = nb_new,
+    Alpha.NB         = alpha_new,
+    Beta.PL          = pl_new,
+    C                = c_pl
+  )
+  # round14 A3: the scale block of an ev = "gpd" fit (absent, not NULL, for
+  # ev = "pareto"). Carried at its starting value until round14 C.
+  par_new$Beta.Scale <- par$Beta.Scale
+
   list(
-    par = list(
-      Beta.multinom.ZC = zc_new,
-      Beta.multinom.PL = pl_mult_new,
-      Beta.NB          = nb_new,
-      Alpha.NB         = alpha_new,
-      Beta.PL          = pl_new,
-      C                = c_pl
-    ),
+    par = par_new,
     par_end          = par_end,
     max_abs_par_diff = max(abs(par_end - par_start)),
     delta_par        = par_end - par_start,

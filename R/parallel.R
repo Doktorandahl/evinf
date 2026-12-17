@@ -461,6 +461,9 @@ evinf_boot_spec <- function(full_run) {
   spec$offset_nb <- full_run$offset_nb
   spec$offset_zc <- full_run$offset_zc
   spec$offset_pl_mult <- full_run$offset_pl_mult
+  # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
+  spec$data$x.sc <- full_run$data$x.sc
+  spec$offset_sc <- full_run$offset_sc
   spec$weights   <- full_run$weights
   spec$has_weights <- isTRUE(full_run$has_weights)  # round10 0.5
   spec$family    <- full_run$family

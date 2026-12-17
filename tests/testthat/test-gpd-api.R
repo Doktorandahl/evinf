@@ -30,6 +30,19 @@ test_that("evinf_family() takes ev = 'pareto' / 'gpd' (round14 A1)", {
   expect_identical(m$family$count, "poisson")
 })
 
+test_that("formula_scale is validated (round14 A2)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  expect_error(
+    suppressMessages(evzinb(y ~ x1, data = g2, formula_scale = ~ x1, bootstrap = FALSE)),
+    "evinf_family\\(ev = \"gpd\"\\)"
+  )
+  expect_error(
+    suppressMessages(evinb(y ~ x1, data = g2, formula_scale = ~ x1, bootstrap = FALSE)),
+    "evinf_family\\(ev = \"gpd\"\\)"
+  )
+  expect_error(gpd_fit(formula_scale = "x1"), "must be NULL or a formula")
+})
+
 test_that("kappa_floor and init.Beta.Scale are validated and stored (round14 A3, A4)", {
   expect_identical(evinf_control()$kappa_floor, 0.1)
   expect_identical(evinf_control(kappa_floor = 1)$kappa_floor, 1)
@@ -42,5 +55,38 @@ test_that("kappa_floor and init.Beta.Scale are validated and stored (round14 A3,
   old <- evinf_control()
   old$kappa_floor <- NULL
   expect_identical(evinf:::validate_evinf_control(old)$kappa_floor, 0.1)
+})
+
+test_that("formula_scale defaults to ~ 1, not formula_nb (round14 A2, D3)", {
+  m <- gpd_fit()
+  expect_identical(names(m$coef$Beta.Scale), "(Intercept)")
+  expect_identical(attr(terms(m$formulas$formula_scale), "term.labels"), character(0))
+  # One-sided formulas get the count formula's response.
+  expect_identical(all.vars(m$formulas$formula_scale), "y")
+})
+
+test_that("formula_scale handles factors, offsets and NA like formula_pareto (round14 A2)", {
+  d <- genevzinb2_factor()
+  d$pop <- exp(seq(-0.5, 0.5, length.out = nrow(d)))
+  d$x4 <- d$x1
+  d$x4[c(3, 7)] <- NA
+  m <- gpd_fit(formula_scale = ~ g + x4 + offset(log(pop)), data = d)
+  # Rows with NA in a scale-only variable are dropped from every component.
+  expect_identical(nrow(m$data$data), nrow(d) - 2L)
+  expect_identical(length(m$data$y), nrow(d) - 2L)
+  expect_identical(nrow(m$data$x.sc), nrow(d) - 2L)
+  expect_identical(m$xlevels$scale$g, c("a", "b", "c"))
+  expect_identical(names(m$coef$Beta.Scale), c("(Intercept)", "gb", "gc", "x4"))
+  expect_equal(m$offset_sc, log(d$pop[-c(3, 7)]))
+  expect_false("offset(log(pop))" %in% colnames(m$data$x.sc))
+})
+
+test_that("evinb() takes ev = 'gpd' and formula_scale (round14 A2)", {
+  m <- gpd_fit(formula_scale = ~ x2, fn = evinf::evinb)
+  expect_s3_class(m, "evinb")
+  expect_identical(names(m$coef$Beta.Scale), c("(Intercept)", "x2"))
+  expect_identical(m$family$ev, "gpd")
+  mp <- fit_evinb_fast(bootstrap = FALSE)
+  expect_identical(length(m$par.all), length(mp$par.all) + 2L)
 })
 

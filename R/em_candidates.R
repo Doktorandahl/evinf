@@ -95,7 +95,10 @@ em_c_candidates <- function(y, c.lim, prune.c.range) {
 #'   (the extended numeric matrices), \code{offset}, \code{offset_zc},
 #'   \code{offset_pl_mult} (length-\code{n} numeric, zero when not supplied),
 #'   \code{weights} (length-\code{n} numeric, one when not supplied) and
-#'   \code{has_weights} (logical, \code{FALSE} when not supplied).
+#'   \code{has_weights} (logical, \code{FALSE} when not supplied). For an
+#'   \code{ev = "gpd"} fit (round14 A2: \code{x_obj$X.Scale} present) also
+#'   \code{sc}, the extended scale design, and \code{offset_sc}; both are
+#'   \code{NULL} otherwise.
 #'
 #' @seealso \code{\link{evzinb}()}, \code{\link{evinb}()}
 #' @keywords internal
@@ -117,6 +120,10 @@ em_extend_design <- function(x_obj, n) {
     # fit skips the w(i)*/w% multiplication entirely instead of multiplying
     # by a vector of exact 1s, which restores bit-identity with fits from
     # before round9 D.2 -- see log_lik_fun()'s comment in src/evinf.cpp.
-    has_weights    = isTRUE(x_obj$has_weights)
+    has_weights    = isTRUE(x_obj$has_weights),
+    # round14 A2: the scale block of an ev = "gpd" fit; NULL (absent) for
+    # ev = "pareto", whose C++ path never reads it.
+    sc             = if (is.null(x_obj$X.Scale)) NULL else extend(x_obj$X.Scale),
+    offset_sc      = if (is.null(x_obj$X.Scale)) NULL else zero_default(x_obj$offset.sc)
   )
 }

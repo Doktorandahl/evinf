@@ -209,7 +209,7 @@ evinf_ascent_failed <- function(asc) {
 # coefficient zero (evzinb() / evinb() without init.Beta.*)? Under evinb()
 # the zero block is held at its own fixed value and is not checked.
 evinf_is_default_start <- function(ini.val, model = "evzinb") {
-  blocks <- c("Beta.multinom.PL", "Beta.NB", "Beta.PL")
+  blocks <- c("Beta.multinom.PL", "Beta.NB", "Beta.PL", "Beta.Scale")
   if (!identical(model, "evinb")) blocks <- c("Beta.multinom.ZC", blocks)
   b <- unlist(ini.val[blocks])
   length(b) > 0L && all(b == 0)

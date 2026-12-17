@@ -284,12 +284,14 @@ em_fit <- function(y, x.obj, ini.val, control,
   # count state -- dropped from par.all entirely (not merely fixed), so
   # npar/AIC/BIC/LR degrees of freedom shrink by one and it never appears in
   # coef()/vcov()/confint()/tidy() downstream (evinf_flatten_coef()).
+  # round14 A3: an ev = "gpd" fit's scale block follows Beta.PL (and is
+  # absent, so c() adds nothing, for ev = "pareto").
   par.all <- if (family$count == "poisson") {
     c(final.val$Beta.multinom.ZC, final.val$Beta.multinom.PL, final.val$Beta.NB,
-      final.val$Beta.PL, final.val$C)
+      final.val$Beta.PL, final.val$Beta.Scale, final.val$C)
   } else {
     c(final.val$Beta.multinom.ZC, final.val$Beta.multinom.PL, final.val$Beta.NB,
-      final.val$Alpha.NB, final.val$Beta.PL, final.val$C)
+      final.val$Alpha.NB, final.val$Beta.PL, final.val$Beta.Scale, final.val$C)
   }
   n.par <- length(par.all)
 
@@ -344,6 +346,8 @@ em_fit <- function(y, x.obj, ini.val, control,
     AIC              = 2 * n.par - 2 * func.val,
     loglik_recomputed = loglik_recomputed
   )
+  # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
+  out$x.sc <- x.obj$X.Scale
   # Only on such a fit, so every other fit is unchanged.
   if (c_profile_nonfinite) {
     out$c_profile_nonfinite <- TRUE

@@ -53,6 +53,8 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     Beta.PL          = ini.val$Beta.PL,
     C                = ini.val$C
   )
+  # round14 A3: absent for ev = "pareto".
+  par$Beta.Scale <- ini.val$Beta.Scale
 
   max_abs_par_diff <- 100
   i_em <- 1L
@@ -114,6 +116,9 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     n_em_steps  = i_em - 1L,
     scaled_stop = n_scaled_stop > 0L
   )
+  if (!is.null(par$Beta.Scale)) {
+    out$par.mat$Beta.Scale <- as.numeric(par$Beta.Scale)
+  }
   if (!is.null(abandon)) {
     out$abandoned <- abandoned
   }

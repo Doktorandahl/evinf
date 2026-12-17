@@ -22,7 +22,11 @@ evinf_object_xobj <- function(object) {
     offset.zc      = object$offset_zc %||% rep(0, n),
     offset.pl_mult = object$offset_pl_mult %||% rep(0, n),
     weights        = object$weights %||% rep(1, n),
-    has_weights    = isTRUE(object$has_weights)
+    has_weights    = isTRUE(object$has_weights),
+    # round14 A2: the scale design of an ev = "gpd" fit (NULL otherwise, as
+    # em_extend_design() expects).
+    X.Scale        = object$data$x.sc,
+    offset.sc      = if (!is.null(object$data$x.sc)) object$offset_sc %||% rep(0, n)
   )
 }
 
@@ -34,7 +38,8 @@ evinf_object_ini_val <- function(object) {
     Beta.NB          = as.numeric(object$coef$Beta.NB),
     Alpha.NB         = object$coef$Alpha.NB %||% object$control$init.Alpha.NB %||% 0.01,
     Beta.PL          = as.numeric(object$coef$Beta.PL),
-    C                = object$coef$C
+    C                = object$coef$C,
+    Beta.Scale       = if (!is.null(object$coef$Beta.Scale)) as.numeric(object$coef$Beta.Scale)
   )
 }
 
