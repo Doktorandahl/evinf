@@ -21,7 +21,7 @@ readiness review and prepares the package for submission.
   `1e-4`; mean coverage of 90% intervals rises from 0.841 to 0.864
   (percentile) and from 0.855 to 0.882 (normal) at n = 1000, and from 0.823
   to 0.871 and 0.843 to 0.897 at n = 3000. Bootstrap time is 2.1-2.4 times,
-  and full-sample time 1.2-1.45 times, what it was. Default fits move
+  and full-sample time 1.15-1.45 times, what it was. Default fits move
   slightly: `sim_evzinb` (offset) -2351.7025 -> -2351.6999, `sim_evinb`
   -2715.1903 -> -2715.1892, `hks` (three covariates) -6107.6875 ->
   -6107.6868, every one at the same `C_EV`; the largest coefficient change
