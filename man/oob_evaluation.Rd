@@ -43,7 +43,10 @@ Out of bag predictive performance of EVZINB and EVINB models
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 oob_evaluation(model)
 }
 }

@@ -47,8 +47,15 @@ Tidy function for nbboot
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-zinb_comp <- compare_models(model)
-tidy(zinb_comp$nb)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+# Fit only the competitor shown here. init_theta starts glm.nb() near its
+# estimate (about 0.29) rather than from a Poisson fit, which need not
+# converge on every resample.
+nb_comp <- compare_models(model, zinb_comparison = FALSE,
+                          init_theta = 0.3)
+tidy(nb_comp$nb)
 }
 }

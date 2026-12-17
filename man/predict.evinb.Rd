@@ -157,7 +157,10 @@ fixed plan.
 \examples{
 \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+               boot_seed = 1, control = evinf_control(c_search = "ascent"))
 predict(model)
 predict(model, type='all', quantile = 0.9) # all available predicted values
 predict(model, type='quantile', quantile = c(.5, .9, .99)) # several quantiles (H.3)

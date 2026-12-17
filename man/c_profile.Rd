@@ -38,7 +38,8 @@ candidates the search evaluated are included.
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1)
 c_profile(model)
 }
 }

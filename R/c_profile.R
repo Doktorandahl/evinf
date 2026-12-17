@@ -28,7 +28,8 @@
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1)
 #' c_profile(model)
 #' }
 c_profile <- function(object) {
@@ -53,7 +54,8 @@ c_profile <- function(object) {
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1)
 #' plot_c_profile(model)
 #' }
 plot_c_profile <- function(object) {

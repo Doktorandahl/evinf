@@ -39,7 +39,10 @@
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' tidy(model)
 #'
 #' # multi-component table with modelsummary
@@ -57,9 +60,12 @@
 #' data(hks)
 #' # The default C_EV search (c_search = "profile") takes about 30 s on hks
 #' # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
+#' # c.lim narrows its candidates to a range around the profile maximum
+#' # (C_EV = 98), where the ascent finds it.
 #' hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
 #'                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-#'                   control = evinf_control(c_search = "ascent"))
+#'                   control = evinf_control(c_search = "ascent",
+#'                                         c.lim = c(60, 150)))
 #' tidy(hks_mod)
 #' }
 tidy.evzinb <- function(x,
@@ -114,7 +120,10 @@ tidy.evzinb <- function(x,
 #' @examples
 #' \donttest{
 #' data(sim_evinb)
-#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+#'                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' tidy(model)
 #' }
 tidy.evinb <- function(x,

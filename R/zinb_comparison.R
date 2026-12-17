@@ -71,18 +71,29 @@ inv <- function(x){
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#' compare_models(model)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#' # init_theta starts glm.nb() near its estimate (about 0.29) rather than
+#' # from a Poisson fit, which need not converge on every resample.
+#' compare_models(model, init_theta = 0.3)
 #' }
 #'
 #' \donttest{
 #' data(hks)
 #' # The default C_EV search (c_search = "profile") takes about 30 s on hks
 #' # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
+#' # c.lim narrows its candidates to a range around the profile maximum
+#' # (C_EV = 98), where the ascent finds it.
 #' hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
 #'                   formula_pareto = ~ log1p(troopLag),
 #'                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-#'                   control = evinf_control(c_search = "ascent"))
+#'                   control = evinf_control(c_search = "ascent",
+#'                                         c.lim = c(60, 150)))
+#' # glm.nb() does not converge on hks (theta is about 0.04) and warns so: the
+#' # negative binomial competitor cannot fit this tail, which is part of
+#' # what the comparison shows.
 #' cmp <- compare_models(hks_mod)
 #' compare_fit(cmp)
 #' }

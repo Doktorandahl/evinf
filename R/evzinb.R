@@ -478,13 +478,11 @@ run_evzinb <- function(
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#'
 #' # sim_evzinb was drawn with the exposure as an offset in the count state
 #' # (see ?sim_evzinb); this is the model it was drawn from.
-#' model_exp <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
-#'                     data = sim_evzinb, bootstrap = FALSE)
-#' coef(model_exp)
+#' model <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+#'                 data = sim_evzinb, n_bootstraps = 5, boot_seed = 1)
+#' coef(model)
 #' }
 #'
 #' # Peacekeeping and one-sided violence, with an in-formula log1p() transform
