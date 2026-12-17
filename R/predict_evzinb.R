@@ -244,7 +244,8 @@ evinf_predict_one_boot <- function(b, newdata, quantile, want_q, evzinb, nd_id,
 evinf_predict_engine <- function(object, newdata, type, pred, quantile,
                                  confint, conf_level, multicore, ncores,
                                  return_bootstraps, exclude_degenerate,
-                                 evzinb, clamp_alpha_pl = FALSE) {
+                                 evzinb, clamp_alpha_pl = FALSE,
+                                 ci_type = "percentile") {
   valid_types <- if (evzinb) {
     c('harmonic', 'explog', 'counts', 'pareto_alpha', 'zi', 'evinf',
       'count_state', 'states', 'all', 'quantile')
@@ -450,20 +451,27 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
         "Confidence interval prediction only available for vector predictions (not 'states' or 'all')"
       )
     }
-    qs <- c((1 - conf_level) / 2, 1 - (1 - conf_level) / 2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- NULL
+    if (ci_type != "percentile") {
+      theta_ci <- if (pred == "original") {
+        if (type == "quantile") q else .evinf_predict_ci_spec[[type]]$estimate(environment())
+      } else {
+        evinf_predict_engine(
+          object, newdata = newdata, type = type, pred = "original",
+          quantile = quantile, confint = FALSE, conf_level = conf_level,
+          multicore = multicore, ncores = ncores, return_bootstraps = FALSE,
+          exclude_degenerate = exclude_degenerate, evzinb = evzinb,
+          clamp_alpha_pl = clamp_alpha_pl
+        )
+      }
+    }
 
     if (type %in% names(.evinf_predict_ci_spec)) {
       spec <- .evinf_predict_ci_spec[[type]]
       boot_list <- get(spec$boot)
-      col <- spec$boot_col
-      ci <- boot_list %>%
-        dplyr::bind_rows() %>%
-        dplyr::group_by(.data$id) %>%
-        dplyr::summarize(
-          ci_lb = quantile(.data[[col]], qs[1]),
-          ci_ub = quantile(.data[[col]], qs[2])
-        ) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(boot_list, spec$boot_col, conf_level, ci_type, theta_ci)
       result <- dplyr::bind_cols(spec$out_tibble(spec$estimate(environment())), ci)
       if (type == 'explog') {
         attr(result, "clamp_alpha_pl") <- resolved_clamp_alpha_pl
@@ -483,14 +491,7 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
       warning(
         'Confidence interval prediction with Quantiles may yield unstable results'
       )
-      ci <- q_boot %>%
-        dplyr::bind_rows() %>%
-        dplyr::group_by(.data$id) %>%
-        dplyr::summarize(
-          ci_lb = quantile(.data$q, qs[1]),
-          ci_ub = quantile(.data$q, qs[2])
-        ) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q', 100 * quantile)
       if (return_bootstraps) {
         return(list(
@@ -567,6 +568,7 @@ evinf_predict_engine <- function(object, newdata, type, pred, quantile,
 #' @param pred Type of prediction to be used, defaults to the original prediction from the fitted model, with alternatives being the bootstrapped median or mean. Note that bootstrap mean may yield infinite values, especially when doing quantile prediction
 #' @param confint Should confidence intervals be made for the predictions? Note: only available for vector type predictions and not 'states', 'all' or 'distribution'.
 #' @param conf_level What confidence level should be used for confidence intervals
+#' @param ci_type The bootstrap interval for `confint = TRUE`: `"percentile"` (the default), `"basic"`, `"normal"` or `"bc"`; see [confint.evzinb()] for what each assumes. All but the percentile are centred on the original fit's prediction (also with `pred = "bootstrap_median"`).
 #' @param return_bootstraps Should the bootstrapped predictions be returned as well? Useful for further custom analyses of the bootstrapped predictions.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
 #' @param support (round10 H.2) `type = 'distribution'` only: shared support (vector of `y` values) for every row. `NULL` (default) uses `0:K`, `K` the ceiling of the 0.999 mixture quantile of the heaviest-tailed row, capped at `max_support`.
@@ -626,6 +628,7 @@ predict.evzinb <- function(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.95,
+  ci_type = c('percentile', 'basic', 'normal', 'bc'),
   multicore = NULL,
   ncores = NULL,
   return_bootstraps = FALSE,
@@ -660,7 +663,8 @@ predict.evzinb <- function(
     exclude_degenerate = exclude_degenerate, support = support,
     max_support = max_support, format = format, threshold = threshold,
     n_draws = n_draws, parameter_uncertainty = parameter_uncertainty,
-    seed = seed, keep = keep, clamp_alpha_pl = clamp_alpha_pl, evzinb = TRUE
+    seed = seed, keep = keep, clamp_alpha_pl = clamp_alpha_pl, evzinb = TRUE,
+    ci_type = match.arg(ci_type)
   )
 }
 
@@ -698,6 +702,7 @@ predict.evzinb <- function(
 #' @param pred Type of prediction to be used, defaults to the original prediction from the fitted model, with alternatives being the bootstrapped median or mean. Note that bootstrap mean may yield infinite values, especially when doing quantile prediction
 #' @param confint Should confidence intervals be made for the predictions? Note: only available for vector type predictions and not 'states', 'all' or 'distribution'.
 #' @param conf_level What confidence level should be used for confidence intervals
+#' @param ci_type The bootstrap interval for `confint = TRUE`: `"percentile"` (the default), `"basic"`, `"normal"` or `"bc"`; see [confint.evzinb()] for what each assumes. All but the percentile are centred on the original fit's prediction (also with `pred = "bootstrap_median"`).
 #' @param return_bootstraps Should the bootstrapped predictions be returned as well? Useful for further custom analyses of the bootstrapped predictions.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
 #' @param support (round10 H.2) `type = 'distribution'` only: shared support (vector of `y` values) for every row. `NULL` (default) uses `0:K`, `K` the ceiling of the 0.999 mixture quantile of the heaviest-tailed row, capped at `max_support`.
@@ -755,6 +760,7 @@ predict.evinb <- function(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.95,
+  ci_type = c('percentile', 'basic', 'normal', 'bc'),
   multicore = NULL,
   ncores = NULL,
   return_bootstraps = FALSE,
@@ -789,7 +795,8 @@ predict.evinb <- function(
     exclude_degenerate = exclude_degenerate, support = support,
     max_support = max_support, format = format, threshold = threshold,
     n_draws = n_draws, parameter_uncertainty = parameter_uncertainty,
-    seed = seed, keep = keep, clamp_alpha_pl = clamp_alpha_pl, evzinb = FALSE
+    seed = seed, keep = keep, clamp_alpha_pl = clamp_alpha_pl, evzinb = FALSE,
+    ci_type = match.arg(ci_type)
   )
 }
 

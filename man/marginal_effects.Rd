@@ -19,7 +19,8 @@ marginal_effects(
   exclude_degenerate = TRUE,
   multicore = NULL,
   ncores = NULL,
-  clamp_alpha_pl = FALSE
+  clamp_alpha_pl = FALSE,
+  ci_type = c("percentile", "basic", "normal", "bc")
 )
 }
 \arguments{
@@ -86,6 +87,8 @@ restored on exit.}
 \item{clamp_alpha_pl}{(round11 A4) \code{type = "explog"} only; forwarded to
 \code{predict()} for both the point estimate and every bootstrap
 replicate. See \code{?predict.evzinb}.}
+
+\item{ci_type}{The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}, about the full-model effect; see \code{\link{confint.evzinb}}.}
 }
 \value{
 A tibble with columns \code{variable}, \code{contrast}, \code{type},

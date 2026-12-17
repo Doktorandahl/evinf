@@ -10,6 +10,7 @@
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
@@ -75,6 +76,7 @@ tidy.evzinb <- function(x,
                         p_value = c('bootstrapped', 'approx', 'none'),
                         confint = c('none', 'bootstrapped', 'approx'),
                         conf_level = 0.95,
+                        ci_type = c('percentile', 'basic', 'normal', 'bc'),
                         approx_t_value = TRUE,
                         symmetric_bootstrap_p = TRUE,
                         exclude_degenerate = TRUE,
@@ -82,6 +84,7 @@ tidy.evzinb <- function(x,
   coef_type <- match.arg(coef_type, c('original', 'bootstrap_mean', 'bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))
+  ci_type <- match.arg(ci_type)
   component <- normalize_component(component, c('all', 'count', 'zero', 'evi', 'pareto'))
 
   evinf_tidy_engine(
@@ -91,7 +94,7 @@ tidy.evzinb <- function(x,
     coef_type = coef_type, standard_error = standard_error, p_value = p_value,
     confint = confint, conf_level = conf_level, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p,
-    exclude_degenerate = exclude_degenerate
+    exclude_degenerate = exclude_degenerate, ci_type = ci_type
   )
 }
 
@@ -107,6 +110,7 @@ tidy.evzinb <- function(x,
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
@@ -133,6 +137,7 @@ tidy.evinb <- function(x,
                        p_value = c('bootstrapped', 'approx', 'none'),
                        confint = c('none', 'bootstrapped', 'approx'),
                        conf_level = 0.95,
+                       ci_type = c('percentile', 'basic', 'normal', 'bc'),
                        approx_t_value = TRUE,
                        symmetric_bootstrap_p = TRUE,
                        exclude_degenerate = TRUE,
@@ -140,6 +145,7 @@ tidy.evinb <- function(x,
   coef_type <- match.arg(coef_type, c('original', 'bootstrap_mean', 'bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))
+  ci_type <- match.arg(ci_type)
   component <- normalize_component(component, c('all', 'count', 'evi', 'pareto'))
 
   evinf_tidy_engine(
@@ -149,7 +155,7 @@ tidy.evinb <- function(x,
     coef_type = coef_type, standard_error = standard_error, p_value = p_value,
     confint = confint, conf_level = conf_level, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p,
-    exclude_degenerate = exclude_degenerate
+    exclude_degenerate = exclude_degenerate, ci_type = ci_type
   )
 }
 
@@ -157,7 +163,8 @@ tidy.evinb <- function(x,
 # Shared engine for tidy.evzinb() / tidy.evinb().
 evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
                               p_value, confint, conf_level, approx_t_value,
-                              symmetric_bootstrap_p, exclude_degenerate = TRUE) {
+                              symmetric_bootstrap_p, exclude_degenerate = TRUE,
+                              ci_type = "percentile") {
 
   has_zi <- 'zero' %in% y_levels
   has_boot <- !is.null(x$bootstraps)
@@ -247,19 +254,9 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
       tab <- tab %>% dplyr::mutate(
         p.value = 2 * pt(abs(.data$estimate / .data$std.error), df = err_df, lower.tail = FALSE))
     }
-    if (confint == 'bootstrapped') {
-      qs <- c((1 - conf_level) / 2, 1 - (1 - conf_level) / 2)
-      ci <- boot %>%
-        dplyr::group_by(.data$term) %>%
-        dplyr::summarize(conf.low = stats::quantile(.data$value, qs[1], names = FALSE),
-                         conf.high = stats::quantile(.data$value, qs[2], names = FALSE))
-      tab <- tab %>% dplyr::left_join(ci, by = 'term')
-    } else if (confint == 'approx') {
-      crit <- stats::qt(1 - (1 - conf_level) / 2, df = err_df)
-      tab <- tab %>% dplyr::mutate(conf.low = .data$estimate - crit * .data$std.error,
-                                   conf.high = .data$estimate + crit * .data$std.error)
-    }
-    tab
+    # round13i B1: the interval of `ci_type`, about the full-sample estimate.
+    evinf_boot_confint(tab, boot, confint, conf_level, err_df, ci_type,
+                       est = stats::setNames(as.numeric(spec$est), spec$names))
   }
 
   if (component != 'all') {

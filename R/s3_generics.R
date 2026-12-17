@@ -136,12 +136,49 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' @param object A fitted model with bootstraps.
 #' @param parm Which parameters (names as in \code{coef(object)}); default all.
 #' @param level Confidence level.
-#' @param type \code{"percentile"} (bootstrap percentile intervals, the default)
-#'   or \code{"approx"} (\code{estimate +/- qnorm() * sqrt(diag(vcov))}).
+#' @param type The interval, from the bootstrap draws \eqn{\theta^*} and the
+#'   estimate \eqn{\hat\theta}; \eqn{q_p} is the \eqn{p} quantile of the
+#'   draws and \eqn{a = (1 - level)/2}:
+#'   \describe{
+#'     \item{\code{"percentile"} (the default)}{\eqn{[q_a, q_{1-a}]}. Assumes
+#'       a transformation exists that makes the estimator's distribution
+#'       symmetric about the truth, with no bias.}
+#'     \item{\code{"basic"}}{\eqn{[2\hat\theta - q_{1-a}, 2\hat\theta - q_a]}.
+#'       Assumes \eqn{\hat\theta - \theta} is distributed as
+#'       \eqn{\theta^* - \hat\theta}; corrects a bias the draws reproduce,
+#'       and doubles one the replicates add.}
+#'     \item{\code{"normal"}}{\eqn{\hat\theta \pm z_{1-a} \cdot sd(\theta^*)}.
+#'       Assumes a normal, unbiased estimator; uses only the draws' spread.
+#'       \code{"approx"}, the earlier name, is accepted as a synonym.}
+#'     \item{\code{"bc"}}{Bias-corrected percentile: \eqn{[q_{p_1}, q_{p_2}]},
+#'       \eqn{p_{1,2} = \Phi(2 z_0 \pm z_{1-a})}, \eqn{z_0 = \Phi^{-1}} of the
+#'       share of draws below \eqn{\hat\theta} (a tie counts one half).
+#'       Assumes a normalising transformation with a constant bias; no
+#'       acceleration (BCa) term.}
+#'   }
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate
 #'   (default \code{TRUE}); see \code{\link{evinf_control}}.
 #' @param ... Unused.
 #' @return A two-column matrix.
+#' @section Coverage:
+#' In a simulation on the \code{sim_evzinb} design (100 data sets of
+#' \eqn{n = 1000}, 100 replicates, the true model, 90\% intervals; round
+#' 13i, \code{dev/round13i}), the percentile intervals covered 0.84 on
+#' average over the 13 coefficients: about nominal for the count component,
+#' 0.76--0.82 for the zero and extreme-value intercepts and slopes. The cause
+#' is mostly the replicates, not the interval: each starts at the full-sample
+#' estimate and stops at \code{max.diff.par}, which in the mixing directions
+#' is before it has moved far enough, so the bootstrap spread is 75--82\% of
+#' the estimator's. More replicates (500) changed nothing; replicates run to
+#' \code{max.diff.par / 100} restored the spread (ratio 0.92--1.03) and
+#' raised mean coverage to 0.87 (percentile) and 0.89 (normal), at five
+#' times the bootstrap time. The Pareto intercept's remaining shortfall is a
+#' finite-sample bias of the estimator (+0.08, 0.4 standard errors), which no
+#' interval type removes. \code{"normal"} covered best, with default and
+#' with tightly converged replicates; \code{"basic"} and \code{"bc"} did
+#' not improve on \code{"percentile"}. With a thin extreme-value component
+#' (about 50 rows in that state here), read the zero and extreme-value
+#' intervals as somewhat too narrow.
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
@@ -154,8 +191,12 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' }
 #' @export
 confint.evzinb <- function(object, parm, level = 0.95,
-                           type = c("percentile", "approx"),
+                           type = c("percentile", "basic", "normal", "bc"),
                            exclude_degenerate = TRUE, ...) {
+  # round13i B1: "approx", the earlier name, is "normal".
+  if (identical(type, "approx")) {
+    type <- "normal"
+  }
   type <- match.arg(type)
   est <- coef(object, "all")
   m <- evinf_boot_coef_matrix(object, exclude_degenerate)
@@ -165,14 +206,7 @@ confint.evzinb <- function(object, parm, level = 0.95,
   a <- (1 - level) / 2
   labs <- paste0(format(100 * c(a, 1 - a), trim = TRUE), " %")
 
-  if (type == "percentile") {
-    ci <- t(apply(m[, parm, drop = FALSE], 2L, stats::quantile,
-                  probs = c(a, 1 - a), names = FALSE))
-  } else {
-    se <- sqrt(diag(stats::cov(m)))[parm]
-    z <- stats::qnorm(1 - a)
-    ci <- cbind(est[parm] - z * se, est[parm] + z * se)
-  }
+  ci <- evinf_boot_interval(est[parm], m[, parm, drop = FALSE], level, type)
   colnames(ci) <- labs
   rownames(ci) <- parm
   ci
@@ -181,9 +215,9 @@ confint.evzinb <- function(object, parm, level = 0.95,
 #' @rdname confint.evzinb
 #' @export
 confint.evinb <- function(object, parm, level = 0.95,
-                          type = c("percentile", "approx"),
+                          type = c("percentile", "basic", "normal", "bc"),
                           exclude_degenerate = TRUE, ...) {
-  confint.evzinb(object, parm = parm, level = level, type = match.arg(type),
+  confint.evzinb(object, parm = parm, level = level, type = type,
                  exclude_degenerate = exclude_degenerate, ...)
 }
 

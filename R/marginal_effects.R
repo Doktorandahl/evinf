@@ -190,6 +190,7 @@ evinf_classify_variable <- function(variable, formulas) {
 #' @param delta Covariate increase for \code{method = "difference"} (default
 #'   \code{1} unit; pass e.g. \code{sd(x)} for a one-SD change).
 #' @param conf_level Confidence level for the bootstrap intervals.
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}, about the full-model effect; see \code{\link{confint.evzinb}}.
 #' @param newdata Data to average over (default: the estimation data).
 #' @inheritParams evzinb
 #' @param n_max For \code{type = "quantile"} only: cap the number of rows the
@@ -256,8 +257,10 @@ marginal_effects <- function(object, variables = NULL,
                              newdata = NULL, n_max = 500,
                              exclude_degenerate = TRUE,
                              multicore = NULL, ncores = NULL,
-                             clamp_alpha_pl = FALSE) {
+                             clamp_alpha_pl = FALSE,
+                             ci_type = c("percentile", "basic", "normal", "bc")) {
   type <- match.arg(type)
+  ci_type <- match.arg(ci_type)
   # type = "quantile" defaults to a one-unit difference (the derivative of a
   # quantile is numerically unstable on bootstrap fits with tiny Pareto alpha).
   method <- if (missing(method) && type == "quantile") "difference"
@@ -408,6 +411,16 @@ marginal_effects <- function(object, variables = NULL,
         (hi - lo) / (2 * stats::qnorm(qs[2]))
       } else {
         apply(bmat, 2L, stats::sd, na.rm = TRUE)
+      }
+      # round13i B1: another interval type, about the full-model effect (the
+      # quantile effect's std.error above stays the percentile-based scale).
+      if (ci_type != "percentile" && nrow(bmat) > 1) {
+        ci <- t(vapply(seq_along(e), function(k) {
+          x <- bmat[, k]
+          evinf_boot_interval(e[[k]], x[!is.na(x)], conf_level, ci_type)[1, ]
+        }, numeric(2)))
+        lo <- ci[, 1]
+        hi <- ci[, 2]
       }
 
       rows[[length(rows) + 1L]] <- tibble::tibble(

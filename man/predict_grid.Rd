@@ -15,7 +15,8 @@ predict_grid(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.9,
-  clamp_alpha_pl = FALSE
+  clamp_alpha_pl = FALSE,
+  ci_type = c("percentile", "basic", "normal", "bc")
 )
 }
 \arguments{
@@ -44,6 +45,8 @@ evenly spaced sequence (numeric) or all levels (factor).}
 
 \item{clamp_alpha_pl}{(round11 A4) \code{type = "explog"} only; forwarded to
 \code{predict()}. See \code{?predict.evzinb}.}
+
+\item{ci_type}{The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.}
 }
 \value{
 A tibble with columns \code{variable}, \code{value}, \code{type},

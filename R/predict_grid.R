@@ -31,6 +31,7 @@ evinf_hold_fixed <- function(x, fixed) {
 #' @param quantile Quantile for \code{type = "quantile"}.
 #' @param confint Add bootstrap confidence intervals (not for \code{"states"}).
 #' @param conf_level Confidence level.
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param clamp_alpha_pl (round11 A4) \code{type = "explog"} only; forwarded to
 #'   \code{predict()}. See \code{?predict.evzinb}.
 #'
@@ -66,7 +67,9 @@ predict_grid <- function(object, variable, values = NULL, n = 50, at = list(),
                          type = c("states", "harmonic", "explog", "quantile",
                                   "counts", "pareto_alpha"),
                          quantile = NULL, confint = FALSE, conf_level = 0.9,
-                         clamp_alpha_pl = FALSE) {
+                         clamp_alpha_pl = FALSE,
+                         ci_type = c("percentile", "basic", "normal", "bc")) {
+  ci_type <- match.arg(ci_type)
   fixed <- match.arg(fixed)
   type <- match.arg(type)
   if (!inherits(object, c("evzinb", "evinb"))) {
@@ -127,6 +130,10 @@ predict_grid <- function(object, variable, values = NULL, n = 50, at = list(),
   if (confint) {
     args$confint <- TRUE
     args$conf_level <- conf_level
+    # round13i B1: only when not the default, so the call is as before.
+    if (ci_type != "percentile") {
+      args$ci_type <- ci_type
+    }
   }
   pred <- do.call(stats::predict, args)
 

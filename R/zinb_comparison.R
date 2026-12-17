@@ -921,15 +921,17 @@ quantiles_from_hurdle <- function(quantile, hrd, newdata = NULL){
 #' @param quantile Quantile for quantile prediction
 #' @param confint Should confidence intervals be created?
 #' @param conf_level Confidence level when predicting with CIs
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.
 #' @param ... Not used
 #' 
 #' @importFrom rlang :=
 #'
 #' @return Predictions from zinbboot
 #' @export
-predict.zinbboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,...){
+predict.zinbboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,ci_type = c('percentile','basic','normal','bc'),...){
   
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
+  ci_type <- match.arg(ci_type)
   
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
 
@@ -1033,41 +1035,35 @@ predict.zinbboot <- function(object,newdata=NULL, type = c('predicted','counts',
     if(type %in% c('states','all')){
       stop("Confidence interval prediction only available for vector predictions (not 'states' or 'all')")
     }
-    qs <- c((1-conf_level)/2,1-(1-conf_level)/2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- if (ci_type != 'percentile') {
+      stats::predict(object, newdata = newdata, type = type, pred = 'original',
+                     quantile = quantile)
+    }
     
     if(type == 'predicted'){
-      ci <- prediction_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$pred,qs[1]),
-                         ci_ub = quantile(.data$pred,qs[2])) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prediction_boot, "pred", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(predicted=predicted),ci))
     }
    
     if(type == 'counts'){
-      ci <- cnts_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$count,qs[1]),
-                         ci_ub = quantile(.data$count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(cnts_boot, "count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(count=cnts$count),ci))
       
     }
     if(type == 'zi'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$pr_zc,qs[1]),
-                         ci_ub = quantile(.data$pr_zc,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_zc", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_zc=prbs$pr_zc),ci))
     }
   
     if(type == 'count_state'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$pr_count,qs[1]),
-                         ci_ub = quantile(.data$pr_count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_count=prbs$pr_count),ci))
     }
     if(type == 'quantile'){
       warning('Confidence interval prediction with Quantiles may yield unstable results')
-      ci <- q_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$q,qs[1]),
-                         ci_ub = quantile(.data$q,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q',100*quantile)
       return(dplyr::bind_cols(tibble::tibble(!!q_name:=q),ci))
     }
@@ -1118,15 +1114,17 @@ predict.zinbboot <- function(object,newdata=NULL, type = c('predicted','counts',
 #' @param quantile Quantile for quantile prediction
 #' @param confint Should confidence intervals be created?
 #' @param conf_level Confidence level when predicting with CIs
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.
 #' @param ... Not used
 #'
 #' @importFrom rlang :=
 #'
 #' @return Predictions from hurdleboot
 #' @export
-predict.hurdleboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,...){
+predict.hurdleboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,ci_type = c('percentile','basic','normal','bc'),...){
 
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
+  ci_type <- match.arg(ci_type)
 
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
 
@@ -1230,41 +1228,35 @@ predict.hurdleboot <- function(object,newdata=NULL, type = c('predicted','counts
     if(type %in% c('states','all')){
       stop("Confidence interval prediction only available for vector predictions (not 'states' or 'all')")
     }
-    qs <- c((1-conf_level)/2,1-(1-conf_level)/2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- if (ci_type != 'percentile') {
+      stats::predict(object, newdata = newdata, type = type, pred = 'original',
+                     quantile = quantile)
+    }
 
     if(type == 'predicted'){
-      ci <- prediction_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pred,qs[1]),
-                         ci_ub = quantile(.data$pred,qs[2])) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prediction_boot, "pred", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(predicted=predicted),ci))
     }
 
     if(type == 'counts'){
-      ci <- cnts_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$count,qs[1]),
-                         ci_ub = quantile(.data$count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(cnts_boot, "count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(count=cnts$count),ci))
 
     }
     if(type == 'zi'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pr_zc,qs[1]),
-                         ci_ub = quantile(.data$pr_zc,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_zc", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_zc=prbs$pr_zc),ci))
     }
 
     if(type == 'count_state'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pr_count,qs[1]),
-                         ci_ub = quantile(.data$pr_count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_count=prbs$pr_count),ci))
     }
     if(type == 'quantile'){
       warning('Confidence interval prediction with Quantiles may yield unstable results')
-      ci <- q_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$q,qs[1]),
-                         ci_ub = quantile(.data$q,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q',100*quantile)
       return(dplyr::bind_cols(tibble::tibble(!!q_name:=q),ci))
     }
@@ -1310,15 +1302,17 @@ predict.hurdleboot <- function(object,newdata=NULL, type = c('predicted','counts
 #' @param quantile Quantile for quantile prediction
 #' @param confint Should confidence intervals be created?
 #' @param conf_level Confidence level when predicting with CIs
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.
 #' @param ... Not used
 #'
 #' @importFrom rlang :=
 #'
 #' @return Predictions from zipboot
 #' @export
-predict.zipboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,...){
+predict.zipboot <- function(object,newdata=NULL, type = c('predicted','counts','zi','count_state','states','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,ci_type = c('percentile','basic','normal','bc'),...){
 
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
+  ci_type <- match.arg(ci_type)
 
   type <- match.arg(type,c('predicted','counts','zi','count_state','states','all', 'quantile'))
 
@@ -1422,41 +1416,35 @@ predict.zipboot <- function(object,newdata=NULL, type = c('predicted','counts','
     if(type %in% c('states','all')){
       stop("Confidence interval prediction only available for vector predictions (not 'states' or 'all')")
     }
-    qs <- c((1-conf_level)/2,1-(1-conf_level)/2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- if (ci_type != 'percentile') {
+      stats::predict(object, newdata = newdata, type = type, pred = 'original',
+                     quantile = quantile)
+    }
 
     if(type == 'predicted'){
-      ci <- prediction_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pred,qs[1]),
-                         ci_ub = quantile(.data$pred,qs[2])) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prediction_boot, "pred", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(predicted=predicted),ci))
     }
 
     if(type == 'counts'){
-      ci <- cnts_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$count,qs[1]),
-                         ci_ub = quantile(.data$count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(cnts_boot, "count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(count=cnts$count),ci))
 
     }
     if(type == 'zi'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pr_zc,qs[1]),
-                         ci_ub = quantile(.data$pr_zc,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_zc", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_zc=prbs$pr_zc),ci))
     }
 
     if(type == 'count_state'){
-      ci <- prbs_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pr_count,qs[1]),
-                         ci_ub = quantile(.data$pr_count,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prbs_boot, "pr_count", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(pr_count=prbs$pr_count),ci))
     }
     if(type == 'quantile'){
       warning('Confidence interval prediction with Quantiles may yield unstable results')
-      ci <- q_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$q,qs[1]),
-                         ci_ub = quantile(.data$q,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q',100*quantile)
       return(dplyr::bind_cols(tibble::tibble(!!q_name:=q),ci))
     }
@@ -1499,15 +1487,17 @@ predict.zipboot <- function(object,newdata=NULL, type = c('predicted','counts','
 #' @param quantile Quantile for quantile prediction
 #' @param confint Should confidence intervals be created?
 #' @param conf_level Confidence level when predicting with CIs
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.
 #' @param ... Not used
 #'
 #' @importFrom rlang :=
 #'
 #' @return Predictions from nbboot
 #' @export
-predict.nbboot <- function(object,newdata=NULL, type = c('predicted','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,...){
+predict.nbboot <- function(object,newdata=NULL, type = c('predicted','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,ci_type = c('percentile','basic','normal','bc'),...){
   
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
+  ci_type <- match.arg(ci_type)
   
   type <- match.arg(type,c('predicted','all', 'quantile'))
 
@@ -1594,20 +1584,20 @@ predict.nbboot <- function(object,newdata=NULL, type = c('predicted','all', 'qua
     if(type %in% c('states','all')){
       stop("Confidence interval prediction only available for vector predictions (not 'states' or 'all')")
     }
-    qs <- c((1-conf_level)/2,1-(1-conf_level)/2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- if (ci_type != 'percentile') {
+      stats::predict(object, newdata = newdata, type = type, pred = 'original',
+                     quantile = quantile)
+    }
     
     if(type == 'predicted'){
-      ci <- prediction_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$pred,qs[1]),
-                         ci_ub = quantile(.data$pred,qs[2])) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prediction_boot, "pred", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(predicted=predicted),ci))
     }
     if(type == 'quantile'){
       warning('Confidence interval prediction with Quantiles may yield unstable results')
-      ci <- q_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>% 
-        dplyr::summarize(ci_lb = quantile(.data$q,qs[1]),
-                         ci_ub = quantile(.data$q,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q',100*quantile)
       return(dplyr::bind_cols(tibble::tibble(!!q_name:=q),ci))
     }
@@ -1637,15 +1627,17 @@ predict.nbboot <- function(object,newdata=NULL, type = c('predicted','all', 'qua
 #' @param quantile Quantile for quantile prediction
 #' @param confint Should confidence intervals be created?
 #' @param conf_level Confidence level when predicting with CIs
+#' @param ci_type The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.
 #' @param ... Not used
 #'
 #' @importFrom rlang :=
 #'
 #' @return Predictions from poissonboot
 #' @export
-predict.poissonboot <- function(object,newdata=NULL, type = c('predicted','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,...){
+predict.poissonboot <- function(object,newdata=NULL, type = c('predicted','all', 'quantile'), pred = c('original','bootstrap_median','bootstrap_mean'),quantile=NULL,confint=FALSE, conf_level=0.9,ci_type = c('percentile','basic','normal','bc'),...){
 
   pred <- match.arg(pred, c('original','bootstrap_median','bootstrap_mean'))
+  ci_type <- match.arg(ci_type)
 
   type <- match.arg(type,c('predicted','all', 'quantile'))
 
@@ -1732,20 +1724,20 @@ predict.poissonboot <- function(object,newdata=NULL, type = c('predicted','all',
     if(type %in% c('states','all')){
       stop("Confidence interval prediction only available for vector predictions (not 'states' or 'all')")
     }
-    qs <- c((1-conf_level)/2,1-(1-conf_level)/2)
+    # round13i B1: every interval type but the percentile is centred on the
+    # original fit's prediction.
+    theta_ci <- if (ci_type != 'percentile') {
+      stats::predict(object, newdata = newdata, type = type, pred = 'original',
+                     quantile = quantile)
+    }
 
     if(type == 'predicted'){
-      ci <- prediction_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$pred,qs[1]),
-                         ci_ub = quantile(.data$pred,qs[2])) %>%
-        dplyr::select(-"id")
+      ci <- evinf_ci_by_id(prediction_boot, "pred", conf_level, ci_type, theta_ci)
       return(dplyr::bind_cols(tibble::tibble(predicted=predicted),ci))
     }
     if(type == 'quantile'){
       warning('Confidence interval prediction with Quantiles may yield unstable results')
-      ci <- q_boot %>% dplyr::bind_rows() %>% dplyr::group_by(.data$id) %>%
-        dplyr::summarize(ci_lb = quantile(.data$q,qs[1]),
-                         ci_ub = quantile(.data$q,qs[2])) %>% dplyr::select(-"id")
+      ci <- evinf_ci_by_id(q_boot, "q", conf_level, ci_type, theta_ci)
       q_name <- paste0('q',100*quantile)
       return(dplyr::bind_cols(tibble::tibble(!!q_name:=q),ci))
     }
