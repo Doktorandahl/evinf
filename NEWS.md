@@ -1,3 +1,10 @@
+# evinf 1.1.0 (development)
+
+Development version (`1.0.0.9000`) towards 1.1.0, which adds a generalized
+Pareto extreme-value state (`evinf_family(ev = "gpd")`). 1.0.0 stays a
+GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
+`# evinf 1.0.0` section below remains the record of everything since 0.8.10.
+
 # evinf 1.0.0
 
 This is the first CRAN release since 0.8.10 (2024). 0.9.x, 0.10.0 and 0.11.0
