@@ -96,6 +96,21 @@ test_that("every EM step of a gpd fit raises the log-likelihood (round14 C1)", {
   }
 })
 
+test_that("a gpd fit's log-likelihood is at least the pareto fit's (round14 C3)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  data(sim_evzinb, package = "evinf", envir = environment())
+  for (d in list(g2, sim_evzinb)) {
+    mp <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE))
+    ctl <- evinf_control(c.lim = mp$coef$C + c(-1e-6, 1e-6))
+    mpc <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE, control = ctl))
+    for (fs in list(~ 1, ~ x1)) {
+      m <- fit_gpd(d, formula_scale = fs, bootstrap = FALSE, control = ctl)
+      expect_gte(m$log.lik, mpc$log.lik - 1e-8)
+      expect_true(m$converge)
+    }
+  }
+})
+
 test_that("gpd fits run under every count x zero family, with weights and an offset (round14 C1)", {
   g2 <- evinf_fixture_data("genevzinb2")
   g2$wt <- rep(c(0.5, 1, 2), length.out = nrow(g2))
@@ -138,6 +153,13 @@ test_that("the C_EV profile holds the scale block fixed (round14 C2)", {
     expect_true(is.finite(mc$log.lik), info = cs)
     expect_length(mc$coef$Beta.Scale, 2L)
   }
+})
+
+test_that("a start below the floor is raised to it (round14 C3)", {
+  ext <- list(sc = cbind(1, c(-1, 0, 2)), offset_sc = c(0, -3, 0))
+  b <- evinf:::evinf_feasible_scale(ext, c(0, 0.5), 0.1)
+  expect_equal(min(evinf:::evinf_kappa_ratio(ext, b)), 0.1)
+  expect_identical(evinf:::evinf_feasible_scale(ext, c(5, 0), 0.1), c(5, 0))
 })
 
 test_that("a heaped data set reaches the kappa floor and says so (round14 C1, D6)", {
