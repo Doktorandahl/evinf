@@ -319,6 +319,11 @@ evinf_future_overhead <- function() {
 # a first furrr round that loads evinf on every worker. The first round is a
 # warm-up; the overhead is the median of the next three, per future. The
 # futures draw no random numbers and leave .Random.seed alone.
+#
+# round13j A4: a round is timed as at least evinf_timer_resolution (one
+# tick of proc.time()): on the Windows CI runner two empty futures finished
+# within one tick, the overhead came out as 0, and "auto" then never ran
+# the search in this process.
 evinf_measure_future_overhead <- function(workers) {
   one_round <- function() {
     fs <- lapply(seq_len(workers), function(i) {
@@ -330,13 +335,21 @@ evinf_measure_future_overhead <- function(workers) {
   }
   tryCatch({
     one_round()
-    secs <- vapply(1:3, function(i) {
-      t0 <- proc.time()[["elapsed"]]
-      one_round()
-      proc.time()[["elapsed"]] - t0
-    }, numeric(1))
-    stats::median(secs) / workers
+    secs <- evinf_time_rounds(one_round, 3L)
+    max(stats::median(secs), evinf_timer_resolution) / workers
   }, error = function(e) NA_real_)
+}
+
+# The resolution of proc.time()'s elapsed time, in seconds.
+evinf_timer_resolution <- 0.001
+
+# The elapsed time of `n` calls of `one_round()`, each timed on its own.
+evinf_time_rounds <- function(one_round, n) {
+  vapply(seq_len(n), function(i) {
+    t0 <- proc.time()[["elapsed"]]
+    one_round()
+    proc.time()[["elapsed"]] - t0
+  }, numeric(1))
 }
 
 # A search fit stopped by the c_profile_maxit cap (round13f A2): its

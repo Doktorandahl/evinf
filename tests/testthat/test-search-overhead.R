@@ -117,9 +117,31 @@ test_that("the overhead probe is quick, finite and draws no random numbers (roun
   seed_before <- .Random.seed
   secs <- system.time(o <- evinf_measure_future_overhead(2L))[["elapsed"]]
   expect_identical(.Random.seed, seed_before)
-  # o can be exactly 0 where two empty futures finish within one tick of
-  # proc.time() (the Windows CI runner, round 13i).
-  expect_true(is.finite(o) && o >= 0 && o < 0.5,
+  # round13j A4: never 0, even where two empty futures finish within one
+  # tick of proc.time() (the Windows CI runner, round 13i).
+  expect_true(is.finite(o) && o > 0 && o < 0.5,
               info = sprintf("overhead %s s per future, probe %.2f s", format(o), secs))
   expect_lt(secs, 5)
+})
+
+test_that("a probe that times 0 is floored at the timer's resolution (round13j A4)", {
+  # Round 13i: on the Windows CI runner every round of two empty futures
+  # finished within one tick of proc.time(), so the overhead was 0 and
+  # c_profile_parallel_min = "auto" never ran the search in this process.
+  local_mocked_bindings(evinf_time_rounds = function(one_round, n) rep(0, n))
+  o <- evinf_measure_future_overhead(2L)
+  expect_identical(o, evinf_timer_resolution / 2)
+  expect_gt(o, 0)
+  # A positive measurement is kept as it is.
+  local_mocked_bindings(evinf_time_rounds = function(one_round, n) c(0.004, 0.006, 0.005))
+  expect_identical(evinf_measure_future_overhead(2L), 0.0025)
+  # An ascent that is quick relative to the floored overhead runs in this
+  # process, which with a 0 overhead it never did.
+  local_mocked_bindings(evinf_time_rounds = function(one_round, n) rep(0, n))
+  local_mocked_bindings(nbrOfWorkers = function(...) 2L, .package = "future")
+  old <- .evinf_session$future_overhead
+  on.exit(.evinf_session$future_overhead <- old, add = TRUE)
+  .evinf_session$future_overhead <- NULL
+  expect_true(evinf_profile_sequential(0.5 * evinf_parallel_k * evinf_timer_resolution / 2,
+                                       evinf_control()))
 })
