@@ -39,6 +39,11 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   `max.no.em.steps` and are flagged degenerate with a reason that names the
   scale coefficient.
 
+  `evinf_bench_data()` gains `ev = "gpd"` and `scale` (round 14 D1) for
+  simulating from the model; its default output is unchanged.
+  `inst/sim/round14_gpd_sim.R` and `inst/sim/round14_hks.R` are the
+  simulation and the hks comparison of round 14.
+
   This is a development preview, and until round 15 `predict()`, `simulate()`, `residuals()`,
   `classify_states()`, `evinf_pmf()`, `marginal_effects()`, the
   marginaleffects and emmeans methods, `lr_test()`, `compare_models()`, the
