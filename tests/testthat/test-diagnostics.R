@@ -380,7 +380,13 @@ test_that("a verbose profile fit says where its search actually ran (round13h C1
   }
   # A plan with 4 workers (mocked; the plan stays sequential, so no workers
   # start). The genevzinb2 ascent takes a few ms: the search runs here.
+  # round14 0.1: the per-future overhead is mocked too. Measured on the
+  # sequential plan it is one timer tick, so whether the ascent counted as
+  # quick depended on the runner's speed (the n_starts = 2 case below failed
+  # on the Windows runner); at 50 ms, a multisession plan's order, the
+  # threshold is 15 * 50 ms = 0.75 s, far above genevzinb2's ascent.
   local_mocked_bindings(nbrOfWorkers = function(...) 4L, .package = "future")
+  local_mocked_bindings(evinf_future_overhead = function() 0.05)
   hit <- verbose_msgs(evinf_control())
   expect_length(hit, 1L)
   expect_match(hit, "fixed-C_EV fits, in this process, not on the plan's 4 workers",
