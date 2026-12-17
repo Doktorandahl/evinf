@@ -8,11 +8,15 @@
 # round13d B1: search = TRUE goes through em_fit_search(), which is em_fit()
 # itself unless control$c_search = "profile".
 evinf_em_fit_silent <- function(y, x.obj, ini.val, control, model, family,
-                                search = TRUE) {
+                                search = TRUE, announce = NULL) {
   out <- NULL
-  fn <- if (search) em_fit_search else em_fit
   utils::capture.output(
-    out <- fn(y, x.obj, ini.val, control, model = model, family = family)
+    out <- if (search) {
+      em_fit_search(y, x.obj, ini.val, control, model = model, family = family,
+                    announce = announce)
+    } else {
+      em_fit(y, x.obj, ini.val, control, model = model, family = family)
+    }
   )
   out
 }
@@ -20,8 +24,14 @@ evinf_em_fit_silent <- function(y, x.obj, ini.val, control, model, family,
 # The one message a verbose full-sample fit under c_search = "profile" gives
 # before it starts (round13e B5): the number of candidates and about how many
 # fixed-C_EV fits the search will run, with a hint to set a parallel plan
-# when a long search would run sequentially.
-evinf_profile_message <- function(y, control) {
+# when a long search would run sequentially. round13h C1: it is given once
+# the search has timed its ascent and so knows how it will run: on the plan's
+# workers, or in this process (`sequential`) because the ascent took
+# `t_ascent` s, too little for each fit to be worth sending to a worker
+# (round13g C1). Until 13h it was given before the search and always named
+# the plan's workers.
+evinf_profile_message <- function(y, control, sequential = FALSE,
+                                  t_ascent = NA_real_) {
   cand <- suppressWarnings(em_c_candidates(y, control$c.lim, control$prune.c.range))
   n <- length(cand)
   n_coarse <- min(n, control$c_profile_n)
@@ -34,10 +44,19 @@ evinf_profile_message <- function(y, control) {
   n_fits <- n_coarse + n_second + n_refine + as.integer(n > n_coarse) +
     min(n, evinf_polish_n)
   workers <- future::nbrOfWorkers()
+  where <- if (isTRUE(sequential) && workers > 1L) {
+    paste0(
+      "in this process, not on the plan's ", workers, " workers: the ascent ",
+      "took ", evinf_format_secs_fine(t_ascent), ", so each fit is too quick ",
+      "to be worth sending to a worker (see c_profile_parallel_min in ",
+      "?evinf_control)."
+    )
+  } else {
+    paste0("on ", workers, " worker", if (workers != 1L) "s", ".")
+  }
   message(
     "evinf: profiling C_EV over ", n, " candidates in [", control$c.lim[1], ", ",
-    control$c.lim[2], "]: about ", n_fits, " fixed-C_EV fits, on ", workers,
-    " worker", if (workers != 1L) "s", ".",
+    control$c.lim[2], "]: about ", n_fits, " fixed-C_EV fits, ", where,
     if (workers == 1L && n_fits > 30L) {
       paste0("\nevinf: set future::plan(future::multisession) to run them in ",
              "parallel.")
@@ -89,13 +108,16 @@ evinf_jitter_ini_val <- function(ini.val, start_jitter, c_candidates) {
 evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
                              verbose = FALSE, start_seed = NULL) {
   n_starts <- control$n_starts %||% 1L
-  if (verbose && identical(control$c_search, "profile")) {
-    evinf_profile_message(y, control)
+  announce <- if (verbose && identical(control$c_search, "profile")) {
+    function(sequential, t_ascent) {
+      evinf_profile_message(y, control, sequential, t_ascent)
+    }
   }
 
   if (n_starts <= 1L) {
     best <- if (verbose) {
-      em_fit_search(y, x.obj, ini.val, control, model = model, family = family)
+      em_fit_search(y, x.obj, ini.val, control, model = model, family = family,
+                    announce = announce)
     } else {
       evinf_em_fit_silent(y, x.obj, ini.val, control, model, family)
     }
@@ -111,7 +133,7 @@ evinf_run_starts <- function(y, x.obj, ini.val, control, model, family,
   # same final fit. object$starts thus holds one kind of fit.
   if (identical(control$c_search, "profile")) {
     return(evinf_run_starts_profile(y, x.obj, ini.val, control, model, family,
-                                    verbose, start_seed, n_starts))
+                                    verbose, start_seed, n_starts, announce))
   }
   # audit0.10-style: the candidate grid is recomputed inside em_fit() anyway;
   # suppress its ">100 values" warning here so it fires (at most) once, from
@@ -175,8 +197,10 @@ evinf_run_one_start <- function(i, ini.val, y, x.obj, control, model, family,
 # N(0, start_jitter^2) at its C_EV, each running em_fit() (the final fit of
 # the profile search) in parallel.
 evinf_run_starts_profile <- function(y, x.obj, ini.val, control, model, family,
-                                     verbose, start_seed, n_starts) {
-  first <- evinf_em_fit_silent(y, x.obj, ini.val, control, model, family)
+                                     verbose, start_seed, n_starts,
+                                     announce = NULL) {
+  first <- evinf_em_fit_silent(y, x.obj, ini.val, control, model, family,
+                               announce = announce)
   first$start_ini_C <- first$par.mat$C
   base <- evinf_par_as_ini(first$par.mat)
   rest <- evinf_pmap(

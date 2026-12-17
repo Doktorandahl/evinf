@@ -58,7 +58,8 @@ evinf_par_as_ini <- function(par) {
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
-                                      family, cand, model = "evzinb") {
+                                      family, cand, model = "evzinb",
+                                      announce = NULL) {
   inner <- evinf_inner_control(control)
   # round13g C1: set once the ascent is timed, below.
   seq_search <- FALSE
@@ -90,8 +91,13 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # them to workers costs more than it saves (on genevzinb2, 10 workers were
   # slower than one): run the search in this process. The fits draw no
   # random numbers, so the result is identical either way.
-  seq_search <- proc.time()[["elapsed"]] - t_asc <
-    (control$c_profile_parallel_min %||% 0.05)
+  t_asc <- proc.time()[["elapsed"]] - t_asc
+  seq_search <- t_asc < (control$c_profile_parallel_min %||% 0.05)
+  # round13h C1: a verbose fit says how the search will run once that is
+  # known (see evinf_profile_message()).
+  if (!is.null(announce)) {
+    announce(seq_search, t_asc)
+  }
   if (isTRUE(asc$c_profile_nonfinite)) {
     asc <- NULL
   }
@@ -376,7 +382,7 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
                           model = c("evzinb", "evinb"), full_sample = TRUE,
-                          family = evinf_family()) {
+                          family = evinf_family(), announce = NULL) {
   model <- match.arg(model)
   if (!identical(control$c_search, "profile")) {
     return(em_fit(y, x.obj, ini.val, control, model = model,
@@ -398,7 +404,7 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   }
   fits <- if (full_sample) {
     evinf_profile_search_full(y, x.obj, ini.val, control, fixed_zc, family,
-                              cand, model)
+                              cand, model, announce = announce)
   } else {
     evinf_profile_search_local(y, x.obj, ini.val, control, fixed_zc, family,
                                cand, model)
