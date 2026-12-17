@@ -119,3 +119,48 @@ test_that("the C++ GPD log-pmf matches dgpd_disc(log = TRUE) (round14 B1)", {
 })
 
 
+test_that("the GPD gradient and Hessian in (log alpha, log kappa) match Richardson differences (round14 B2)", {
+  grid <- expand.grid(alpha = c(0.02, 0.3, 1, 4, 20), u = c(5, 50),
+                      kr = c(0.1, 0.5, 1, 8),           # 0.1 = the default floor
+                      dy = c(0, 1, 6, 49, 3000))         # dy = 0 is y = u
+  for (r in seq_len(nrow(grid))) {
+    g <- grid[r, ]
+    s <- log(g$alpha); t <- log(g$kr * g$u)
+    an <- gpd_cpp(g$alpha, g$kr * g$u, g$dy + g$kr * g$u)
+    h <- 1e-3
+    # Gradient from the log-pmf; Hessian from the analytic gradient.
+    num_gs <- fd1_rich(function(x) gpd_lpmf_st(x, t, g$dy), s, h)
+    num_gt <- fd1_rich(function(x) gpd_lpmf_st(s, x, g$dy), t, h)
+    gs_at <- function(s, t) { k <- exp(t); gpd_cpp(exp(s), k, g$dy + k)[, "g_s"] }
+    gt_at <- function(s, t) { k <- exp(t); gpd_cpp(exp(s), k, g$dy + k)[, "g_t"] }
+    num_hss <- fd1_rich(function(x) gs_at(x, t), s, h)
+    num_hst <- fd1_rich(function(x) gs_at(s, x), t, h)
+    num_hts <- fd1_rich(function(x) gt_at(x, t), s, h)
+    num_htt <- fd1_rich(function(x) gt_at(s, x), t, h)
+    scale <- max(1, abs(an[, c("g_s", "g_t", "h_ss", "h_st", "h_tt")]))
+    info <- paste(names(g), unlist(g), collapse = " ")
+    expect_lt(abs(an[, "g_s"] - num_gs) / scale, 1e-6, label = paste("g_s", info))
+    expect_lt(abs(an[, "g_t"] - num_gt) / scale, 1e-6, label = paste("g_t", info))
+    expect_lt(abs(an[, "h_ss"] - num_hss) / scale, 1e-6, label = paste("h_ss", info))
+    expect_lt(abs(an[, "h_st"] - num_hst) / scale, 1e-6, label = paste("h_st", info))
+    expect_lt(abs(an[, "h_st"] - num_hts) / scale, 1e-6, label = paste("h_ts", info))
+    expect_lt(abs(an[, "h_tt"] - num_htt) / scale, 1e-6, label = paste("h_tt", info))
+  }
+})
+
+
+test_that("at kappa = u the GPD shape derivatives are the exact-Pareto ones (round14 B2)", {
+  # g_s = alpha * dl/dalpha and h_ss = alpha dl/dalpha + alpha^2 d2l/dalpha2
+  # of the Pareto log-pmf at (C = u, y): what the ev = "pareto" exact M-step
+  # uses (times x and x x'). The tolerances allow for the Pareto code's
+  # log(y / (y + 1)) form, which loses ~log10(y) digits.
+  for (u in c(5, 50)) for (alpha in c(0.1, 1, 3)) for (y in u + c(0, 3, 400)) {
+    an <- gpd_cpp(alpha, u, y)
+    pl <- evinf:::delldbeta_pl_i_fun_exact(log(alpha), u, 1, y)
+    expect_equal(unname(an[, "g_s"]), pl[1], tolerance = 1e-10)
+    pl_h <- evinf:::d2elldbeta2_pl_i_fun_exact(log(alpha), u, 1, y)
+    expect_equal(unname(an[, "h_ss"]), pl_h[1, 1], tolerance = 1e-8)
+  }
+})
+
+
