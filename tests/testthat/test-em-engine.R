@@ -66,3 +66,22 @@ test_that("the line search is no longer pinned at the edge of eta.int (round13j 
   expect_equal(unname(coef(m)["c_ev"]), 98)
   expect_gt(as.numeric(logLik(m)), -6108)
 })
+
+test_that("the profile search never ends below its own ascent (round13j A2)", {
+  skip_on_cran()
+  data(sim_evzinb, package = "evinf", envir = environment())
+  # Poisson sim_evzinb: the refinement chain profiled the ascent's C_EV = 5
+  # from a coarse neighbour and reached -2479.196, below the ascent's
+  # -2479.058; the search kept that fit, as the ascent's C_EV counted as
+  # already profiled (13i C3).
+  ctl <- function(...) evinf_control(...)
+  fit <- function(control) suppressWarnings(suppressMessages(evzinb(
+    y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson", bootstrap = FALSE,
+    control = control)))
+  prof <- fit(ctl())
+  asc <- fit(ctl(c_search = "ascent", c.lim = prof$control$c.lim))
+  expect_gte(as.numeric(logLik(prof)), as.numeric(logLik(asc)) - 1e-6)
+  cp <- c_profile(prof)
+  at <- cp$loglik[cp$c == coef(asc)[["c_ev"]]]
+  expect_gte(max(at), as.numeric(logLik(asc)) - 1e-6)
+})

@@ -55,7 +55,8 @@ evinf_par_as_ini <- function(par) {
 #      from the better of its two coarse neighbours (round13e A2);
 #   5. the best few candidates again at a tighter tolerance (round13f A1,
 #      evinf_profile_polish()).
-# The ascent's own C_EV is profiled too (from the ascent estimates), so the
+# The ascent's own C_EV is profiled too (from the ascent estimates, keeping
+# the better fit when the refinement already profiled it), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
                                       family, cand, model = "evzinb",
@@ -144,9 +145,21 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
       chunk_size = 1L, sequential = seq_search
     )
   ))
-  # The ascent's own C_EV, unless already profiled.
-  if (!is.null(asc) && !(asc$par.mat$C %in% vapply(fits, `[[`, numeric(1), "C"))) {
-    fits <- c(fits, run(list(list(C = asc$par.mat$C, ini = ini_asc))))
+  # The ascent's own C_EV, from the ascent's own estimates, so the search
+  # never ends below the ascent. round13j A2: also when the refinement has
+  # already profiled that C_EV, keeping the better of the two fits there.
+  # Until 13j it was skipped then, and the refinement chain's fit, started
+  # from a coarse neighbour, could end at a lower stationary point at the
+  # same C_EV (Poisson sim_evzinb: -2479.196 at C_EV = 5 against the
+  # ascent's -2479.058).
+  if (!is.null(asc)) {
+    own <- run(list(list(C = asc$par.mat$C, ini = ini_asc)))
+    k <- which(vapply(fits, `[[`, numeric(1), "C") == asc$par.mat$C)
+    if (!length(k)) {
+      fits <- c(fits, own)
+    } else if (isTRUE(ll_of(own) > ll_of(fits[k[1]]))) {
+      fits[[k[1]]] <- own[[1]]
+    }
   }
   # 5. The capped fits near the top to convergence, then the near-ties at
   # the top at the tighter tolerance.
