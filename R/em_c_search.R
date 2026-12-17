@@ -60,6 +60,8 @@ evinf_par_as_ini <- function(par) {
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
                                       family, cand, model = "evzinb") {
   inner <- evinf_inner_control(control)
+  # round13g C1: set once the ascent is timed, below.
+  seq_search <- FALSE
   run <- function(items) {
     if (!length(items)) {
       return(list())
@@ -68,7 +70,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
       items, evinf_fit_at_c_item,
       y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
       family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
-      chunk_size = control$chunk_size
+      chunk_size = control$chunk_size, sequential = seq_search
     )
   }
   ll_of <- function(fits) {
@@ -80,8 +82,16 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # 1. The ascent fit. It can fail where the profile does not (the
   # log-likelihood NaN at every candidate after warm-up, e.g. on data with no
   # extreme tail); the coarse grid then starts from the initial values.
+  t_asc <- proc.time()[["elapsed"]]
   asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini.val, control, model, family),
                   error = function(e) NULL)
+  # round13g C1: when the ascent took less than c_profile_parallel_min
+  # seconds, every fit of the search costs about that much, and dispatching
+  # them to workers costs more than it saves (on genevzinb2, 10 workers were
+  # slower than one): run the search in this process. The fits draw no
+  # random numbers, so the result is identical either way.
+  seq_search <- proc.time()[["elapsed"]] - t_asc <
+    (control$c_profile_parallel_min %||% 0.05)
   if (isTRUE(asc$c_profile_nonfinite)) {
     asc <- NULL
   }
@@ -124,7 +134,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
       chains, evinf_fit_chain,
       y = y, x.obj = x.obj, control = inner, fixed_zc = fixed_zc,
       family = family, seed = 1L, label = "C_EV candidate", verbose = FALSE,
-      chunk_size = 1L
+      chunk_size = 1L, sequential = seq_search
     )
   ))
   # The ascent's own C_EV, unless already profiled.
@@ -137,7 +147,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     items, evinf_fit_at_c_item,
     y = y, x.obj = x.obj, control = ctrl,
     fixed_zc = fixed_zc, family = family, seed = 1L, label = "C_EV candidate",
-    verbose = FALSE, chunk_size = 1L
+    verbose = FALSE, chunk_size = 1L, sequential = seq_search
   )
   fits <- evinf_profile_continue(fits, control, refit(control))
   evinf_profile_polish(fits, refit(evinf_polish_control(control)))

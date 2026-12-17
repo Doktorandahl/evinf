@@ -23,8 +23,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
 #' model <- add_bootstraps(model, 5)
 #' }
 add_bootstraps <- function(object, n, boot_seed = NULL, multicore = NULL,

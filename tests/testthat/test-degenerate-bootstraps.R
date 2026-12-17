@@ -5,7 +5,7 @@
 # each degeneracy criterion can be exercised without needing a pathological
 # dataset.
 fit_with_boots <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressWarnings(suppressMessages(evinf::evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2,
     control = .ascent_control(c.lim = c(50, 1000), init.C = 200),
@@ -72,7 +72,7 @@ test_that("injected degenerate replicates flow through the accessors (round 6)",
 })
 
 test_that("C_EV on a candidate-grid endpoint is counted and warned, not excluded (round 6)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   # a candidate grid with only two observed values ({170, 173}, ~85th pctile):
   # every replicate's C_EV is then necessarily on an endpoint.
   ctl <- .ascent_control(c.lim = c(170, 173), init.C = 170)
@@ -126,7 +126,7 @@ test_that("the boundary warning names both endpoints and their counts when both 
 
 
 test_that("alpha_floor flags replicates and every summary drops them by default", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   # an absurdly high floor forces (almost) every replicate to be degenerate,
   # regardless of the data (1e6 is a stress value, not realistic), so the plumbing is exercised deterministically.
   ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200, alpha_floor = 1e6)
@@ -163,7 +163,7 @@ test_that("alpha_floor flags replicates and every summary drops them by default"
 })
 
 test_that("the default alpha_floor leaves well-behaved fits alone", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressWarnings(suppressMessages(evinf::evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2,
     control = .ascent_control(c.lim = c(50, 1000), init.C = 200),

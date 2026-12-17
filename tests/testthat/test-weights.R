@@ -14,7 +14,7 @@ tight_ctrl_w <- function(max.diff.par = 1e-6, max.no.em.steps = 3000, ...) {
 testthat::skip_on_cran()
 
 test_that("a fit with integer weights equals a fit on the row-duplicated data", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(5)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -43,7 +43,7 @@ test_that("a fit with integer weights equals a fit on the row-duplicated data", 
 })
 
 test_that("evinb() with integer weights equals a fit on the row-duplicated data", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(6)
   w_int <- sample(1:2, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -73,7 +73,7 @@ test_that("evinb() with integer weights equals a fit on the row-duplicated data"
 })
 
 test_that("nobs() is sum(weights), and AIC/BIC match a hand computation", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(7)
   d <- genevzinb2
   d$w <- runif(nrow(d), 0.5, 3)  # analytic (non-integer) weights
@@ -93,7 +93,7 @@ test_that("nobs() is sum(weights), and AIC/BIC match a hand computation", {
 })
 
 test_that("weights must be positive and finite", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$w0 <- 0
   d$wneg <- -1
@@ -115,7 +115,7 @@ test_that("weights must be positive and finite", {
 })
 
 test_that("weights accepts a bare column name, a string, and a numeric vector", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$wt <- rep(1, nrow(d))
 
@@ -157,7 +157,7 @@ test_that("bootstrap replicates index weights by boot_id, not by position (round
   # *same* boot_id draws are used), must give different bootstrap
   # coefficients if the weight is genuinely carried through and indexed
   # alongside the resampled rows.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   set.seed(8)
   d$w <- runif(nrow(d), 0.5, 3)
@@ -183,7 +183,7 @@ test_that("bootstrap replicates index weights by boot_id, not by position (round
 })
 
 test_that("update() reuses a weights column, not a raw weights vector", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$w <- rep(c(1, 2), length.out = nrow(d))
 
@@ -248,7 +248,7 @@ test_that("log_lik_fun()/update_bfgs_fun() agree to ~1 ULP between has_weights =
 })
 
 test_that("a default evzinb() fit is bit-identical to the pre-round9-D.2 baseline (round10 0.5)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     control = .legacy_control(y ~ x1 + x2 + x3, genevzinb2)  # the pre-13e default

@@ -7,8 +7,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' print(model)
 #' }
 print.evzinb <- function(x, ...) {
@@ -91,8 +91,8 @@ evinf_print_fit <- function(x, kind, zi) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 #' print(model)
 #' }
 print.evinb <- function(x, ...) {
@@ -124,8 +124,8 @@ print.evinb <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' print(compare_models(model))
 #' }
 print.evzinbcomp <- function(x, metrics = c("aic", "bic", "rmse", "rmsle"), ...) {

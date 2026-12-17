@@ -47,7 +47,9 @@ fit_i <- function(formula, data, ...) {
   ))
 }
 
-data(genevzinb2, package = "evinf")
+# round13g A6: the copy in tests/testthat/fixtures, not the package data
+# (genevzinb2 is superseded and leaves the package in 1.1.0).
+genevzinb2 <- readRDS(file.path(fixtures_dir, "genevzinb2.rds"))
 set.seed(42)
 gf <- genevzinb2
 gf$g <- factor(sample(c("a", "b", "c"), nrow(gf), replace = TRUE))

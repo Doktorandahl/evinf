@@ -57,7 +57,7 @@ expect_fit_equal <- function(actual, baseline_file, tol) {
                tolerance = tol)
 }
 
-data(genevzinb2, package = "evinf", envir = environment())
+genevzinb2 <- evinf_fixture_data("genevzinb2")
 gf_id <- local({
   set.seed(42)
   d <- genevzinb2

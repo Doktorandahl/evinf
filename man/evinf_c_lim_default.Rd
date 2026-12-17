@@ -41,8 +41,8 @@ Round 13e changed two defaults at once: the \eqn{C_{EV}} search
 (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
 To reproduce an earlier default fit, restore both:
 \preformatted{
-y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
-evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
+evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
        control = evinf_control(c_search = "ascent",
                                c.lim = evinf_c_lim_legacy(y)))
 }
@@ -53,9 +53,9 @@ well, with the same \code{boot_seed}.
 }
 
 \examples{
-data(genevzinb2)
-evinf_c_lim_default(genevzinb2$y)
-evinf_c_lim_legacy(genevzinb2$y)
+data(sim_evzinb)
+evinf_c_lim_default(sim_evzinb$y)
+evinf_c_lim_legacy(sim_evzinb$y)
 }
 \seealso{
 \code{\link{evinf_control}()}

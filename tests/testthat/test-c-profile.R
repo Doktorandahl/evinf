@@ -26,7 +26,7 @@ test_that("plot_c_profile() returns a ggplot", {
 })
 
 test_that("the fixed default c.lim still works when passed explicitly", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
                                bootstrap = FALSE, verbose = FALSE,
                                control = .ascent_control(c.lim = c(50, 1000))))
@@ -35,7 +35,7 @@ test_that("the fixed default c.lim still works when passed explicitly", {
 })
 
 test_that("genevzinb2 fits with the data-driven c.lim default (with a message)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   expect_message(
     m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
                 verbose = FALSE),
@@ -54,7 +54,7 @@ test_that("bootstrap objects keep only c_trace, not the full profile", {
 })
 
 test_that("prune.c.range now thins the candidate set for evinb too (round 3, Part B)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctl_full  <- .ascent_control(c.lim = c(2, 1000), init.C = 50)
   ctl_prune <- .ascent_control(c.lim = c(2, 1000), init.C = 50, prune.c.range = 0.5)
 

@@ -2,49 +2,101 @@
 % Please edit documentation in R/bench_data.R
 \name{evinf_bench_data}
 \alias{evinf_bench_data}
-\title{Synthetic data from an EVZINB model with known true parameters}
+\title{Simulate data from an EVZINB or EVINB model with known true parameters}
 \usage{
-evinf_bench_data(n = 1000, seed = NULL)
+evinf_bench_data(
+  n = 1000,
+  seed = 1,
+  model = c("evzinb", "evinb"),
+  scenario = c("bench", "example"),
+  params = NULL,
+  latent = FALSE
+)
 }
 \arguments{
 \item{n}{Number of observations.}
 
-\item{seed}{Optional seed; the caller's \code{.Random.seed} is left
-untouched either way (the same convention as \code{simulate()}/
-\code{predict(type = "draws")}).}
+\item{seed}{The seed, \code{1} by default, so the same call always returns
+the same data. The caller's \code{.Random.seed} is left untouched (the
+same convention as \code{simulate()}/\code{predict(type = "draws")}).
+\code{NULL} draws from the caller's RNG stream instead, which is not
+reproducible unless the caller sets a seed first.}
+
+\item{model}{\code{"evzinb"} (zero, count and extreme-value states) or
+\code{"evinb"} (no zero state). An \code{"evinb"} data set uses the
+same covariates and count, extreme-value and Pareto parameters as the
+\code{"evzinb"} one of the same scenario.}
+
+\item{scenario}{\code{"bench"} or \code{"example"}; see Details.}
+
+\item{params}{\code{NULL}, or a named list overriding any of the
+scenario's defaults: \code{beta_nb}, \code{alpha_nb}, \code{beta_zc},
+\code{beta_ev}, \code{beta_pl}, \code{C}, and for \code{"example"}
+\code{exposure_meanlog}, \code{exposure_sdlog}. Coefficient vectors are
+named \code{"(Intercept)"}, \code{"x1"}, \code{"x2"}, \code{"x3"}; a
+partial vector overrides only the coefficients it names.}
+
+\item{latent}{If \code{TRUE}, add a column \code{state} with each
+observation's true latent state (\code{"zero"}, \code{"count"} or
+\code{"evi"}).}
 }
 \value{
-A tibble with columns \code{y}, \code{x1}, \code{x2}, \code{x3}.
+A tibble with columns \code{y}, \code{x1}, \code{x2}, \code{x3};
+  under \code{"example"} also \code{g} and \code{exposure}; with
+  \code{latent = TRUE} also \code{state}.
 }
 \description{
-Generates \code{n} observations from an EVZINB mixture with fixed,
-hand-chosen true parameters (see Details) -- \code{formula_nb = y ~ x1 +
-x2 + x3}, \code{formula_zi}/\code{formula_evi} sharing the same three
-covariates, \code{formula_pareto} depending on \code{x1} alone. Meant for
-benchmarking (\code{inst/bench/bench_evinf.R}) and scale testing, not as a
-realistic applied example -- see \code{\link{genevzinb2}} for that.
+The generator behind the package's simulated data sets. It draws \code{n}
+observations from an EVZINB (\code{model = "evzinb"}) or EVINB
+(\code{model = "evinb"}) mixture with fixed true parameters, chosen by
+\code{scenario} and overridable through \code{params}.
 }
 \details{
-True parameters (on each component's own scale, the same
-  parameterisation \code{coef()} returns):
-  \itemize{
-    \item Zero-state log-odds against the count-state baseline:
-      \eqn{-0.5 + 0.8 x_1 - 0.5 x_2}.
-    \item Evi-state log-odds against the count-state baseline:
-      \eqn{-2.5 + 0.5 x_1 + 0.3 x_3} (a deliberately small share, matching
-      an extreme-value-inflation process being the rare state).
-    \item Count state (negative binomial, log link):
-      \eqn{\mu = \exp(1.5 + 0.4 x_1 - 0.3 x_2 + 0.2 x_3)}, dispersion
-      \eqn{\alpha_{NB} = 0.8}.
-    \item Evi state (the discretised Pareto tail the package fits
-      throughout): threshold \eqn{C = 50}, shape \eqn{\alpha_{PL} =
-      \exp(0.6 + 0.15 x_1)} (kept well above 0 for any simulated
-      \code{x1}, so the tail never collapses).
+\itemize{
+  \item \code{scenario = "bench"} is the benchmark DGP of
+    \code{inst/bench/bench_evinf.R} and scale testing: covariates
+    \code{x1}, \code{x2}, \code{x3}, all N(0, 1).
+  \item \code{scenario = "example"} is the DGP of the example data sets
+    \code{\link{sim_evzinb}} and \code{\link{sim_evinb}}: covariates
+    \code{x1}, \code{x2} (N(0, 1)), \code{x3} (Bernoulli(0.5)), a
+    three-level factor \code{g} with no effect, and an exposure for
+    \code{offset(log(exposure))} in the count component.
+}
+
+The states are drawn from a multinomial logit with the count
+  state as the baseline: the zero state (\code{evzinb} only) with
+  log-odds \eqn{x'\beta_{ZC}}, the extreme-value state with log-odds
+  \eqn{x'\beta_{EV}}. The count state is negative binomial with
+  \eqn{\mu = \exp(x'\beta_{NB})} (times \code{exposure} under
+  \code{"example"}) and dispersion \eqn{\alpha_{NB}}, the
+  extreme-value state a discretised Pareto tail with threshold \eqn{C}
+  and shape \eqn{\alpha_{PL} = \exp(x'\beta_{PL})}. Coefficients are on
+  the same scale as \code{coef()} reports them.
+
+  True parameters of \code{scenario = "bench"}:
+  \tabular{lrrrr}{
+    Component \tab (Intercept) \tab x1 \tab x2 \tab x3 \cr
+    Count, \eqn{\log\mu} \tab 1.5 \tab 0.4 \tab -0.3 \tab 0.2 \cr
+    Zero state, log-odds \tab -0.5 \tab 0.8 \tab -0.5 \tab 0 \cr
+    EV state, log-odds \tab -2.5 \tab 0.5 \tab 0 \tab 0.3 \cr
+    Pareto, \eqn{\log\alpha_{PL}} \tab 0.6 \tab 0.15 \tab 0 \tab 0 \cr
   }
+  with \eqn{\alpha_{NB} = 0.8} and \eqn{C = 50}. For those of
+  \code{scenario = "example"} see \code{\link{sim_evzinb}}.
 }
 \examples{
-d <- evinf_bench_data(200, seed = 1)
+d <- evinf_bench_data(200)
+# The call that reproduces the bundled sim_evzinb (bit-for-bit on the
+# platform that wrote it; elsewhere rnorm() can differ in the last bit):
+all.equal(evinf_bench_data(1000, seed = 1, scenario = "example"),
+          sim_evzinb)
+# A heavier tail:
+d2 <- evinf_bench_data(500, scenario = "example",
+                       params = list(beta_pl = c("(Intercept)" = 0)))
 \donttest{
 m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
 }
+}
+\seealso{
+\code{\link{sim_evzinb}}, \code{\link{sim_evinb}}
 }

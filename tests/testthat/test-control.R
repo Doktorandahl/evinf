@@ -28,7 +28,7 @@ test_that("control settings are respected and stored on the fit", {
 # audit0.10 §1.9: response validation and prune.c.range edge cases.
 
 test_that("evzinb()/evinb() reject a non-integer response", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y <- d$y + 0.5
   expect_error(
@@ -42,7 +42,7 @@ test_that("evzinb()/evinb() reject a non-integer response", {
 })
 
 test_that("evzinb()/evinb() reject a negative response", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y[1] <- -1
   expect_error(
@@ -82,7 +82,7 @@ test_that("pruning is reproducible and leaves the caller's .Random.seed untouche
 })
 
 test_that("deprecated individual arguments still work but warn once", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   expect_warning(
     m <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
                                  bootstrap = FALSE, verbose = FALSE,

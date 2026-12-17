@@ -28,8 +28,8 @@ Augment data with fitted values, residuals and state classification
 }
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evinb(y~x1+x2+x3, data=genevzinb2, n_bootstraps = 5)
+data(sim_evinb)
+model <- evinb(y~x1+x2+x3, data=sim_evinb, n_bootstraps = 5)
 augment(model)
 }
 }

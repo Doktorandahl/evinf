@@ -91,7 +91,7 @@ poisson_em_vs_glm <- function(formula_nb, data, tol = 1e-6) {
 }
 
 test_that("the Poisson M-step matches glm(family = poisson())'s MLE to a tight tolerance", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   cmp <- poisson_em_vs_glm(y ~ x1 + x2 + x3, genevzinb2)
   expect_true(cmp$converge)
   expect_equal(unname(cmp$em), cmp$glm, tolerance = 1e-6)
@@ -112,7 +112,7 @@ test_that("the Poisson M-step matches glm() on a second, independently simulated
 # --- Downstream consumers ----------------------------------------------------
 
 fit_evzinb_poisson <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y[1:8] <- d$y[1:8] + 40L  # keep a handful of rows in the extreme-value state
   suppressMessages(suppressWarnings(evzinb(
@@ -123,7 +123,7 @@ fit_evzinb_poisson <- function(...) {
 }
 
 fit_evinb_poisson <- function(...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y[1:8] <- d$y[1:8] + 40L
   suppressMessages(suppressWarnings(evinb(
@@ -146,7 +146,7 @@ test_that("a Poisson fit has no Alpha.NB anywhere it would appear for NB (absent
 })
 
 test_that("npar drops by exactly one for a Poisson fit vs. the matching NB fit", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m_nb <- suppressMessages(evzinb(y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE,
                                   verbose = FALSE, control = ctrl))
@@ -213,7 +213,7 @@ test_that("marginaleffects get_coef()/set_coef() round-trip a Poisson fit withou
 })
 
 test_that("bootstrap replicates of a Poisson fit inherit the Poisson family (round9 E.1 bug fix)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$y[1:8] <- d$y[1:8] + 40L
   m <- suppressMessages(suppressWarnings(evzinb(

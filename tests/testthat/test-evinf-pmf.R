@@ -5,7 +5,7 @@
 # classify_states() all build on the same shared pieces (R/evinf_pmf.R).
 
 fit_family <- function(count, zero, ...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     family = evinf_family(count = count, zero = zero),
@@ -14,7 +14,7 @@ fit_family <- function(count, zero, ...) {
 }
 
 test_that("evinf_pmf() rows sum to ~1 over a wide support, for every family", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   wide <- 0:5000
   for (count in c("nbinom", "poisson")) {
     for (zero in c("mixture", "hurdle")) {
@@ -49,7 +49,7 @@ test_that("evinf_cdf() agrees with cumsum(evinf_pmf()), for every family", {
 })
 
 test_that("evinf_pmf(y = ) matches evinf_pmf(support = )'s corresponding column", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- fit_family("nbinom", "mixture")
   y <- genevzinb2$y
   support <- 0:max(y)
@@ -71,7 +71,7 @@ test_that("evinf_pmf()/evinf_cdf() take an explicit is_zinb=, since bootstrap re
   boot1 <- m$bootstraps[[1]]
   expect_false(inherits(boot1, "evzinb"))  # confirms the replicate is unclassed
 
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   y <- genevzinb2$y
   nd <- genevzinb2
 
@@ -100,7 +100,7 @@ test_that("evinf_pmf()/evinf_cdf() take an explicit is_zinb=, since bootstrap re
 })
 
 test_that("classify_states(newdata = ) posterior matches evinf_responsibilities() directly (round10 H.1 refactor)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m <- fit_evzinb_fast(bootstrap = FALSE)
   nd <- genevzinb2[1:10, ]
   cs <- classify_states(m, newdata = nd)

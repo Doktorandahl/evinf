@@ -66,7 +66,7 @@ boot_ids_of <- function(m) lapply(m$bootstraps, function(b)
 test_that("multicore = TRUE bootstrap == multicore = FALSE for the same boot_seed", {
   skip_on_cran()
 
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctl <- .fast_control()
   fitz <- function(mc) suppressWarnings(suppressMessages(evinf::evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, control = ctl, bootstrap = TRUE,

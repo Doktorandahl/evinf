@@ -124,7 +124,8 @@
 #'   \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 #'   between them is not decided by where each EM happened to stop. The full
 #'   fit starts from the best point found. The candidates run in parallel through
-#'   the active \pkg{future} plan. The exact profile is stored on the model
+#'   the active \pkg{future} plan, unless the ascent took less than
+#'   \code{c_profile_parallel_min} seconds. The exact profile is stored on the model
 #'   (see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
 #'   from the full-sample estimates by default, not the whole search, to
 #'   keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
@@ -165,6 +166,13 @@
 #'   209) was as wide as a window of 5 candidates or wider. Under
 #'   \code{c_search = "ascent"} every replicate uses the ascent and this
 #'   argument is unused.
+#' @param c_profile_parallel_min Under \code{c_search = "profile"}, the
+#'   full-sample search runs sequentially, whatever the \pkg{future} plan,
+#'   when its warm-start ascent fit took less than this many seconds
+#'   (default 0.05; round 13g). Its fits are then too cheap for parallel
+#'   workers to pay off: on a 100-row data set, 10 workers were slower than
+#'   one. The fits use no random numbers, so the result is the same either
+#'   way. \code{0} always uses the plan; \code{Inf} never does.
 #' @param c_profile_window The bootstrap window of \code{c_boot_search =
 #'   "window"}: the number of candidates either side of the full-sample
 #'   \eqn{C_{EV}} (default 3). It counts candidate \emph{positions}, so its
@@ -233,7 +241,8 @@ evinf_control <- function(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("ascent", "window")
+  c_boot_search = c("ascent", "window"),
+  c_profile_parallel_min = 0.05
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
   c_search <- match.arg(c_search)
@@ -272,7 +281,8 @@ evinf_control <- function(
     c_profile_maxit = c_profile_maxit,
     c_profile_abandon = c_profile_abandon,
     c_profile_window = c_profile_window,
-    c_boot_search = c_boot_search
+    c_boot_search = c_boot_search,
+    c_profile_parallel_min = c_profile_parallel_min
   )
   validate_evinf_control(control)
 }
@@ -330,6 +340,16 @@ validate_evinf_control <- function(control) {
   }
   if (is.null(control$c_profile_window)) {
     control$c_profile_window <- 3L
+  }
+  # round13g C1: speed only, so a control object saved without it takes the
+  # default.
+  if (is.null(control$c_profile_parallel_min)) {
+    control$c_profile_parallel_min <- 0.05
+  }
+  pm <- control$c_profile_parallel_min
+  if (!is.numeric(pm) || length(pm) != 1L || is.na(pm) || pm < 0) {
+    stop("evinf_control(): `c_profile_parallel_min` must be a single number ",
+         ">= 0 (seconds; Inf never uses the plan).", call. = FALSE)
   }
   # round13e B3: a control object saved before c_boot_search existed (round
   # 13d) keeps the window search its replicates used; the default of a new
@@ -486,8 +506,8 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
 #' To reproduce an earlier default fit, restore both:
 #' \preformatted{
-#' y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
-#' evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+#' y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
+#' evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
 #'        control = evinf_control(c_search = "ascent",
 #'                                c.lim = evinf_c_lim_legacy(y)))
 #' }
@@ -502,9 +522,9 @@ resolve_evinf_control <- function(control, call, env, fn = "evzinb") {
 #' @export
 #'
 #' @examples
-#' data(genevzinb2)
-#' evinf_c_lim_default(genevzinb2$y)
-#' evinf_c_lim_legacy(genevzinb2$y)
+#' data(sim_evzinb)
+#' evinf_c_lim_default(sim_evzinb$y)
+#' evinf_c_lim_legacy(sim_evzinb$y)
 evinf_c_lim_default <- function(y) {
   y <- as.numeric(y)
   y <- y[is.finite(y)]

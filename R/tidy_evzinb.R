@@ -38,8 +38,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' tidy(model)
 #'
 #' # multi-component table with modelsummary
@@ -58,7 +58,7 @@
 #' # The default C_EV search (c_search = "profile") takes about 30 s on hks
 #' # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 #' hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
-#'                   data = hks, n_bootstraps = 2, multicore = FALSE,
+#'                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
 #'                   control = evinf_control(c_search = "ascent"))
 #' tidy(hks_mod)
 #' }
@@ -113,8 +113,8 @@ tidy.evzinb <- function(x,
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 #' tidy(model)
 #' }
 tidy.evinb <- function(x,

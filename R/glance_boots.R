@@ -10,8 +10,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' zinb_comp <- compare_models(model)
 #' glance(zinb_comp$zinb)
 #' }
@@ -36,8 +36,8 @@ glance.zinbboot <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' zinb_comp <- compare_models(model)
 #' glance(zinb_comp$nb)
 #' }
@@ -71,8 +71,8 @@ glance.nbboot <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, family = "poisson", n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
 #' zip_comp <- compare_models(model)
 #' glance(zip_comp$zip)
 #' }
@@ -97,8 +97,8 @@ glance.zipboot <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, family = "poisson", n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
 #' zip_comp <- compare_models(model)
 #' glance(zip_comp$poisson)
 #' }
@@ -133,8 +133,8 @@ glance.poissonboot <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2,
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb,
 #'                  family = evinf_family(zero = "hurdle"), n_bootstraps = 5)
 #' hurdle_comp <- compare_models(model)
 #' glance(hurdle_comp$hurdle)

@@ -33,12 +33,20 @@
 #'   element's position in \code{.x}, not the chunk it lands in), so results
 #'   are identical across chunk sizes for the same \code{seed}.
 #'
+#' @param sequential If \code{TRUE}, map with \code{lapply()} in this
+#'   process, whatever the plan, with no futures and no progress bar (round13g
+#'   C1). Only for a \code{.f} that draws no random numbers: the per-element
+#'   streams of \code{seed} are not set up.
+#'
 #' @return A list, the element-wise results of \code{.f}.
 #' @keywords internal
 evinf_pmap <- function(.x, .f, ..., seed, label = "bootstrap", verbose = FALSE,
-                       chunk_size = NULL) {
+                       chunk_size = NULL, sequential = FALSE) {
   if (!is.numeric(seed) || length(seed) != 1L) {
     stop("`seed` must be a single integer.", call. = FALSE)
+  }
+  if (isTRUE(sequential)) {
+    return(lapply(.x, .f, ...))
   }
   if (is.null(chunk_size)) {
     chunk_size <- max(1L, ceiling(length(.x) / (4 * max(1L, future::nbrOfWorkers()))))
@@ -178,7 +186,8 @@ evinf_with_plan <- function(multicore = NULL, ncores = NULL, expr) {
 # Emits (via message(), not cat(), so it can be suppressed with
 # suppressMessages() like every other informational note in this package)
 # only when verbose = TRUE or the projection exceeds 60 seconds -- a short
-# bootstrap run gets no extra noise. Must be called from inside the same
+# bootstrap run gets no extra noise. Above evinf_long_boot_secs (10 minutes)
+# the message instead lists the ways to shorten the run (round13g D1). Must be called from inside the same
 # evinf_with_plan(multicore, ncores, ...) block as the real dispatch, so
 # future::nbrOfWorkers() reflects the plan the real dispatch will actually
 # run under. Returns the probe's replicates (NULL when there is no probe).
@@ -188,20 +197,27 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
   if (k >= n_bootstraps) {
     return(invisible(NULL))
   }
-  t0 <- Sys.time()
-  probe <- evinf_pmap(
+  timed <- evinf_timed(evinf_pmap(
     seq_len(k),
     evinf_boot_one,
     runner = bootrun_fn, spec = boot_spec, blk = block2, tv = time2,
     seed = boot_seed, label = "timing probe", verbose = FALSE
-  )
+  ))
+  probe <- timed$value
   workers <- max(1L, future::nbrOfWorkers())
-  elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
-  per_rep <- elapsed / k
+  per_rep <- evinf_probe_per_rep(timed$secs, k, workers)
   # The k probe replicates are already done (round13f C2).
   projected <- per_rep * (n_bootstraps - k) / workers
 
-  if (isTRUE(verbose) || projected > 60) {
+  if (projected > evinf_long_boot_secs) {
+    # round13g D1: a long run gets one message with the ways to shorten it,
+    # whatever `verbose` says.
+    message(evinf_long_boot_message(
+      projected, workers, n_bootstraps - k, per_rep, boot_spec$control,
+      ascent_per_rep = evinf_ascent_probe(bootrun_fn, boot_spec, block2,
+                                          time2, boot_seed)
+    ))
+  } else if (isTRUE(verbose) || projected > 60) {
     message(
       "evinf: projected bootstrap runtime ~", evinf_format_secs(projected),
       " (", n_bootstraps - k, " more replicates, ", workers, " worker",
@@ -211,6 +227,93 @@ evinf_estimate_boot_runtime <- function(bootrun_fn, boot_spec, block2, time2,
     )
   }
   invisible(probe)
+}
+
+# The cost of one replicate from the probe's wall time (round13g D1): the k
+# probe replicates run ceiling(k / workers) at a time, so on 4 or more
+# workers the probe's wall time is about one replicate's cost. Until round
+# 13g it was divided by k whatever the plan, which, with the projection's own
+# division by the workers, made a parallel run's projection about
+# min(k, workers) times too short.
+evinf_probe_per_rep <- function(secs, k, workers) {
+  secs / ceiling(k / max(1L, workers))
+}
+
+# round13g D1: the projected time of the remaining replicates above which the
+# runtime probe always says how to shorten the run.
+evinf_long_boot_secs <- 600
+
+# The value of `expr` and the seconds it took (a seam for the tests).
+evinf_timed <- function(expr) {
+  t0 <- proc.time()[["elapsed"]]
+  value <- expr
+  list(value = value, secs = proc.time()[["elapsed"]] - t0)
+}
+
+# The cost of one bootstrap replicate under c_boot_search = "ascent", when
+# the run uses the window (round13g D1): the first replicate's resample (its
+# position's RNG stream) fitted again with the ascent, and timed. NULL when
+# the replicates already use the ascent. The fit is discarded.
+evinf_ascent_probe <- function(bootrun_fn, boot_spec, block2, time2, boot_seed) {
+  ctrl <- boot_spec$control
+  if (!identical(ctrl$c_search, "profile") ||
+      !identical(ctrl$c_boot_search, "window")) {
+    return(NULL)
+  }
+  boot_spec$control$c_boot_search <- "ascent"
+  evinf_timed(evinf_pmap(
+    1L, evinf_boot_one,
+    runner = bootrun_fn, spec = boot_spec, blk = block2, tv = time2,
+    seed = boot_seed, label = "timing probe", verbose = FALSE
+  ))$secs
+}
+
+# The message for a bootstrap run projected to take more than
+# evinf_long_boot_secs (round13g D1): the projection, the workers, the
+# replicates' C_EV search, and the alternatives. The speed-up quoted for
+# c_boot_search = "ascent" is the ratio of the measured per-replicate costs.
+evinf_long_boot_message <- function(projected, workers, n_more, per_rep,
+                                    control, ascent_per_rep = NULL) {
+  search <- if (identical(control$c_search, "profile")) {
+    sprintf("c_boot_search = \"%s\"", control$c_boot_search)
+  } else {
+    "c_search = \"ascent\""
+  }
+  cores <- tryCatch(parallelly::availableCores(), error = function(e) NA)
+  alts <- c(
+    paste0(
+      "more workers: future::plan(future::multisession, workers = n)",
+      if (is.finite(cores) && cores > workers) {
+        sprintf(" (%d cores available)", as.integer(cores))
+      },
+      "; time falls about in proportion"
+    ),
+    "fewer bootstraps (n_bootstraps); add_bootstraps() can add more later"
+  )
+  if (!is.null(ascent_per_rep) && is.finite(ascent_per_rep)) {
+    ratio <- per_rep / max(ascent_per_rep, 1e-3)
+    alts <- c(alts, sprintf(
+      paste0("evinf_control(c_boot_search = \"ascent\"): a replicate took %s ",
+             "with it here, against %s with the window (%s)"),
+      evinf_format_secs_fine(ascent_per_rep), evinf_format_secs_fine(per_rep),
+      if (ratio >= 1.5) sprintf("about %.0fx faster", ratio) else "no faster"
+    ))
+  }
+  paste0(
+    "evinf: the remaining ", n_more, " bootstrap replicates are projected to ",
+    "take about ", evinf_format_secs(projected), " on ", workers, " worker",
+    if (workers != 1L) "s", " (", evinf_format_secs_fine(per_rep),
+    " per replicate; ", search, "). To shorten the run:\n",
+    paste0("  * ", alts, collapse = "\n")
+  )
+}
+
+# Seconds to two significant figures below a minute.
+evinf_format_secs_fine <- function(s) {
+  if (is.finite(s) && s < 60) {
+    return(sprintf("%.2g s", s))
+  }
+  evinf_format_secs(s)
 }
 
 # The bootstrap dispatch of evzinb() / evinb() (round13f C2): the runtime

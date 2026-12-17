@@ -83,10 +83,20 @@ restored on exit.}
 }
 \value{
 An object of class \code{evzinbcomp}: a list whose first element
-  \code{model} is the original evzinb/evinb model (also available as
-  \code{evzinb} for backwards compatibility), followed by the compared
-  \code{nb} / \code{zinb} / \code{hurdle} models (and their
-  winsorized/razorized variants when requested).
+  \code{model} is the original evzinb/evinb model (also returned for
+  \code{cmp$evzinb}, its name before 0.9.4, though stored only once),
+  followed by the compared \code{nb} / \code{zinb} / \code{hurdle} models
+  (and their winsorized/razorized variants when requested).
+
+  Each competitor's \code{full_run} and bootstrap fits are the objects
+  \code{MASS::glm.nb()}, \code{pscl::zeroinfl()} etc. return, slimmed: a
+  fit's \code{call} names the function and the data the model was fitted
+  to (\code{object$call$data}), so \code{update()} on a competitor refits
+  on that data, where it is called. A bootstrap fit was fitted to a
+  resample of it (rows \code{model$bootstraps[[i]]$boot_id}). The calls
+  of winsorized/razorized competitors name \code{data_winsor} /
+  \code{data_razor}: pass \code{data = cmp$nb_winsor$data} (say) to
+  \code{update()}.
 }
 \description{
 Function to compare evzinb or evinb models with zinb and nb models
@@ -101,7 +111,7 @@ once for your session and leave \code{multicore} at its default:
 \preformatted{
 future::plan(future::multisession, workers = 8)
 progressr::handlers(global = TRUE)   # opt in to progress bars
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 }
 Any \code{future} backend works (\code{multisession}, \code{cluster},
 \code{callr}, a HPC batchtools plan, ...). As a convenience
@@ -138,8 +148,8 @@ fixed plan.
 
 \examples{
 \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 compare_models(model)
 }
 
@@ -149,7 +159,7 @@ data(hks)
 # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
                   formula_pareto = ~ log1p(troopLag),
-                  data = hks, n_bootstraps = 2, multicore = FALSE,
+                  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
                   control = evinf_control(c_search = "ascent"))
 cmp <- compare_models(hks_mod)
 compare_fit(cmp)

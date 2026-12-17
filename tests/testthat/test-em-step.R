@@ -33,7 +33,7 @@ test_that("a near-Poisson nbinom fit produces no dispersion-boundary warnings (r
   # genevzinb2's own extreme-value rows keep the C_EV grid well-defined;
   # only the non-extreme rows are replaced with near-zero-dispersion Poisson
   # draws, pushing the fitted alpha_nb close to the Poisson limit.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   extreme <- d$y >= 170
   set.seed(7)
@@ -52,7 +52,7 @@ test_that("default-family fits are unchanged by the eta-interval constraint (rou
   m <- fit_evzinb_fast(bootstrap = FALSE)
   # Pinned the same way as round10 0.5's tripwire; alpha_nb here is nowhere
   # near the boundary, so evinf_eta_interval_positive_alpha() is a no-op.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   m2 <- suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     control = .legacy_control(y ~ x1 + x2 + x3, genevzinb2)  # the pre-13e default

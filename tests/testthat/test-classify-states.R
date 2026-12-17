@@ -19,7 +19,7 @@ test_that("classify_states() has no zero state for evinb", {
 
 test_that("classify_states(newdata=) computes posteriors only with the response", {
   m <- fit_evzinb_fast(bootstrap = FALSE)
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   nd <- genevzinb2[1:15, ]
 
   cs1 <- classify_states(m, newdata = nd)

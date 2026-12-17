@@ -3,7 +3,7 @@
 \docType{data}
 \name{genevzinb2}
 \alias{genevzinb2}
-\title{Simulated data from the EVZINB distribution}
+\title{Simulated data from the EVZINB distribution (superseded)}
 \format{
 ## `genevzinb2`
 A tibble with 100 rows and 4 columns:
@@ -16,6 +16,17 @@ A tibble with 100 rows and 4 columns:
 genevzinb2
 }
 \description{
-A simulated dataset of 100 observations with one dependent and three independent variables generated using the EVZINB distribution
+\strong{Superseded} by \code{\link{sim_evzinb}} and \code{\link{sim_evinb}},
+which document their true parameters and are reproducible with
+\code{\link{evinf_bench_data}()}. \code{genevzinb2} stays in evinf 1.0.0
+and will be removed in 1.1.0. Before 1.0.0 it was the data set of the
+package's examples.
+
+A simulated dataset of 100 observations with one dependent and three
+independent variables generated using the EVZINB distribution. Its true
+parameters and seed were not recorded.
+}
+\seealso{
+\code{\link{sim_evzinb}}
 }
 \keyword{datasets}

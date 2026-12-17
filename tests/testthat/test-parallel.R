@@ -38,7 +38,7 @@ fit_z <- function(...) suppressWarnings(suppressMessages(evinf::evzinb(
 fit_i <- function(...) suppressWarnings(suppressMessages(evinf::evinb(
   y ~ x1 + x2 + x3, data = genevzinb2, control = ctl, verbose = FALSE, ...)))
 
-data(genevzinb2, package = "evinf", envir = environment())
+genevzinb2 <- evinf_fixture_data("genevzinb2")
 
 # round11 B2: sequential-vs-multisession comparisons refit everything twice;
 # kept fast on CI (NOT_CRAN=true) but skipped on CRAN's own check-time budget.

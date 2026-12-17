@@ -9,7 +9,7 @@ fit_with_local_vars <- function(fun = evinf::evzinb, n_bootstraps = 2,
                                 multicore = FALSE) {
   d <- 2
   sq <- function(x) x^2
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   args <- list(
     y ~ poly(x1, d) + x2,
     formula_evi = ~ sq(x1) + x3,
@@ -34,7 +34,7 @@ test_that("evzinb() resolves non-column formula variables in the formula environ
   # Only data columns are kept on the model.
   expect_setequal(names(m$data$data), c("y", "x1", "x2", "x3"))
   # The design matrices match lm()'s, from the same formulas.
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- 2
   sq <- function(x) x^2
   X <- model.matrix(lm(y ~ sq(x1) + x3, data = genevzinb2))[, -1]
@@ -75,7 +75,7 @@ test_that("non-column formula variables reach multisession bootstrap workers (ro
 })
 
 test_that("a variable missing from both data and the formula environment still errors (round13d D1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   expect_error(
     suppressMessages(evinf::evzinb(y ~ x1 + not_a_variable_anywhere, data = genevzinb2,
                                    bootstrap = FALSE, verbose = FALSE)),

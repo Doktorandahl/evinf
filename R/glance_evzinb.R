@@ -37,8 +37,8 @@
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evzinb)
+#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
 #' glance(model)
 #' }
 glance.evzinb <- function(x, ...) {
@@ -115,8 +115,8 @@ glance.evzinb <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' data(genevzinb2)
-#' model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
+#' data(sim_evinb)
+#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 #' glance(model)
 #' }
 glance.evinb <- function(x, ...) {

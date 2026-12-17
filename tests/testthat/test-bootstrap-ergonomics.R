@@ -37,7 +37,7 @@ test_that("add_bootstraps() rejects a seed the model already used (N4)", {
 })
 
 test_that("bootstrapped models always record a seed, even with boot_seed = NULL (N4)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressWarnings(suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 3, verbose = FALSE,
@@ -48,7 +48,7 @@ test_that("bootstrapped models always record a seed, even with boot_seed = NULL 
 })
 
 test_that("two fits with the same boot_seed give identical bootstrap coefficients", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   a <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 4,
                                boot_seed = 55, verbose = FALSE, control = ctl))

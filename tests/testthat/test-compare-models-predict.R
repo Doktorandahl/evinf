@@ -1,7 +1,7 @@
 # Round 13e C1: competitor predict() without newdata on transformed formulas.
 
 test_that("competitor predict() without newdata equals predict() on the fitted data (round13e C1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   make <- function(k) {
     sq <- function(x) x^2
     if (k == 1L) y ~ sq(x1) + x2 else y ~ poly(x1, 2) + x3

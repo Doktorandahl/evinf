@@ -60,7 +60,7 @@ expect_profile_matches_loop <- function(m, tol = 1e-10) {
 testthat::skip_on_cran()
 
 test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on genevzinb2", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evzinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
@@ -70,7 +70,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
 })
 
 test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on an evinb fit", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
@@ -80,7 +80,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
 })
 
 test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on an offset() model", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$loff <- log(2)
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
@@ -106,7 +106,7 @@ test_that("log_lik_profile_fun() matches vapply(candidates, log_lik_fun, ...) on
 })
 
 test_that("log_lik_profile_fun() handles a single-element candidate vector", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   ctrl <- .ascent_control(c.lim = c(50, 1000), init.C = 200)
   m <- suppressMessages(suppressWarnings(
     evinf::evzinb(y ~ x1 + x2 + x3, data = genevzinb2, control = ctrl,
@@ -147,7 +147,7 @@ test_that("em_profile_c()'s selected c_hat is unchanged on all 6 identity fixtur
     ))
   }
 
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   gf <- local({
     set.seed(42)
     d <- genevzinb2

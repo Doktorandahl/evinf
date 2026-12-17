@@ -79,7 +79,7 @@ test_that("lr_test(bootstrap = TRUE) excludes degenerate replicates by default (
 # against the wrong nested model.
 
 test_that("a weighted fit's LR statistic equals the row-duplicated one (round10 0.1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(21)
   w_int <- sample(1:3, nrow(genevzinb2), replace = TRUE)
   d <- genevzinb2
@@ -106,7 +106,7 @@ test_that("a weighted fit's LR statistic equals the row-duplicated one (round10 
 })
 
 test_that("an offset model's LR statistic keeps the offset in the restricted refit (round10 0.1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(22)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)
@@ -166,7 +166,7 @@ test_that("lr_test()'s restricted refit is itself a hurdle model (round10 0.1)",
 })
 
 test_that("formula_var_remover() keeps a no-intercept specification (round10 0.1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   formulas <- list(
     formula_nb = y ~ x1 + x2 - 1,
     formula_zi = NULL,
@@ -230,7 +230,7 @@ test_that("lr_test() empties a no-intercept ('- 1') model without erroring (roun
 })
 
 test_that("lr_test() keeps the offset when the count component empties (round11 A1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   set.seed(22)
   d <- genevzinb2
   d$ex <- runif(nrow(d), 0.5, 2)
@@ -260,7 +260,7 @@ test_that("lr_test() keeps the offset when the count component empties (round11 
 # runs on -- see dev/review_round11.md §1.
 
 test_that("formula_var_remover() empties the count component directly (round12 A3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   formulas <- list(formula_nb = y ~ x1, formula_zi = NULL,
                    formula_evi = ~x2, formula_pareto = ~x3)
   out <- formula_var_remover(formulas, "x1", genevzinb2)
@@ -274,7 +274,7 @@ test_that("formula_var_remover() empties the count component directly (round12 A
 })
 
 test_that("formula_var_remover() empties a one-sided component directly (round12 A3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   formulas <- list(formula_nb = y ~ x2, formula_zi = ~x1,
                    formula_evi = ~x3, formula_pareto = ~x3)
   out <- formula_var_remover(formulas, "x1", genevzinb2)
@@ -285,7 +285,7 @@ test_that("formula_var_remover() empties a one-sided component directly (round12
 })
 
 test_that("formula_var_remover() keeps an offset() when emptying that component (round12 A3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$ex <- stats::runif(nrow(d), 0.5, 2)
   formulas <- list(formula_nb = y ~ x1 + offset(log(ex)), formula_zi = NULL,
@@ -301,7 +301,7 @@ test_that("formula_var_remover() keeps an offset() when emptying that component 
 })
 
 test_that("formula_var_remover() keeps a no-intercept ('- 1') emptied component intercept-free (round12 A3)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   formulas <- list(formula_nb = y ~ x1 - 1, formula_zi = NULL,
                    formula_evi = ~x2, formula_pareto = ~x3)
   out <- formula_var_remover(formulas, "x1", genevzinb2)
@@ -321,7 +321,7 @@ test_that("formula_var_remover() keeps a no-intercept ('- 1') emptied component 
 # use short names, so none of them reach the cutoff.
 
 test_that("formula_var_remover() keeps a long offset() expression intact past deparse's 60-char cutoff (round13 A1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$a_very_long_exposure_variable_name_for_testing_deparse_width <- stats::runif(nrow(d), 0.5, 2)
   d$another_long_exposure_variable_name_for_testing <- stats::runif(nrow(d), 0.5, 2)
@@ -343,7 +343,7 @@ test_that("formula_var_remover() keeps a long offset() expression intact past de
 })
 
 test_that("formula_var_remover() keeps a long response intact and warning-free past deparse's 60-char cutoff (round13 A1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa <- stats::rnorm(nrow(d))
   d$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb <- stats::rnorm(nrow(d))
@@ -363,7 +363,7 @@ test_that("formula_var_remover() keeps a long response intact and warning-free p
 })
 
 test_that("formula_var_remover() handles a long response and a long offset in the same call (round13 A1)", {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- genevzinb2
   d$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa <- stats::rnorm(nrow(d))
   d$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb <- stats::rnorm(nrow(d))

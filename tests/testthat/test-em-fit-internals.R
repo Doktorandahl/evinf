@@ -7,7 +7,7 @@
 # characterisation tests that lock in the corrected internal behaviour.
 
 make_xo <- function() {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   d <- evinf:::evinf_design(y ~ x1 + x2 + x3, genevzinb2)
   list(
     y = genevzinb2$y,

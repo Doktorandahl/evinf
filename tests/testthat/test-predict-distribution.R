@@ -4,7 +4,7 @@
 # functions in R/predict_distribution.R.
 
 fit_family <- function(count, zero, ...) {
-  data(genevzinb2, package = "evinf", envir = environment())
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 4,
     boot_seed = 11, multicore = FALSE, verbose = FALSE,
