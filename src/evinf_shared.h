@@ -14,4 +14,11 @@ struct hurdle_trunc_derivs {
 };
 hurdle_trunc_derivs hurdle_trunc_derivs_fun(double mu, double alpha_nb, int family_count);
 
+// The count log-densities and the guarded Newton step (round14 C1: also
+// used by gpd.cpp's M-step). No default arguments here: evinf.cpp's
+// definitions carry them.
+double ell_nb_i_fun(arma::vec beta_nb, double alpha_nb, arma::vec x_nb_ext_i, int y_i, double offset_nb_i);
+double ell_pois_i_fun(arma::vec beta_nb, arma::vec x_nb_ext_i, int y_i, double offset_nb_i);
+arma::mat safe_newton_step(const arma::mat &H, const arma::mat &g);
+
 #endif

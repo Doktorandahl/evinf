@@ -605,7 +605,19 @@ arma::mat safe_newton_step(const arma::mat &H, const arma::mat &g) {
 }
 
 //[[Rcpp::export]]
-List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true){
+List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue, double kappa_floor = 0.1, bool fix_scale = false){
+
+  // round14 C1: an ev = "gpd" fit takes its own M-step (gpd.cpp) before any
+  // Pareto arithmetic below; ev = "pareto" runs this function unchanged.
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    return update_bfgs_gpd(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in,
+                           c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                           max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc,
+                           offset_pl_mult, w, family_count, exact_pl, family_zero,
+                           has_weights, sc.x_sc_ext, sc.beta_sc, sc.offset_sc,
+                           kappa_floor, fix_scale);
+  }
 
   int n = x_mult_z_ext.n_rows;
   int n_mult_z = x_mult_z_ext.n_cols;

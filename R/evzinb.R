@@ -174,13 +174,6 @@ run_evzinb <- function(
   Ini.Val$C <- control$init.C
   if (!is.null(d_scale)) {
     Ini.Val$Beta.Scale <- evinf_init_scale(control, ncol(d_scale$X) + 1L)
-    # round14 A3: until round14 C the EM carries the scale block at its
-    # start, and the likelihood is the Pareto one, which is the gpd one only
-    # at Beta.Scale = 0.
-    if (any(Ini.Val$Beta.Scale != 0)) {
-      stop("`init.Beta.Scale` other than 0 is not supported yet: the scale ",
-           "block is estimated from round14 C on.", call. = FALSE)
-    }
   }
 
   # round10 G.1 (audit §5.10): n_starts <= 1 (the default) is this same

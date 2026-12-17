@@ -34,4 +34,14 @@ gpd_scale_args gpd_scale_args_from(int n, Rcpp::Nullable<Rcpp::NumericMatrix> x_
                                    Rcpp::Nullable<Rcpp::NumericVector> beta_sc,
                                    Rcpp::Nullable<Rcpp::NumericVector> offset_sc);
 
+// The M-step of an ev = "gpd" fit (round14 C1), called by update_bfgs_fun().
+Rcpp::List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta_nb_in,
+                           double alpha_nb_in, arma::vec beta_pl_in, double c_pl,
+                           arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext,
+                           arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps,
+                           arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult,
+                           arma::vec w, int family_count, bool exact_pl, int family_zero,
+                           bool has_weights, const arma::mat &x_sc_ext, arma::vec beta_sc_in,
+                           const arma::vec &offset_sc, double kappa_floor, bool fix_scale);
+
 #endif

@@ -275,10 +275,17 @@ em_fit <- function(y, x.obj, ini.val, control,
   fv <- em_fitted_values(x.obj, final.val, final.val$Props, c.pl.new,
                         model = model, floor = control$alpha_pl_floor %||% 0.01)
 
-  final.resp <- evinf_responsibilities(
-    y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,
-    family = family
-  )
+  final.resp <- if (evinf_is_gpd(family)) {
+    # round14 C1: the R density code is Pareto-only until round 15, so an
+    # ev = "gpd" fit's posterior state probabilities come from the C++ E-step
+    # (the M-step with no Newton steps) at the returned parameters.
+    evinf_gpd_responsibilities(y, ext, final.val, c.pl.new, family, control)
+  } else {
+    evinf_responsibilities(
+      y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,
+      family = family
+    )
+  }
 
   # round9 E.1 (audit §5.5): Alpha.NB is not a free parameter for a Poisson
   # count state -- dropped from par.all entirely (not merely fixed), so
@@ -350,6 +357,13 @@ em_fit <- function(y, x.obj, ini.val, control,
   )
   # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
   out$x.sc <- x.obj$X.Scale
+  # round14 C1: where the fitted scales sit relative to the floor (D6: within
+  # 1% of it counts as at the floor).
+  if (evinf_is_gpd(family)) {
+    kr <- evinf_kappa_ratio(ext, final.val$Beta.Scale)
+    out$kappa_ratio_range <- range(kr)
+    out$kappa_at_floor <- min(kr) <= (control$kappa_floor %||% 0.1) * 1.01
+  }
   # Only on such a fit, so every other fit is unchanged.
   if (c_profile_nonfinite) {
     out$c_profile_nonfinite <- TRUE
@@ -370,3 +384,24 @@ em_fit <- function(y, x.obj, ini.val, control,
 # candidate (round13f C1).
 evinf_nonfinite_reason <-
   "log-likelihood NaN or infinite at every C_EV candidate; starting values kept"
+
+# round14 C1: kappa_i / C_EV = exp(z_i' Beta.Scale + offset_i) for every row.
+evinf_kappa_ratio <- function(ext, beta_sc) {
+  exp(drop(ext$sc %*% beta_sc) + ext$offset_sc)
+}
+
+# round14 C1: posterior state probabilities of an ev = "gpd" fit, from the
+# C++ E-step at `par` (update_bfgs_fun() with no Newton steps).
+evinf_gpd_responsibilities <- function(y, ext, par, C, family, control) {
+  upd <- update_bfgs_fun(
+    par$Beta.multinom.ZC, par$Beta.multinom.PL, par$Beta.NB, par$Alpha.NB,
+    par$Beta.PL, C, ext$zc, ext$pl_mult, ext$nb, ext$pl, y,
+    control$max.upd.par.nb, 0L, ext$offset, ext$offset_zc, ext$offset_pl_mult,
+    ext$weights, evinf_family_count_code(family), TRUE,
+    evinf_family_zero_code(family), ext$has_weights, 1L, ext$sc, par$Beta.Scale,
+    ext$offset_sc, control$kappa_floor %||% 0.1, FALSE
+  )
+  resp <- upd$resp
+  colnames(resp) <- c("zero", "count", "evi")
+  resp
+}
