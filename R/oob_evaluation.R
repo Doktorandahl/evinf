@@ -38,7 +38,6 @@
 oob_evaluation <- function(object,predict_type = c('harmonic','explog'),
                            metric = c('rmsle','rmse','mse','mae'),
                            exclude_degenerate = TRUE){
-  evinf_require_pareto(object, "oob_evaluation()")  # round14: until round 15
 
   if (inherits(object, "evzinbcomp")) {
     predict_type <- match.arg(predict_type, c('harmonic', 'explog'))

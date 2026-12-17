@@ -86,7 +86,6 @@ evinf_augment_engine <- function(x, data, newdata, seed, evzinb) {
 #' augment(model)
 #' }
 augment.evzinb <- function(x, data = NULL, newdata = NULL, seed = NULL, ...) {
-  evinf_require_pareto(x, "augment()")  # round14: until round 15
   evinf_augment_engine(x, data = data, newdata = newdata, seed = seed, evzinb = TRUE)
 }
 
@@ -112,6 +111,5 @@ augment.evzinb <- function(x, data = NULL, newdata = NULL, seed = NULL, ...) {
 #' augment(model)
 #' }
 augment.evinb <- function(x, data = NULL, newdata = NULL, seed = NULL, ...) {
-  evinf_require_pareto(x, "augment()")  # round14: until round 15
   evinf_augment_engine(x, data = data, newdata = newdata, seed = seed, evzinb = FALSE)
 }

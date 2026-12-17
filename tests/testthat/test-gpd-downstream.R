@@ -244,6 +244,14 @@ test_that("the GPD harmonic and geometric means match integrate() (round15 E3)",
     expect_equal(evinf:::evinf_gpd_explog(g$u, k, g$alpha), unname(ref["explog"]),
                  tolerance = 1e-10, info = paste(g, collapse = " "))
   }
+  # The ceiling corner: kappa / C_EV = 1e3 with large alpha.
+  for (u in c(1, 50, 1000)) for (alpha in c(200, 1e3, 1e4, 3e4)) {
+    ref <- gpd_tail_ref(u, 1e3 * u, alpha)
+    expect_equal(evinf:::evinf_gpd_harmonic(u, 1e3 * u, alpha), unname(ref["harmonic"]),
+                 tolerance = 1e-10, info = paste("ceiling", u, alpha))
+    expect_equal(evinf:::evinf_gpd_explog(u, 1e3 * u, alpha), unname(ref["explog"]),
+                 tolerance = 1e-10, info = paste("ceiling", u, alpha))
+  }
   # At kappa = u the corrections vanish exactly: the Pareto's closed forms.
   a <- c(0.01, 0.7, 3, 40)
   expect_identical(evinf:::evinf_gpd_tail_correction(50, 50, a, "inv"), rep(0, 4))
@@ -276,6 +284,15 @@ test_that("predict()/fitted()/residuals() take a gpd fit (round15 E3)", {
     expect_identical(fitted(m), predict(m, type = "harmonic"), info = nm)
     expect_equal(residuals(m), m$data$y - predict(m, type = "harmonic"),
                  ignore_attr = TRUE, info = nm)
+    # object$fitted's tail summaries are predict()'s: the state-weighted
+    # combination of the stored geometric mean is predict(type = "explog")
+    # (unclamped there; both agree while alpha_pl is above the 0.01 floor).
+    if (all(m$fitted$alpha.pl > 0.01)) {
+      pr <- predict(m, type = "states")
+      expect_equal(pr$pr_count * cnt + pr$pr_evi * m$fitted$pl_exp.E.log.y,
+                   suppressWarnings(predict(m, type = "explog")),
+                   tolerance = 1e-12, ignore_attr = TRUE, info = nm)
+    }
     # The stored tail summaries are the GPD's.
     a <- evinf:::evinf_clamp_alpha_pl(m$fitted$alpha.pl, 0.01, warn = FALSE)
     expect_equal(m$fitted$pl_median, m$coef$C + dp$kappa * (2^(1 / a) - 1),
@@ -357,4 +374,39 @@ test_that("predict(type = 'ev_params') gives alpha, kappa, kappa/C, xi, sigma (r
                evinf:::evinf_dist_params(mi)$kappa)
   # The argument check knows the type.
   expect_warning(predict(m, type = "ev_params", threshold = 3), "ignored")
+})
+test_that("augment()/predict_grid()/oob_evaluation() take a gpd fit (round15 E)", {
+  m <- gpd_ds_fit(bootstrap = TRUE)
+  au <- augment(m, seed = 1)
+  expect_equal(au$.fitted, as.numeric(predict(m, type = "harmonic")))
+  expect_equal(au$.resid, residuals(m, type = "quantile", seed = 1))
+  expect_equal(au$.post_evi, classify_states(m)$posterior_evi)
+  g <- zero_scale(m)
+  expect_equal(augment(g, seed = 1), augment(as_pareto_twin(g), seed = 1), tolerance = 1e-12)
+
+  pg <- predict_grid(m, "x1", type = "harmonic", n = 5)
+  expect_equal(nrow(pg), 5)
+  nd <- tibble::tibble(x1 = pg$value, x2 = mean(m$data$data$x2), x3 = mean(m$data$data$x3))
+  expect_equal(pg$estimate, as.numeric(predict(m, newdata = nd, type = "harmonic")))
+  # A variable that enters only the scale is a grid variable too.
+  m2 <- gpd_ds_fit(formula_scale = ~ x3)
+  expect_no_error(predict_grid(m2, "x3", type = "quantile", quantile = 0.9, n = 3))
+
+  oob <- oob_evaluation(m)
+  expect_length(oob, 3)
+  expect_equal(oob, oob_evaluation(m))
+  expect_equal(oob_evaluation(g), oob_evaluation(as_pareto_twin(g)), tolerance = 1e-12)
+})
+
+test_that("on hks the R E-step equals the C++ E-step for gpd (round15 E1)", {
+  skip_on_cran()
+  data(hks, package = "evinf", envir = environment())
+  m <- suppressWarnings(suppressMessages(evzinb(
+    osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
+      lntpop + brv_AllLag_log + osvAllLagDum + incomp,
+    formula_pareto = ~ log1p(troopLag), formula_scale = ~ log1p(troopLag),
+    family = evinf_family(ev = "gpd"), data = hks, bootstrap = FALSE,
+    control = evinf_control(c_search = "ascent", c.lim = c(190, 200))
+  )))
+  expect_lt(max(abs(as.matrix(m$resp) - cpp_resp(m))), 1e-12)
 })

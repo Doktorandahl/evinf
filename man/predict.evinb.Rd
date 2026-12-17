@@ -98,6 +98,18 @@ The likelihood, CDF, quantile prediction, residuals and
   this keeps existing point predictions unchanged but means they are not
   computed from exactly the same distribution as the rest of the model.
 
+  For an \code{evinf_family(ev = "gpd")} fit every one of these uses the
+  discretised generalized Pareto instead, at the fitted per-row scale
+  \eqn{\kappa_i}, under the same convention: the distribution, quantile,
+  exceedance, draw and residual computations are exact for the discretised
+  GPD, and \code{'harmonic'} and \code{'explog'} are the harmonic and
+  geometric means of the continuous GPD, \eqn{Y = C + \kappa (e^T - 1)}
+  with \eqn{T \sim} Exp(\eqn{\alpha_{PL}}). These have no closed form; they
+  are the Pareto's closed forms plus a correction integrated by
+  Gauss-Legendre quadrature (relative error below 1e-10), and equal the
+  Pareto's exactly at \eqn{\kappa_i = C}. \code{clamp_alpha_pl} and the
+  \code{alpha_pl_floor} apply to \eqn{\alpha_{PL}} as for a Pareto fit.
+
   \code{type = 'explog'} is \eqn{C \cdot \exp(1/\alpha_{PL})}, which grows
   explosively as the fitted Pareto shape \eqn{\alpha_{PL}} approaches 0.
   Unlike \code{'harmonic'} and \code{'quantile'}, this path is exempt from

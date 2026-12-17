@@ -154,9 +154,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
     check_evinf = function() check_evinf(m),
     plot = function() plot(m),
     plot_c_profile = function() plot_c_profile(m),
-    augment = function() augment(m),
-    oob_evaluation = function() oob_evaluation(m),
-    predict_grid = function() predict_grid(m, "x1"),
     update = function() update(m, bootstrap = FALSE)
   )
   for (nm in names(calls)) {
