@@ -72,12 +72,14 @@ The likelihood ratio statistic is \eqn{2(\ell_{full} - \ell_{restricted})}
   so the \eqn{\chi^2} reference is conditional on that grid (and on the
   threshold being estimated at all), not exact. In the null simulation of
   round 15 (data from the Pareto model, n = 2000, 200 replicates; see
-  \code{inst/sim/round15_gpd_sim.R}) the empirical size at the nominal 5\%
-  was \code{EVINF_NULL_SIZE}. The scale's upper bound
-  (\code{evinf_control(kappa_ceiling = )}) binds in some null fits, which
-  puts the estimate on a boundary and makes the statistic's null
-  distribution a mixture rather than a \eqn{\chi^2}; the size without the
-  fits at the ceiling was \code{EVINF_NULL_SIZE_NOCEIL}. The statistic is
+  \code{inst/sim/round15_gpd_sim.R}, intercept-only \code{formula_scale},
+  df = 1) the empirical size was 0.070 at the nominal 5\% and 0.025 at
+  1\%, with 95th and 99th percentiles of 5.4 and 7.8 against the
+  \eqn{\chi^2_1}'s 3.84 and 6.63: somewhat liberal. The scale's upper
+  bound (\code{evinf_control(kappa_ceiling = )}) binds in some null fits
+  (2 of 200 there), which puts the estimate on a boundary and makes the
+  statistic's null distribution a mixture rather than a \eqn{\chi^2};
+  without those fits the size was 0.061 at 5\% and 0.015 at 1\%. The statistic is
   never negative: the Pareto model is nested in the gpd one at the same
   \eqn{C_{EV}}, so if the gpd fit's log-likelihood is below the Pareto
   refit's (a local optimum of the gpd fit), the gpd model is refitted at the
