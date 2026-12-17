@@ -147,7 +147,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
     predict = function() predict(m),
     fitted = function() fitted(m),
     residuals = function() residuals(m),
-    simulate = function() simulate(m),
     marginal_effects = function() marginal_effects(m),
     lr_test = function() lr_test(m, "x1"),
     compare_models = function() compare_models(m),
@@ -161,7 +160,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
     augment = function() augment(m),
     oob_evaluation = function() oob_evaluation(m),
     predict_grid = function() predict_grid(m, "x1"),
-    revzinb_fit = function() revzinb_fit(m),
     update = function() update(m, bootstrap = FALSE)
   )
   for (nm in names(calls)) {

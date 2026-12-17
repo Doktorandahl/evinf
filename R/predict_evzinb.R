@@ -837,13 +837,14 @@ predict.evinb <- function(
 #' revzinb_fit(model)
 #' }
 revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
-  evinf_require_pareto(object, "revzinb_fit()")  # round14: until round 15
   ## Estimate component probabilities for all individuals
   prbs <- prob_from_evzinb(object, newdata = newdata)
   ## Estimate mu_nb for all individuals
   cnts <- counts_from_evzinb(object, newdata = newdata) %>% dplyr::pull()
   ## Estimate pareto alpha for all individuals
   alphs <- fitted_alpha_from_evzinb(object, newdata = newdata) %>% dplyr::pull()
+  # round15 E3: the GPD scale of an ev = "gpd" fit (NULL for ev = "pareto").
+  kappa <- fitted_kappa_from_evzinb(object, newdata = newdata)
 
   alpha_nb <- object$coef$Alpha.NB
   fam <- object$family %||% evinf_family()
@@ -858,7 +859,13 @@ revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
     n <- nrow(newdata)
   }
   out <- purrr::map(seq_len(n_draws), function(draw) {
-      pl_draws <- rpareto_disc(n, C_est, alphs)
+      # One uniform per row either way, so a gpd fit at Beta.Scale = 0
+      # draws exactly the Pareto's values from the same seed.
+      pl_draws <- if (is.null(kappa)) {
+        rpareto_disc(n, C_est, alphs)
+      } else {
+        rgpd_disc(n, C_est, kappa, alphs)
+      }
       # round9 E.1: alpha_nb is NULL for a Poisson count state.
       # round9 E.2: a hurdle count state never draws 0 -- zero-truncated
       # rejection sampling instead of the raw distribution.
@@ -914,13 +921,14 @@ revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
 #' }
 #'
 revinb_fit <- function(object, newdata = NULL, n_draws = 1) {
-  evinf_require_pareto(object, "revinb_fit()")  # round14: until round 15
   ## Estimate component probabilities for all individuals
   prbs <- prob_from_evinb(object, newdata = newdata)
   ## Estimate mu_nb for all individuals
   cnts <- counts_from_evzinb(object, newdata = newdata) %>% dplyr::pull()
   ## Estimate pareto alpha for all individuals
   alphs <- fitted_alpha_from_evzinb(object, newdata = newdata) %>% dplyr::pull()
+  # round15 E3: the GPD scale of an ev = "gpd" fit (NULL for ev = "pareto").
+  kappa <- fitted_kappa_from_evzinb(object, newdata = newdata)
 
   alpha_nb <- object$coef$Alpha.NB
   family_count <- (object$family %||% evinf_family())$count
@@ -933,7 +941,13 @@ revinb_fit <- function(object, newdata = NULL, n_draws = 1) {
   }
 
   out <- purrr::map(seq_len(n_draws), function(draw) {
-      pl_draws <- rpareto_disc(n, C_est, alphs)
+      # One uniform per row either way, so a gpd fit at Beta.Scale = 0
+      # draws exactly the Pareto's values from the same seed.
+      pl_draws <- if (is.null(kappa)) {
+        rpareto_disc(n, C_est, alphs)
+      } else {
+        rgpd_disc(n, C_est, kappa, alphs)
+      }
       # round9 E.1: alpha_nb is NULL for a Poisson count state.
       count_draws <- if (family_count == "poisson") {
         rpois(n, lambda = cnts)

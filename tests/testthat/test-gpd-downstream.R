@@ -168,3 +168,42 @@ test_that("classify_states()/state_table() take a gpd fit (round15 E2)", {
   expect_equal(classify_states(g, newdata = nd), classify_states(as_pareto_twin(g), newdata = nd),
                tolerance = 1e-12)
 })
+
+test_that("simulate()/revzinb_fit()/revinb_fit() draw the GPD EV state (round15 E3)", {
+  fits <- gpd_family_fits()
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    # At Beta.Scale = 0, the same seed draws exactly the Pareto's values.
+    g <- zero_scale(m)
+    expect_identical(simulate(g, nsim = 3, seed = 11), simulate(as_pareto_twin(g), nsim = 3, seed = 11),
+                     info = nm)
+    draw_fn <- if (inherits(m, "evzinb")) revzinb_fit else revinb_fit
+    expect_identical(withr::with_seed(4, draw_fn(g, n_draws = 2)),
+                     withr::with_seed(4, draw_fn(as_pareto_twin(g), n_draws = 2)), info = nm)
+    # newdata
+    nd <- m$data$data[1:7, ]
+    expect_length(simulate(m, nsim = 2, seed = 1, newdata = nd)$sim_2, 7)
+  }
+  # The EV draws follow the fitted GPD: a model that is all EV state, at
+  # one row, has the discretised GPD's distribution.
+  m <- fits$nb_mixture
+  dp <- evinf:::evinf_dist_params(m)
+  i <- which.max(dp$kappa / m$coef$C)
+  one <- m$data$data[rep(i, 4000), ]
+  m1 <- m
+  m1$coef$Beta.multinom.PL[] <- 0
+  m1$coef$Beta.multinom.PL[1] <- 40   # pr_evi = 1
+  m1$coef$Beta.multinom.ZC[] <- 0
+  y <- simulate(m1, nsim = 1, seed = 3, newdata = one)$sim_1
+  expect_true(all(y >= m$coef$C))
+  qs <- c(0.1, 0.25, 0.5, 0.75, 0.9)
+  emp <- stats::quantile(y, qs, type = 1, names = FALSE)
+  theo <- evinf:::qgpd_disc(qs, m$coef$C, dp$kappa[i], dp$pl_alpha[i])
+  # Monte Carlo: the empirical quantiles sit within a couple of steps of the
+  # theoretical ones (the cdf at the empirical quantile is within 3 sd).
+  Femp <- evinf:::pgpd_disc(emp, m$coef$C, dp$kappa[i], dp$pl_alpha[i])
+  expect_true(all(abs(Femp - qs) < 3 * sqrt(qs * (1 - qs) / 4000) +
+                    evinf:::dgpd_disc(emp, m$coef$C, dp$kappa[i], dp$pl_alpha[i])))
+  # ... and they are not the Pareto's at the same C_EV and alpha.
+  expect_false(isTRUE(all.equal(theo, evinf:::qpareto_disc(qs, m$coef$C, dp$pl_alpha[i]))))
+})

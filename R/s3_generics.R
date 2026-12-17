@@ -404,7 +404,6 @@ evinf_pre_draw_rng_state <- function(seed) {
 #' @rdname evinf-s3-predict
 #' @export
 simulate.evzinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
-  evinf_require_pareto(object, "simulate()")  # round14: until round 15
   rng_state <- evinf_pre_draw_rng_state(seed)
   draws <- evinf_with_seed(seed, revzinb_fit(object, newdata = newdata, n_draws = nsim))
   if (nsim == 1L) {
@@ -418,7 +417,6 @@ simulate.evzinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) 
 #' @rdname evinf-s3-predict
 #' @export
 simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
-  evinf_require_pareto(object, "simulate()")  # round14: until round 15
   rng_state <- evinf_pre_draw_rng_state(seed)
   draws <- evinf_with_seed(seed, revinb_fit(object, newdata = newdata, n_draws = nsim))
   if (nsim == 1L) {
