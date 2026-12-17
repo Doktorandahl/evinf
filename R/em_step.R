@@ -227,6 +227,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     ),
     par_end          = par_end,
     max_abs_par_diff = max(abs(par_end - par_start)),
+    delta_par        = par_end - par_start,
     log_lik          = ll_new,
     upd_obj          = upd,
     eta              = eta

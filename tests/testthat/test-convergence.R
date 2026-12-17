@@ -63,8 +63,9 @@ test_that("the default rule stops where it should (round13j B)", {
   expect_lt(max(abs(conv_flat(f$par.mat) - opt$par)), 0.05)
   expect_lt(opt$ll - f$log.lik, 0.02)
   expect_gte(opt$ll - f$log.lik, -1e-6)
-  # "loglik_rel" also waits for the log-likelihood to settle.
-  g <- fit(evinf_control(convergence = "loglik_rel"))
+  # "loglik_rel" also waits for the log-likelihood to settle (the scaled
+  # fallback off, so that it is this rule that stops the fit).
+  g <- fit(evinf_control(convergence = "loglik_rel", scaled_every = 0))
   expect_true(g$converge)
   ll <- g$log.lik.vec
   m <- length(ll)
@@ -113,4 +114,61 @@ test_that("replicates rarely reach the step cap (round13j B)", {
     grepl("max.no.em.steps", b$degenerate_reason %||% "") || !isTRUE(b$converge)
   }, logical(1))
   expect_identical(sum(capped), 0L)
+})
+
+test_that("evinf_control() validates the scaled fallback (round13j B)", {
+  expect_identical(evinf_control()$scaled_every, 100L)
+  expect_identical(evinf_control()$scaled_tol, 0.01)
+  expect_identical(evinf_control(scaled_every = 0)$scaled_every, 0L)
+  expect_error(evinf_control(scaled_every = -1), "scaled_every")
+  expect_error(evinf_control(scaled_every = 2.5), "scaled_every")
+  expect_error(evinf_control(scaled_tol = 0), "scaled_tol")
+  # A control object saved before 13j has no fallback.
+  old <- evinf_control(max.diff.par = 0.01)
+  old$convergence <- NULL
+  old$scaled_every <- NULL
+  expect_identical(evinf:::validate_evinf_control(old)$scaled_every, 0L)
+})
+
+test_that("evinf_numeric_se() matches optimHess() at an optimum (round13j B)", {
+  data(sim_evzinb, package = "evinf", envir = environment())
+  h <- conv_design()
+  opt <- readRDS(test_path("fixtures", "em_optimum_sim_c50.rds"))
+  ext <- evinf:::em_extend_design(h$x.obj, length(h$y))
+  idx <- rep(1:5, c(4, 4, 4, 1, 4))
+  as_par <- function(th) {
+    b <- split(th, idx)
+    list(Beta.multinom.ZC = b[[1]], Beta.multinom.PL = b[[2]], Beta.NB = b[[3]],
+         Alpha.NB = b[[4]], Beta.PL = b[[5]], C = 50)
+  }
+  se <- evinf:::evinf_numeric_se(h$y, ext, as_par(opt$par), FALSE, evinf_family())
+  f <- function(th) evinf:::evinf_loglik_at(h$y, h$x.obj, as_par(th), evinf_family())
+  ref <- sqrt(diag(solve(-stats::optimHess(opt$par, f))))
+  expect_equal(se, ref, tolerance = 0.05)
+  # Fixed parameters get Inf: the zero block under evinb(), the dispersion
+  # of a Poisson count state.
+  se_i <- evinf:::evinf_numeric_se(h$y, ext, as_par(opt$par), TRUE, evinf_family())
+  expect_true(all(is.infinite(se_i[1:4])))
+  se_p <- evinf:::evinf_numeric_se(h$y, ext, as_par(opt$par), FALSE,
+                                   evinf_family(count = "poisson"))
+  expect_true(is.infinite(se_p[13]))
+})
+
+test_that("replicates on a nearly flat ridge stop on the scaled fallback (round13j B)", {
+  skip_on_cran()
+  data(hks, package = "evinf", envir = environment())
+  # The ?evzinb hks example's model. With max.diff.par = 1e-3 and no
+  # fallback, 5 of 6 replicates crawled along a ridge (the log-likelihood
+  # gaining 0.002-0.07 over their last 100 steps) to max.no.em.steps and
+  # were dropped as degenerate.
+  hf <- osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
+    lntpop + brv_AllLag_log + osvAllLagDum + incomp
+  m <- suppressWarnings(suppressMessages(evzinb(
+    hf, formula_pareto = ~ log1p(troopLag), data = hks, n_bootstraps = 3,
+    boot_seed = 1, multicore = FALSE,
+    control = evinf_control(c_search = "ascent", c.lim = c(180, 215)))))
+  deg <- vapply(m$bootstraps, function(b) isTRUE(b$degenerate), logical(1))
+  expect_false(any(deg))
+  steps <- vapply(m$bootstraps, function(b) length(b$log.lik.vec.all), integer(1))
+  expect_true(all(steps < 400L))
 })

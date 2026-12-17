@@ -34,6 +34,18 @@
 #'   \eqn{C_{EV}} search and bootstrap replicates.
 #' @param loglik_rel_tol The tolerance on the relative log-likelihood change
 #'   of \code{convergence = "loglik_rel"}.
+#' @param scaled_every,scaled_tol A fallback for slow fits (round 13j). An EM
+#'   run at a fixed \eqn{C_{EV}} that has not met \code{convergence} after a
+#'   multiple of \code{scaled_every} steps also stops when no parameter
+#'   changed in the last step by more than \code{scaled_tol} times its
+#'   standard error, computed from a numerical Hessian of the log-likelihood
+#'   there. On a nearly flat ridge, where a coefficient is barely identified
+#'   (\code{hks} with eight covariates), the absolute rule otherwise runs for
+#'   hundreds of steps while the log-likelihood gains a few hundredths, and
+#'   bootstrap replicates reach \code{max.no.em.steps} and are dropped as
+#'   degenerate (5 of 6 on that model). Such a stop counts as converged.
+#'   \code{scaled_every = 0} turns the fallback off; with
+#'   \code{max.diff.par = 0.01} that is the rule before round 13j.
 #' @param max.no.em.steps Maximum number of EM steps.
 #' @param max.no.em.steps.warmup Number of EM steps in each warm-up round.
 #' @param c.lim \code{NULL} or a numeric vector of length 2. The candidate set for
@@ -277,7 +289,9 @@ evinf_control <- function(
   c_boot_search = c("ascent", "window"),
   c_profile_parallel_min = "auto",
   convergence = c("param_abs", "loglik_rel"),
-  loglik_rel_tol = 1e-8
+  loglik_rel_tol = 1e-8,
+  scaled_every = 100L,
+  scaled_tol = 0.01
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
   convergence <- match.arg(convergence)
@@ -320,7 +334,9 @@ evinf_control <- function(
     c_boot_search = c_boot_search,
     c_profile_parallel_min = c_profile_parallel_min,
     convergence = convergence,
-    loglik_rel_tol = loglik_rel_tol
+    loglik_rel_tol = loglik_rel_tol,
+    scaled_every = scaled_every,
+    scaled_tol = scaled_tol
   )
   validate_evinf_control(control)
 }
@@ -384,6 +400,19 @@ validate_evinf_control <- function(control) {
   # default then).
   if (is.null(control$convergence)) {
     control$convergence <- "param_abs"
+    control$scaled_every <- control$scaled_every %||% 0L
+  }
+  if (is.null(control$scaled_every)) {
+    control$scaled_every <- 100L
+  }
+  se <- control$scaled_every
+  if (!is.numeric(se) || length(se) != 1L || !is.finite(se) || se < 0 || se != round(se)) {
+    stop("evinf_control(): `scaled_every` must be a single integer >= 0 (0 turns ",
+         "the fallback off).", call. = FALSE)
+  }
+  control$scaled_every <- as.integer(se)
+  if (is.null(control$scaled_tol)) {
+    control$scaled_tol <- 0.01
   }
   if (!(is.character(control$convergence) && length(control$convergence) == 1L &&
         control$convergence %in% c("param_abs", "loglik_rel"))) {
@@ -450,7 +479,7 @@ validate_evinf_control <- function(control) {
     "max.upd.par.nb", "max.upd.par.pl", "no.m.bfgs.steps.multinomial",
     "no.m.bfgs.steps.nb", "no.m.bfgs.steps.pl", "init.Alpha.NB", "alpha_floor",
     "coef_limit", "max.c.iter", "alpha_pl_floor", "n_starts", "start_jitter",
-    "loglik_rel_tol"
+    "loglik_rel_tol", "scaled_tol"
   )
   for (nm in pos_scalar) {
     v <- control[[nm]]

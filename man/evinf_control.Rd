@@ -41,7 +41,9 @@ evinf_control(
   c_boot_search = c("ascent", "window"),
   c_profile_parallel_min = "auto",
   convergence = c("param_abs", "loglik_rel"),
-  loglik_rel_tol = 1e-08
+  loglik_rel_tol = 1e-08,
+  scaled_every = 100L,
+  scaled_tol = 0.01
 )
 }
 \arguments{
@@ -289,6 +291,19 @@ times the default's bootstrap time. The rule applies to every EM run: the full-s
 
 \item{loglik_rel_tol}{The tolerance on the relative log-likelihood change
 of \code{convergence = "loglik_rel"}.}
+
+\item{scaled_every, scaled_tol}{A fallback for slow fits (round 13j). An EM
+run at a fixed \eqn{C_{EV}} that has not met \code{convergence} after a
+multiple of \code{scaled_every} steps also stops when no parameter
+changed in the last step by more than \code{scaled_tol} times its
+standard error, computed from a numerical Hessian of the log-likelihood
+there. On a nearly flat ridge, where a coefficient is barely identified
+(\code{hks} with eight covariates), the absolute rule otherwise runs for
+hundreds of steps while the log-likelihood gains a few hundredths, and
+bootstrap replicates reach \code{max.no.em.steps} and are dropped as
+degenerate (5 of 6 on that model). Such a stop counts as converged.
+\code{scaled_every = 0} turns the fallback off; with
+\code{max.diff.par = 0.01} that is the rule before round 13j.}
 }
 \value{
 A list of class \code{"evinf_control"}.
