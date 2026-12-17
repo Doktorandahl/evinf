@@ -155,6 +155,23 @@ test_that("the C_EV profile holds the scale block fixed (round14 C2)", {
   }
 })
 
+test_that("n_starts jitters the scale block (round14 C4)", {
+  iv <- list(Beta.multinom.ZC = 0, Beta.multinom.PL = 0, Beta.NB = 0,
+             Alpha.NB = 1, Beta.PL = 0, C = 10, Beta.Scale = c(0, 0))
+  j <- withr::with_seed(1, evinf:::evinf_jitter_ini_val(iv, 0.5, c(10, 20)))
+  expect_true(all(j$Beta.Scale != 0))
+  # Without a scale block the draws are an ev = "pareto" fit's, unchanged.
+  iv$Beta.Scale <- NULL
+  j0 <- withr::with_seed(1, evinf:::evinf_jitter_ini_val(iv, 0.5, c(10, 20)))
+  expect_false("Beta.Scale" %in% names(j0))
+  expect_identical(j0$Beta.PL, j$Beta.PL)
+  g2 <- evinf_fixture_data("genevzinb2")
+  m1 <- fit_gpd(g2, formula_scale = ~ x1, bootstrap = FALSE)
+  m3 <- suppressWarnings(fit_gpd(g2, formula_scale = ~ x1, bootstrap = FALSE,
+                                 control = evinf_control(n_starts = 3)))
+  expect_gte(m3$log.lik, m1$log.lik - 1e-6)
+})
+
 test_that("a start below the floor is raised to it (round14 C3)", {
   ext <- list(sc = cbind(1, c(-1, 0, 2)), offset_sc = c(0, -3, 0))
   b <- evinf:::evinf_feasible_scale(ext, c(0, 0.5), 0.1)

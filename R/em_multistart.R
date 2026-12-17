@@ -74,6 +74,12 @@ evinf_jitter_ini_val <- function(ini.val, start_jitter, c_candidates) {
   ini.val$Beta.NB <- jit(ini.val$Beta.NB)
   ini.val$Beta.PL <- jit(ini.val$Beta.PL)
   ini.val$C <- sample(c_candidates, 1L)
+  # round14 C4: an ev = "gpd" fit's scale block is jittered too (drawn last,
+  # so the other blocks' draws are those of an ev = "pareto" fit). A start
+  # below kappa_floor is raised to it by em_fit_fixed_c().
+  if (!is.null(ini.val$Beta.Scale)) {
+    ini.val$Beta.Scale <- jit(ini.val$Beta.Scale)
+  }
   ini.val
 }
 
@@ -229,6 +235,10 @@ evinf_run_one_profile_start <- function(i, base, y, x.obj, control, model,
   iv$Beta.multinom.PL <- jit(iv$Beta.multinom.PL)
   iv$Beta.NB <- jit(iv$Beta.NB)
   iv$Beta.PL <- jit(iv$Beta.PL)
+  # round14 C4: as in evinf_jitter_ini_val().
+  if (!is.null(iv$Beta.Scale)) {
+    iv$Beta.Scale <- jit(iv$Beta.Scale)
+  }
   fit <- evinf_muffle_many_c(
     evinf_em_fit_silent(y, x.obj, iv, control, model, family, search = FALSE)
   )
