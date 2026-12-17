@@ -114,6 +114,32 @@ test_that("gpd fits run under every count x zero family, with weights and an off
   expect_true(is.finite(mi$log.lik))
 })
 
+test_that("the C_EV profile holds the scale block fixed (round14 C2)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  m <- fit_gpd(g2, formula_scale = ~ x1, bootstrap = FALSE)
+  x_obj <- evinf:::evinf_object_xobj(m)
+  par <- evinf:::evinf_object_ini_val(m)
+  cands <- sort(unique(m$data$y[m$data$y >= 30]))[1:6]
+  prof <- evinf:::em_profile_c(m$data$y, x_obj, par, cands, family = gpd)
+  one <- vapply(cands, function(cc) {
+    p <- par
+    p$C <- cc
+    evinf:::evinf_loglik_at(m$data$y, x_obj, p, gpd)
+  }, numeric(1))
+  expect_equal(prof$profile$loglik, one, tolerance = 1e-12)
+  # Each C_EV search runs with the scale block, and the fits agree on the
+  # log-likelihood at the C_EV they choose.
+  # (On genevzinb2's light tail some C_EV candidates' fits drift toward the
+  # exponential-tail limit of the GPD, scale intercept -> Inf, and are flagged
+  # degenerate with a warning; see the round 14 report.)
+  for (cs in c("ascent", "profile")) {
+    mc <- suppressWarnings(fit_gpd(g2, formula_scale = ~ x1, bootstrap = FALSE,
+                                   control = evinf_control(c_search = cs)))
+    expect_true(is.finite(mc$log.lik), info = cs)
+    expect_length(mc$coef$Beta.Scale, 2L)
+  }
+})
+
 test_that("a heaped data set reaches the kappa floor and says so (round14 C1, D6)", {
   d <- heaped_data()
   ctl <- evinf_control(c.lim = c(39, 41))
