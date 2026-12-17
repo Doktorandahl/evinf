@@ -89,6 +89,7 @@ test_that("bootstraps warm-start from the winning (not the default) start (round
 # --- G.2: plot(type = "trace") -------------------------------------------
 
 test_that("plot(type = 'trace') works for single- and multi-start fits (round10 G.2)", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   rlang::check_installed("ggplot2")
   m1 <- fit_evzinb_fast(bootstrap = FALSE)
   p1 <- plot(m1, type = "trace")

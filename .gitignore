@@ -49,3 +49,6 @@ docs
 # round 4 Q1: pre-change EVINB baselines (regenerated, not committed)
 tests/testthat/fixtures/pre_q1/
 tests/testthat/fixtures/pre_furrr/
+
+# round15 0.6: a stray graphics device from the test suite
+Rplots.pdf

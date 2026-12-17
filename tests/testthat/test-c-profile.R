@@ -20,6 +20,7 @@ test_that("glance() reports n_above_c and n_em_steps", {
 })
 
 test_that("plot_c_profile() returns a ggplot", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   m <- fit_evzinb_fast(bootstrap = FALSE)
   expect_s3_class(plot_c_profile(m), "ggplot")

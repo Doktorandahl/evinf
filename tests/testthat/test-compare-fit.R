@@ -116,6 +116,7 @@ test_that("tidy() / glance() on an evzinbcomp stack the models with a model colu
 })
 
 test_that("plot.evzinbcomp() returns a ggplot", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   comp <- make_comp()
   expect_s3_class(plot(comp, metrics = c("aic", "bic")), "ggplot")
