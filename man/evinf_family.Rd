@@ -4,7 +4,11 @@
 \alias{evinf_family}
 \title{Model family for evzinb() / evinb() (round9 E.0)}
 \usage{
-evinf_family(count = c("nbinom", "poisson"), zero = c("mixture", "hurdle"))
+evinf_family(
+  count = c("nbinom", "poisson"),
+  zero = c("mixture", "hurdle"),
+  ev = c("pareto", "gpd")
+)
 }
 \arguments{
 \item{count}{\code{"nbinom"} (the default; a negative-binomial count
@@ -18,10 +22,23 @@ mixture, where a zero can come from either the zero state or the count
 state) or \code{"hurdle"} (the zero state owns every zero and the count
 state is zero-truncated; \code{evzinb()} only -- \code{evinb()} has no
 zero state to hurdle over and errors if asked for one).}
+
+\item{ev}{The extreme-value state's distribution above \eqn{C_{EV}}:
+\code{"pareto"} (the default; the discretised Pareto with
+\eqn{P(Y \ge y) = (C_{EV} / y)^{\alpha}}) or \code{"gpd"} (a discretised
+generalized Pareto, \eqn{P(Y \ge y) = (\kappa / (y - C_{EV} +
+\kappa))^{\alpha}}, with a scale \eqn{\kappa = C_{EV} \exp(z'\delta)}
+modelled by \code{formula_scale} in \code{\link{evzinb}()} /
+\code{\link{evinb}()}; \eqn{\delta = 0} is the Pareto model). \strong{In
+development} (evinf 1.1.0): \code{"gpd"} fits estimate, and
+\code{coef()}, \code{vcov()}, \code{confint()} and
+\code{coefficient_extractor()} report the scale block
+(component \code{"scale"}); prediction, simulation, residuals, tests,
+tidiers, diagnostics and plots still refuse a \code{"gpd"} fit.}
 }
 \value{
 An object of class \code{"evinf_family"}: a list with elements
-  \code{count} and \code{zero}.
+  \code{count}, \code{zero} and \code{ev}.
 }
 \description{
 Specifies the distributional family of the count state (\code{count}) and
@@ -56,4 +73,5 @@ truncated-count state, a geometric count) do not add more arguments to
 \examples{
 evinf_family()
 evinf_family(count = "poisson")
+evinf_family(ev = "gpd")
 }
