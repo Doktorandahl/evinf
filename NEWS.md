@@ -20,6 +20,13 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   `init.Beta.Scale` and `kappa_floor` (default 0.1: no observation's scale
   below 10% of C_EV).
 
+  Round 14 B adds the distribution itself: `dgpd_disc()`, `pgpd_disc()`,
+  `qgpd_disc()` and `rgpd_disc()` (internal, mirroring the discretised
+  Pareto's; at `kappa = C_EV` they are the Pareto exactly), and a C++
+  likelihood whose log-pmf, gradient and Hessian keep near full double
+  precision for counts up to 1e7, shapes in [0.001, 50] and scales from the
+  floor to 1000 times C_EV (checked against 300-bit Rmpfr arithmetic).
+
   This is a development preview: estimation lands over round 14 B and C,
   and until round 15 `predict()`, `simulate()`, `residuals()`,
   `classify_states()`, `evinf_pmf()`, `marginal_effects()`, the
