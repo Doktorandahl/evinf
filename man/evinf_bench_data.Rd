@@ -10,7 +10,9 @@ evinf_bench_data(
   model = c("evzinb", "evinb"),
   scenario = c("bench", "example"),
   params = NULL,
-  latent = FALSE
+  latent = FALSE,
+  ev = c("pareto", "gpd"),
+  scale = NULL
 )
 }
 \arguments{
@@ -39,6 +41,20 @@ partial vector overrides only the coefficients it names.}
 \item{latent}{If \code{TRUE}, add a column \code{state} with each
 observation's true latent state (\code{"zero"}, \code{"count"} or
 \code{"evi"}).}
+
+\item{ev}{The extreme-value state's distribution: \code{"pareto"} (the
+default; the data are exactly those of earlier versions) or
+\code{"gpd"}, a discretised generalized Pareto with the same threshold
+\eqn{C} and shape, and scale \eqn{\kappa = C \exp(x'\delta)} (see
+\code{\link{evinf_family}()}). The draws use the same random numbers as
+the Pareto ones, so at \eqn{\delta = 0} the two data sets are identical.}
+
+\item{scale}{The scale coefficients \eqn{\delta} of \code{ev = "gpd"}:
+\code{NULL} for the default \eqn{\delta}, \code{(Intercept)} 0.5 and
+\code{x2} 0.4 (so \eqn{\kappa / C} has median about 1.65 and varies
+with a covariate the Pareto shape does not use), or a numeric vector
+named from \code{"(Intercept)"}, \code{"x1"}, \code{"x2"}, \code{"x3"},
+overriding the coefficients it names. Ignored for \code{ev = "pareto"}.}
 }
 \value{
 A tibble with columns \code{y}, \code{x1}, \code{x2}, \code{x3};
@@ -93,6 +109,8 @@ all.equal(evinf_bench_data(1000, seed = 1, scenario = "example"),
 # A heavier tail:
 d2 <- evinf_bench_data(500, scenario = "example",
                        params = list(beta_pl = c("(Intercept)" = 0)))
+# A generalized Pareto tail (scale varying with x2):
+d3 <- evinf_bench_data(500, seed = 2, ev = "gpd")
 \donttest{
 m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
 }

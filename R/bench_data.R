@@ -82,6 +82,18 @@ evinf_sim_eta <- function(beta, x1, x2, x3) {
 #' @param latent If \code{TRUE}, add a column \code{state} with each
 #'   observation's true latent state (\code{"zero"}, \code{"count"} or
 #'   \code{"evi"}).
+#' @param ev The extreme-value state's distribution: \code{"pareto"} (the
+#'   default; the data are exactly those of earlier versions) or
+#'   \code{"gpd"}, a discretised generalized Pareto with the same threshold
+#'   \eqn{C} and shape, and scale \eqn{\kappa = C \exp(x'\delta)} (see
+#'   \code{\link{evinf_family}()}). The draws use the same random numbers as
+#'   the Pareto ones, so at \eqn{\delta = 0} the two data sets are identical.
+#' @param scale The scale coefficients \eqn{\delta} of \code{ev = "gpd"}:
+#'   \code{NULL} for the default \eqn{\delta}, \code{(Intercept)} 0.5 and
+#'   \code{x2} 0.4 (so \eqn{\kappa / C} has median about 1.65 and varies
+#'   with a covariate the Pareto shape does not use), or a numeric vector
+#'   named from \code{"(Intercept)"}, \code{"x1"}, \code{"x2"}, \code{"x3"},
+#'   overriding the coefficients it names. Ignored for \code{ev = "pareto"}.
 #'
 #' @details The states are drawn from a multinomial logit with the count
 #'   state as the baseline: the zero state (\code{evzinb} only) with
@@ -119,15 +131,22 @@ evinf_sim_eta <- function(beta, x1, x2, x3) {
 #' # A heavier tail:
 #' d2 <- evinf_bench_data(500, scenario = "example",
 #'                        params = list(beta_pl = c("(Intercept)" = 0)))
+#' # A generalized Pareto tail (scale varying with x2):
+#' d3 <- evinf_bench_data(500, seed = 2, ev = "gpd")
 #' \donttest{
 #' m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
 #' }
 evinf_bench_data <- function(n = 1000, seed = 1, model = c("evzinb", "evinb"),
                              scenario = c("bench", "example"), params = NULL,
-                             latent = FALSE) {
+                             latent = FALSE, ev = c("pareto", "gpd"),
+                             scale = NULL) {
   model <- match.arg(model)
   scenario <- match.arg(scenario)
+  ev <- match.arg(ev)
   p <- evinf_sim_params(scenario, params)
+  # round14 D1: the GPD scale coefficients (checked even when ev = "pareto"
+  # ignores them, so a misnamed vector never passes silently).
+  delta <- evinf_sim_scale(scale)
 
   evinf_with_seed(seed, {
     x1 <- stats::rnorm(n)
@@ -161,7 +180,11 @@ evinf_bench_data <- function(n = 1000, seed = 1, model = c("evzinb", "evinb"),
 
     state_draw <- stats::runif(n)
     count_draws <- stats::rnbinom(n, mu = mu, size = 1 / alpha_nb)
-    pl_draws <- rpareto_disc(n, C, alpha_pl)
+    pl_draws <- if (ev == "gpd") {
+      rgpd_disc(n, C, C * exp(evinf_sim_eta(delta, x1, x2, x3)), alpha_pl)
+    } else {
+      rpareto_disc(n, C, alpha_pl)
+    }
 
     state <- dplyr::case_when(
       state_draw <= sp[, "zero"] ~ "zero",
@@ -221,4 +244,20 @@ evinf_sim_params <- function(scenario, params) {
     }
   }
   p
+}
+
+# round14 D1: evinf_bench_data()'s GPD scale coefficients, the default
+# delta = ((Intercept) 0.5, x2 0.4) with `scale` laid over it.
+evinf_sim_scale <- function(scale) {
+  delta <- stats::setNames(c(0.5, 0, 0.4, 0), c("(Intercept)", "x1", "x2", "x3"))
+  if (is.null(scale)) {
+    return(delta)
+  }
+  if (!is.numeric(scale) || is.null(names(scale)) ||
+      !all(names(scale) %in% names(delta)) || anyNA(scale)) {
+    stop("evinf_bench_data(): `scale` must be a numeric vector named from ",
+         paste(names(delta), collapse = ", "), ".", call. = FALSE)
+  }
+  delta[names(scale)] <- scale
+  delta
 }
