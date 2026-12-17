@@ -47,6 +47,11 @@ c_profile <- function(object) {
 
 #' Plot the log-likelihood profile over the candidate values of C_EV
 #'
+#' For an \code{evinf_family(ev = "gpd")} fit whose search stored the Pareto
+#' anchor's profile (\code{c_search = "profile"}, round 15), the Pareto
+#' model's conditional profile is overlaid as a dotted line: the gap between
+#' the two is what the scale \eqn{\kappa} buys at each \eqn{C_{EV}}.
+#'
 #' @param object A fitted \code{evzinb} / \code{evinb} object.
 #' @return A \code{ggplot} object.
 #' @export
@@ -59,7 +64,6 @@ c_profile <- function(object) {
 #' plot_c_profile(model)
 #' }
 plot_c_profile <- function(object) {
-  evinf_require_pareto(object, "plot_c_profile()")  # round14: until round 15
   rlang::check_installed("ggplot2", "for plot_c_profile()")
   prof <- c_profile(object)
   c_ev <- object$coef$C
@@ -86,5 +90,16 @@ plot_c_profile <- function(object) {
       }
     ) +
     ggplot2::theme_minimal()
+  # round15 G2: an ev = "gpd" profile search stores the Pareto anchor's
+  # (conditional) profile; overlay it, dashed, for comparison.
+  pp <- object$c_profile_pareto
+  if (!is.null(pp) && nrow(pp)) {
+    pp <- tibble::as_tibble(pp)[is.finite(pp$loglik), c("c", "loglik")]
+    p <- p +
+      ggplot2::geom_line(data = pp, linetype = "dotted", colour = "grey40") +
+      ggplot2::labs(caption = paste0(
+        "Solid: generalized Pareto EV state. Dotted: the Pareto model ",
+        "(kappa = C_EV), conditional profile of its anchor ascent."))
+  }
   p
 }

@@ -140,18 +140,6 @@ test_that("an ev = 'pareto' fit has no scale block at all (round14 A3)", {
   expect_false("Beta.Scale" %in% names(mi$coef))
 })
 
-test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)", {
-  m <- gpd_fit(bootstrap = TRUE)
-  msg <- "not yet supported for ev = \"gpd\" fits \\(evinf 1.1.0 development\\)"
-  calls <- list(
-    plot = function() plot(m),
-    plot_c_profile = function() plot_c_profile(m)
-  )
-  for (nm in names(calls)) {
-    expect_error(calls[[nm]](), msg, info = nm)
-  }
-})
-
 test_that("data stays the 5th argument of evzinb()/evinb(), as in 0.8.10 (round15 0.1, D15)", {
   g2 <- evinf_fixture_data("genevzinb2")
   fml <- .rehome_default_formula(y ~ x1 + x2)

@@ -7,7 +7,8 @@
 \usage{
 \method{plot}{evzinb}(
   x,
-  type = c("states", "prediction", "coefficients", "ppc", "ppc_quantiles", "trace"),
+  type = c("states", "prediction", "coefficients", "ppc", "ppc_quantiles", "trace",
+    "c_profile", "ev_survival"),
   variable = NULL,
   quantiles = c(0.5, 0.95),
   ...
@@ -15,7 +16,8 @@
 
 \method{plot}{evinb}(
   x,
-  type = c("states", "prediction", "coefficients", "ppc", "ppc_quantiles", "trace"),
+  type = c("states", "prediction", "coefficients", "ppc", "ppc_quantiles", "trace",
+    "c_profile", "ev_survival"),
   variable = NULL,
   quantiles = c(0.5, 0.95),
   ...
@@ -43,7 +45,20 @@
   line). With \code{evinf_control(n_starts > 1)}, every perturbed
   start's trace is overlaid in grey behind the winning start's, in black
   (traces are only stored per-start when \code{n_starts > 1}, to keep a
-  single-start object the same size as before this type existed).}
+  single-start object the same size as before this type existed);
+\code{"c_profile"} - the \eqn{C_{EV}} profile, as
+  \code{\link{plot_c_profile}} (round 15 G2), with the Pareto model's
+  profile overlaid for an \code{evinf_family(ev = "gpd")} fit;
+\code{"ev_survival"} (round 15 G2) - the empirical survivor of the
+  exceedances (\eqn{y \ge C_{EV}}, points) against the fitted EV-state
+  survivor \eqn{P(Y \ge y \mid EV) = (\kappa_i/(y + \kappa_i -
+  C_{EV}))^{\alpha_i}} averaged over the exceedances' covariates (line), on
+  log-log axes. A Pareto EV state (\eqn{\kappa_i = C_{EV}}) is a straight
+  line there for constant \eqn{\alpha}; curvature near \eqn{C_{EV}} is
+  what the generalized Pareto's scale (\code{delta_0} in
+  \code{formula_scale}) captures. The exceedances include count-state
+  draws at or above \eqn{C_{EV}}, so this compares the tail's shape, not a
+  fit of the mixture. Works for Pareto fits too.}
 
 \item{variable}{Covariate to vary (required for \code{"states"} and
 \code{"prediction"}).}

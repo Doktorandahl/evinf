@@ -96,3 +96,62 @@ test_that("check_evinf()'s flat-profile rule (round15 G1)", {
   mp <- gpd_diag_fit(ev = "pareto")
   expect_false(any(grepl("GPD|EV-state mass|profile not flat", check_evinf(mp)$check)))
 })
+
+test_that("plot(type = \"c_profile\") overlays the stored Pareto profile (round15 G2)", {
+  skip_if_not_installed("ggplot2")
+  m <- gpd_diag_fit()
+  expect_false(is.null(m$c_profile_pareto))
+  p <- plot(m, type = "c_profile")
+  expect_s3_class(p, "ggplot")
+  geoms <- unname(vapply(p$layers, function(l) class(l$geom)[1], ""))
+  expect_identical(geoms, c("GeomLine", "GeomPoint", "GeomVline", "GeomLine"))
+  over <- p$layers[[4]]
+  expect_identical(over$aes_params$linetype, "dotted")
+  expect_equal(over$data$loglik, m$c_profile_pareto$loglik[is.finite(m$c_profile_pareto$loglik)])
+  expect_equal(p$data$c, c_profile(m)$c)
+  expect_match(p$labels$caption, "Dotted: the Pareto model")
+  expect_identical(plot_c_profile(m)$layers[[4]]$data, over$data)
+  # The Pareto anchor's conditional profile is a lower bound of the gpd's
+  # exact one wherever both were evaluated (the gpd nests the Pareto).
+  both <- merge(c_profile(m), m$c_profile_pareto, by = "c")
+  expect_true(all(both$loglik.x >= both$loglik.y - 1e-6))
+  # A Pareto fit draws no overlay.
+  mp <- gpd_diag_fit(ev = "pareto")
+  pp <- plot(mp, type = "c_profile")
+  expect_length(pp$layers, 3L)
+  expect_null(pp$labels$caption)
+})
+
+test_that("plot(type = \"ev_survival\"): empirical against fitted EV survivor (round15 G2)", {
+  skip_if_not_installed("ggplot2")
+  m <- gpd_diag_fit()
+  p <- plot(m, type = "ev_survival")
+  expect_s3_class(p, "ggplot")
+  expect_identical(unname(vapply(p$layers, function(l) class(l$geom)[1], "")),
+                   c("GeomPoint", "GeomLine"))
+  y <- m$data$y
+  C <- m$coef$C
+  emp <- p$layers[[1]]$data
+  expect_identical(emp$t, sort(unique(y[y >= C])))
+  expect_equal(emp$survivor[1], 1)
+  expect_equal(emp$survivor, vapply(emp$t, function(v) mean(y[y >= C] >= v), 1))
+  fit <- p$layers[[2]]$data
+  expect_equal(fit$survivor[fit$t == C], 1)
+  expect_true(all(diff(fit$survivor) <= 0))
+  # The fitted survivor is 1 minus the EV-state cdf below t, averaged.
+  ep <- predict(m, type = "ev_params")[y >= C, ]
+  t1 <- emp$t[3]
+  expect_equal(fit$survivor[fit$t == t1],
+               mean(1 - evinf:::pgpd_disc(t1 - 1, C, ep$kappa, ep$alpha)))
+  scl <- vapply(p$scales$scales, function(s) s$aesthetics[1], "")
+  expect_setequal(scl, c("x", "y"))
+  expect_true(all(vapply(p$scales$scales, function(s) s$trans$name, "") == "log-10"))
+  expect_match(p$labels$subtitle, "generalized Pareto")
+  # It works for a Pareto fit: there the survivor is (C_EV / t)^alpha.
+  mp <- gpd_diag_fit(ev = "pareto")
+  pp <- plot(mp, type = "ev_survival")
+  a <- predict(mp, type = "pareto_alpha")[mp$data$y >= mp$coef$C]
+  ft <- pp$layers[[2]]$data
+  expect_equal(ft$survivor, vapply(ft$t, function(v) mean((mp$coef$C / v)^a), 1))
+  expect_match(pp$labels$subtitle, "straight line")
+})
