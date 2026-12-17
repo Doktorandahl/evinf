@@ -5,7 +5,7 @@
 \title{Control settings for evzinb() / evinb()}
 \usage{
 evinf_control(
-  max.diff.par = 0.01,
+  max.diff.par = 0.001,
   max.no.em.steps = 500,
   max.no.em.steps.warmup = 5,
   c.lim = NULL,
@@ -39,13 +39,26 @@ evinf_control(
   c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("ascent", "window"),
-  c_profile_parallel_min = "auto"
+  c_profile_parallel_min = "auto",
+  convergence = c("param_abs", "loglik_rel"),
+  loglik_rel_tol = 1e-08
 )
 }
 \arguments{
 \item{max.diff.par}{EM convergence tolerance: the algorithm has converged when
-the maximum absolute change in the parameter estimates falls below this.
-The EM log-likelihood can have close local optima; a tighter tolerance
+the maximum absolute change in the parameter estimates falls below this
+(see also \code{convergence}). The default is \code{1e-3} since round 13j;
+it was \code{0.01} before. With \code{0.01}, bootstrap replicates, which
+start at the full-sample estimates, stopped before they had moved far
+enough: in a simulation with 100 data sets of 1000 observations, the
+bootstrap standard deviations of the zero- and extreme-value-state
+coefficients were 76-92\% of their sampling standard deviations, and the
+shortfall grew with the sample size (65-79\% at n = 3000), because a
+fixed absolute change is a larger share of a smaller standard error. At
+\code{1e-3}, replicates recover 96-99\% of the spread of replicates
+converged to \code{1e-4}, at 2.4--2.9 times the bootstrap time and
+1.3--1.45 times the full-sample time of \code{0.01}. \code{max.diff.par = 0.01} restores the old
+rule. The EM log-likelihood can have close local optima; a tighter tolerance
 reduces (without eliminating) the chance that two \pkg{future} backends run
 with the same \code{boot_seed} settle in different ones (see the
 \strong{Reproducibility} section of \code{?\link{evzinb}}).}
@@ -262,6 +275,20 @@ machine is. A number is a fixed threshold in seconds (0.05 was the
 default in round 13g); \code{0} always uses the plan and \code{Inf}
 never does. A plan with one worker always runs the search sequentially.
 The fits use no random numbers, so the result is the same either way.}
+
+\item{convergence}{The stopping rule of the EM at a fixed \eqn{C_{EV}}
+(round 13j). \code{"param_abs"} (the default) stops when the largest
+absolute parameter change of an EM step is at most \code{max.diff.par}.
+\code{"loglik_rel"} also requires the relative change of the
+log-likelihood, \eqn{|\Delta\ell| / (|\ell| + 1)}, to be below
+\code{loglik_rel_tol}. It is stricter: in round 13j's simulation it
+recovered over 99\% of the bootstrap spread of fully converged replicates
+at every sample size, against 96-99\% for the default, at 1.35-1.45
+times the default's bootstrap time. The rule applies to every EM run: the full-sample fit, the
+\eqn{C_{EV}} search and bootstrap replicates.}
+
+\item{loglik_rel_tol}{The tolerance on the relative log-likelihood change
+of \code{convergence = "loglik_rel"}.}
 }
 \value{
 A list of class \code{"evinf_control"}.

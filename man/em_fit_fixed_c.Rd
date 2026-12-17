@@ -52,7 +52,8 @@ A list with
 }
 \description{
 Runs \code{\link{em_step}} repeatedly, starting from \code{ini.val}, until the
-largest absolute parameter change falls below \code{control$max.diff.par} or
+convergence rule of \code{control$convergence} is met (by default, the
+largest absolute parameter change falls below \code{control$max.diff.par}) or
 \code{control$max.no.em.steps} iterations have been taken. The extreme-value
 threshold is held at \code{ini.val$C} throughout; the driver
 (\code{\link{em_fit}}) alternates calls to this routine with the ECME update

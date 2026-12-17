@@ -4,7 +4,8 @@
 #' EM iterations for the EVZINB / EVINB mixture at a fixed \eqn{C_{EV}}
 #'
 #' Runs \code{\link{em_step}} repeatedly, starting from \code{ini.val}, until the
-#' largest absolute parameter change falls below \code{control$max.diff.par} or
+#' convergence rule of \code{control$convergence} is met (by default, the
+#' largest absolute parameter change falls below \code{control$max.diff.par}) or
 #' \code{control$max.no.em.steps} iterations have been taken. The extreme-value
 #' threshold is held at \code{ini.val$C} throughout; the driver
 #' (\code{\link{em_fit}}) alternates calls to this routine with the ECME update
@@ -58,13 +59,16 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   log_lik_vec <- c()
   step <- NULL
   abandoned <- FALSE
+  done <- FALSE
+  conv <- evinf_convergence_state(control)
 
-  while (i_em < control$max.no.em.steps &&
-         max_abs_par_diff > control$max.diff.par) {
+  while (i_em < control$max.no.em.steps && !done) {
     step <- em_step(y, ext, par, control, fixed_zc = fixed_zc, family = family)
     par <- step$par
     max_abs_par_diff <- step$max_abs_par_diff
     log_lik_vec[i_em] <- step$log_lik
+    conv <- evinf_convergence_check(conv, step)
+    done <- conv$done
 
     cat(
       "Iteration ", i_em,
@@ -115,4 +119,30 @@ evinf_abandon_fit <- function(ll, abandon) {
   gap <- abandon$ref - ll[n]
   gain <- ll[n] - ll[n - 5L]
   isTRUE(is.finite(gap) && gap > abandon$delta && gain < 0.01 * gap)
+}
+
+# round13j B: the convergence rule of the fixed-C EM
+# (evinf_control(convergence = )).
+#   "param_abs"  (the default) max |dtheta| <= max.diff.par; the default
+#                max.diff.par is 1e-3 since round 13j (0.01 before);
+#   "loglik_rel" also |dll| / (|ll| + 1) < loglik_rel_tol.
+evinf_convergence_state <- function(control) {
+  list(rule = control$convergence %||% "param_abs",
+       tol = control$max.diff.par,
+       ll_tol = control$loglik_rel_tol %||% 1e-8,
+       done = FALSE)
+}
+
+evinf_convergence_check <- function(conv, step) {
+  d <- step$max_abs_par_diff
+  conv$done <- switch(conv$rule,
+    param_abs = !(d > conv$tol),
+    loglik_rel = {
+      dll <- abs(step$log_lik - step$upd_obj$func_val_before_bfgs)
+      !(d > conv$tol) && is.finite(dll) &&
+        dll / (abs(step$log_lik) + 1) < conv$ll_tol
+    },
+    stop("unknown convergence rule: ", conv$rule, call. = FALSE)
+  )
+  conv
 }

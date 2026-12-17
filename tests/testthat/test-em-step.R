@@ -40,12 +40,23 @@ test_that("a near-Poisson nbinom fit produces no dispersion-boundary warnings (r
   mu_low <- exp(0.3 + 0.1 * d$x1[!extreme])
   d$y[!extreme] <- rpois(sum(!extreme), mu_low)
 
+  bound <- 0L
+  real <- evinf:::evinf_eta_interval_positive_alpha
+  local_mocked_bindings(evinf_eta_interval_positive_alpha = function(eta_int, ...) {
+    out <- real(eta_int, ...)
+    if (!identical(out, eta_int)) bound <<- bound + 1L
+    out
+  })
   expect_no_warning(m <- suppressMessages(evzinb(
     y ~ x1 + x2 + x3, data = d, bootstrap = FALSE, verbose = FALSE,
     control = .ascent_control(c.lim = c(50, 1000), init.C = 200)
   )))
   expect_true(m$coef$Alpha.NB > 0)
-  expect_lt(m$coef$Alpha.NB, 0.05)  # confirms this data really is near-Poisson
+  # The guard binds, so the dispersion did approach its boundary. Until
+  # round13j the fit stayed there (alpha_nb 0.005, -230.43); since A1 it
+  # leaves it (alpha_nb 0.19, -227.66).
+  expect_gt(bound, 0L)
+  expect_gt(m$log.lik, -230.43)
 })
 
 test_that("default-family fits are unchanged by the eta-interval constraint (round10 0.7)", {
@@ -57,5 +68,8 @@ test_that("default-family fits are unchanged by the eta-interval constraint (rou
     y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = FALSE,
     control = .legacy_control(y ~ x1 + x2 + x3, genevzinb2)  # the pre-13e default
   )))
-  expect_equal(m2$log.lik, -254.03389449157694, tolerance = 1e-10)
+  # round13j A1 (the line search along each block's whole step) moved this
+  # fit from -254.03389449157694 (round 13d's default, which this pinned
+  # until 13j) to the value below, at the same C_EV = 184.
+  expect_equal(m2$log.lik, -254.03068384486497, tolerance = 1e-10)
 })

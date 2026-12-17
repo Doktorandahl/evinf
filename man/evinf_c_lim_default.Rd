@@ -19,7 +19,8 @@ A numeric vector of length 2, the lower and upper end of the range.
 \code{evinf_c_lim_default()} is the candidate range for \eqn{C_{EV}} that
 \code{\link{evzinb}()} and \code{\link{evinb}()} search when
 \code{evinf_control(c.lim = NULL)}, the default. \code{evinf_c_lim_legacy()}
-is the rule used before round 13e, kept so earlier fits can be reproduced.
+is the rule used before round 13e. It reproduces that rule's candidate
+\emph{range}, not earlier fits bit-for-bit (see below).
 }
 \details{
 \code{evinf_c_lim_default()} runs from the median of the positive
@@ -39,17 +40,26 @@ that range, the lower bound drops to the 75th percentile.
 
 Round 13e changed two defaults at once: the \eqn{C_{EV}} search
 (\code{c_search = "profile"} instead of \code{"ascent"}) and this range.
-To reproduce an earlier default fit, restore both:
+Round 13j changed the default tolerance \code{max.diff.par} from 0.01 to
+0.001. To come close to an earlier default fit, restore all three:
 \preformatted{
 y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
 evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
        control = evinf_control(c_search = "ascent",
-                               c.lim = evinf_c_lim_legacy(y)))
+                               c.lim = evinf_c_lim_legacy(y),
+                               max.diff.par = 0.01))
 }
 \code{y} must be the response of the rows the model uses, that is, after
 rows with a missing value in any model variable are dropped (as
-\code{model.frame()} does above). Bootstrap replicates are reproduced as
-well, with the same \code{boot_seed}.
+\code{model.frame()} does above).
+
+This reproduces the old candidate range and search, not the old fits
+bit-for-bit: round 13j also changed the direction of the EM's line search
+(when a block's Newton step lowers the log-likelihood, the search now runs
+along that whole step rather than its last sub-step), which moves most
+fits in their last digits and some, such as an ascent in a narrow
+\code{c.lim}, by more. Bootstrap replicates use the same resamples for
+the same \code{boot_seed}.
 }
 
 \examples{
