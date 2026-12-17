@@ -77,7 +77,11 @@ test_that("a gpd fit's scale block is named, counted and reported (round14 A3)",
   expect_true(all(c("scale_(Intercept)", "scale_x1") %in% rownames(confint(m))))
   ce <- coefficient_extractor(m, component = "scale")
   expect_identical(names(ce), c("(Intercept)", "x1"))
-  expect_identical(nrow(ce), 3L)
+  # One row per usable replicate (since round14 C1 estimates the scale, a
+  # genevzinb2 replicate can drift toward the exponential-tail limit and be
+  # flagged degenerate).
+  expect_identical(nrow(ce), length(evinf:::evinf_usable_bootstraps(m, TRUE)))
+  expect_gte(nrow(ce), 1L)
   expect_true("scale" %in% coefficient_extractor(m, component = "all")$.component)
   # Each replicate carries its own named scale block.
   expect_identical(names(m$bootstraps[[1]]$coef$Beta.Scale), c("(Intercept)", "x1"))
