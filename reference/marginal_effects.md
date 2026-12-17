@@ -22,7 +22,8 @@ marginal_effects(
   exclude_degenerate = TRUE,
   multicore = NULL,
   ncores = NULL,
-  clamp_alpha_pl = FALSE
+  clamp_alpha_pl = FALSE,
+  ci_type = c("percentile", "basic", "normal", "bc")
 )
 ```
 
@@ -122,6 +123,12 @@ marginal_effects(
   [`predict()`](https://rdrr.io/r/stats/predict.html) for both the point
   estimate and every bootstrap replicate. See
   [`?predict.evzinb`](predict.evzinb.md).
+
+- ci_type:
+
+  The bootstrap interval: `"percentile"` (the default), `"basic"`,
+  `"normal"` or `"bc"`, about the full-model effect; see
+  [`confint.evzinb`](confint.evzinb.md).
 
 ## Value
 

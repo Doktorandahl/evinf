@@ -44,7 +44,7 @@
 <span>  <span class="va">object</span>,</span>
 <span>  <span class="va">parm</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"approx"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"basic"</span>, <span class="st">"normal"</span>, <span class="st">"bc"</span><span class="op">)</span>,</span>
 <span>  exclude_degenerate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
@@ -54,7 +54,7 @@
 <span>  <span class="va">object</span>,</span>
 <span>  <span class="va">parm</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"approx"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"basic"</span>, <span class="st">"normal"</span>, <span class="st">"bc"</span><span class="op">)</span>,</span>
 <span>  exclude_degenerate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -77,8 +77,33 @@
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p><code>"percentile"</code> (bootstrap percentile intervals, the default)
-or <code>"approx"</code> (<code>estimate +/- qnorm() * sqrt(diag(vcov))</code>).</p></dd>
+<dd><p>The interval, from the bootstrap draws \(\theta^*\) and the
+estimate \(\hat\theta\); \(q_p\) is the \(p\) quantile of the
+draws and \(a = (1 - level)/2\):</p><dl><dt><code>"percentile"</code> (the default)</dt>
+<dd><p>\([q_a, q_{1-a}]\). Assumes
+    a transformation exists that makes the estimator's distribution
+    symmetric about the truth, with no bias.</p></dd>
+
+  <dt><code>"basic"</code></dt>
+<dd><p>\([2\hat\theta - q_{1-a}, 2\hat\theta - q_a]\).
+    Assumes \(\hat\theta - \theta\) is distributed as
+    \(\theta^* - \hat\theta\); corrects a bias the draws reproduce,
+    and doubles one the replicates add.</p></dd>
+
+  <dt><code>"normal"</code></dt>
+<dd><p>\(\hat\theta \pm z_{1-a} \cdot sd(\theta^*)\).
+    Assumes a normal, unbiased estimator; uses only the draws' spread.
+    <code>"approx"</code>, the earlier name, is accepted as a synonym.</p></dd>
+
+  <dt><code>"bc"</code></dt>
+<dd><p>Bias-corrected percentile: \([q_{p_1}, q_{p_2}]\),
+    \(p_{1,2} = \Phi(2 z_0 \pm z_{1-a})\), \(z_0 = \Phi^{-1}\) of the
+    share of draws below \(\hat\theta\) (a tie counts one half).
+    Assumes a normalising transformation with a constant bias; no
+    acceleration (BCa) term.</p></dd>
+
+
+</dl></dd>
 
 
 <dt id="arg-exclude-degenerate">exclude_degenerate<a class="anchor" aria-label="anchor" href="#arg-exclude-degenerate"></a></dt>
@@ -93,6 +118,36 @@ or <code>"approx"</code> (<code>estimate +/- qnorm() * sqrt(diag(vcov))</code>).
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A two-column matrix.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="coverage">Coverage<a class="anchor" aria-label="anchor" href="#coverage"></a></h2>
+
+
+<p>In a simulation on the <code>sim_evzinb</code> design (100 data sets of
+\(n = 1000\), 100 replicates, the true model, 90% intervals; round
+13i, <code>dev/round13i</code>), the percentile intervals covered 0.84 on
+average over the 13 coefficients: about nominal for the count component,
+0.76–0.82 for the zero and extreme-value intercepts and slopes. The cause
+is mostly the replicates, not the interval: each starts at the full-sample
+estimate and stops at <code>max.diff.par</code>, which in the mixing directions
+is before it has moved far enough, so the bootstrap spread is 75–82% of
+the estimator's. The shortfall grows with \(n\): at \(n = 3000\) the
+spread was 65–75% and mean coverage 0.82. More replicates (500) changed
+nothing, and neither did a tighter full-sample fit or a fresh
+\(C_{EV}\) search in each replicate beyond what converging the
+replicates does. Replicates run to <code>max.diff.par / 10</code> restored the
+spread (ratio 0.91–1.02) and raised mean coverage to 0.86 (percentile)
+and 0.89 (normal), 0.87 and 0.90 at \(n = 3000\), at about three times
+the bootstrap time; <code>max.diff.par / 100</code> gained nothing more. To
+get them, pass <code>control = evinf_control(max.diff.par = ...)</code> to
+<code><a href="evzinb.html">evzinb()</a></code> (the default is <code>1e-2</code>); this also tightens the
+full-sample fit. The Pareto intercept's remaining shortfall is a
+finite-sample bias of the estimator (+0.08, 0.4 standard errors), which no
+interval type removes. <code>"normal"</code> covered best, with default and
+with tightly converged replicates; <code>"basic"</code> and <code>"bc"</code> did
+not improve on <code>"percentile"</code>. With a thin extreme-value component
+(about 50 rows in that state here), read the zero and extreme-value
+intervals as somewhat too narrow.</p>
     </div>
 
     <div class="section level2">

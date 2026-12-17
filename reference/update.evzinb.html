@@ -103,6 +103,11 @@ change.</p></dd>
   <code>NULL</code> so they are re-resolved from the new data (with the usual
   message) instead of silently reusing the range chosen for the old data. A
   <code>c.lim</code> the user pinned explicitly is always kept as-is.</p>
+<p>Weights are kept. A weights column is reused by name. Weights passed as
+  a numeric vector (<code>weights = w</code>) are re-evaluated as the expression
+  <code>w</code> where <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> is called, as <code>data</code> is; if
+  <code>w</code> cannot be found there, <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> stops and names it
+  (pass <code>weights =</code> explicitly). It never refits unweighted.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

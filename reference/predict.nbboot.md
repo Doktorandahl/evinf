@@ -14,6 +14,7 @@ predict(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.9,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   ...
 )
 ```
@@ -47,6 +48,12 @@ predict(
 - conf_level:
 
   Confidence level when predicting with CIs
+
+- ci_type:
+
+  The bootstrap interval: `"percentile"` (the default), `"basic"`,
+  `"normal"` or `"bc"`; see [`confint.evzinb`](confint.evzinb.md). All
+  but the percentile are centred on the original fit's prediction.
 
 - ...:
 

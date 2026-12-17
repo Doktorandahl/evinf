@@ -14,6 +14,7 @@ tidy(
   p_value = c("bootstrapped", "approx", "none"),
   confint = c("none", "bootstrapped", "approx"),
   conf_level = 0.95,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   approx_t_value = TRUE,
   symmetric_bootstrap_p = TRUE,
   exclude_degenerate = TRUE,
@@ -59,6 +60,13 @@ tidy(
 - conf_level:
 
   Confidence level for the confidence interval
+
+- ci_type:
+
+  The bootstrap interval for `confint = "bootstrapped"`: `"percentile"`
+  (the default), `"basic"`, `"normal"` or `"bc"`; see
+  [`confint.evzinb`](confint.evzinb.md) for what each assumes.
+  Bootstrapped p-values are unaffected.
 
 - approx_t_value:
 

@@ -85,6 +85,39 @@ for submission.
 
 ### Bug fixes
 
+- **[`update()`](https://rdrr.io/r/stats/update.html) keeps weights
+  passed as a numeric vector** (round 13i). It refitted such a model
+  unweighted, without a message (`genevzinb2` with weights
+  `runif(n, 0.5, 2)`: log-likelihood -318.43 became -251.27, the
+  unweighted fit’s). It now re-evaluates the `weights` expression where
+  it is called, as it does `data`, and stops, naming the expression, if
+  it cannot be found there (round13i C1).
+
+- **An EM step no longer lowers the log-likelihood, and a fit that stops
+  short says so** (round 13i). The fixed-`C_EV` EM searched each block’s
+  step with the other blocks held, so the four steps together could
+  lower the log-likelihood; such a step is now replaced by the best
+  single-block step. Near `alpha_nb = 0`, the bound that keeps the
+  dispersion positive also held back the count coefficients, and the EM
+  declared convergence on a stalled fit; their part of the step is now
+  searched on its own too. A fit that stops on `max.no.em.steps`, or
+  ends below the log-likelihood of its starting values, is flagged
+  degenerate (`$degenerate_reason`) and the full-sample fit warns;
+  [`check_evinf()`](../reference/check_evinf.md) shows the reason. On
+  `hks` with a narrow `c.lim` the ascent from the default starting
+  values had stopped at log-likelihoods near -17 300 to -18 600,
+  silently, against -6 108 at the profile maximum: `c(50, 200)` with
+  `init.C = 98` now reaches it (`C_EV = 98`, -6107.73), and
+  `c(80, 120)`, `c(70, 130)` and `c(90, 110)` warn. The default fits of
+  `sim_evzinb`, `sim_evinb`, `genevzinb2` and `hks` are identical to
+  round 13h. Other fits can change where a step used to lower the
+  log-likelihood: on plain negative-binomial data with no extreme tail,
+  the ascent used to step the dispersion below zero and keep its
+  starting values (log-likelihood -1463.3, flagged); it now converges
+  (-910.0), and the default profile fit, warm-started from it, ends at
+  the same `C_EV` with log-likelihood -907.31 instead of -907.26
+  (round13i C2).
+
 - **`plot(type = "prediction")` no longer warns “Removed N rows …
   geom_ribbon()”** (round 13h). Its ribbon was mapped over the quantile
   series too, which carry no interval. It now covers the harmonic mean’s
@@ -305,6 +338,22 @@ for submission.
   fix unhid it (round11 B1 follow-up).
 
 ### New features
+
+- **Bootstrap interval types** (round 13i).
+  [`confint()`](https://rdrr.io/r/stats/confint.html) takes
+  `type = c("percentile", "basic", "normal", "bc")`, and
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) (also for
+  the [`compare_models()`](../reference/compare_models.md) competitors),
+  `predict(confint = TRUE)` (every type, the competitors’ too),
+  [`predict_grid()`](../reference/predict_grid.md) and
+  [`marginal_effects()`](../reference/marginal_effects.md) take the same
+  choice as `ci_type`. The percentile interval stays the default and its
+  results are unchanged; `confint(type = "approx")` is `"normal"`.
+  [`?confint.evzinb`](../reference/confint.evzinb.md) says what each
+  type assumes and reports round 13i’s coverage study: 90% percentile
+  intervals covered 0.84 on average on the `sim_evzinb` design, the zero
+  and extreme-value coefficients 0.76-0.82, mostly because the
+  replicates stop too close to the full-sample estimate (round13i B1).
 
 - **New example data, `sim_evzinb` and `sim_evinb`** (round 13g). 1000
   draws each from an EVZINB and an EVINB model with known true

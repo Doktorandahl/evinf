@@ -15,6 +15,7 @@ predict(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.95,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   multicore = NULL,
   ncores = NULL,
   return_bootstraps = FALSE,
@@ -78,6 +79,14 @@ predict(
 - conf_level:
 
   What confidence level should be used for confidence intervals
+
+- ci_type:
+
+  The bootstrap interval for \`confint = TRUE\`: \`"percentile"\` (the
+  default), \`"basic"\`, \`"normal"\` or \`"bc"\`; see
+  \[confint.evzinb()\] for what each assumes. All but the percentile are
+  centred on the original fit's prediction (also with \`pred =
+  "bootstrap_median"\`).
 
 - multicore:
 

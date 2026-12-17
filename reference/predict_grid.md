@@ -18,7 +18,8 @@ predict_grid(
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.9,
-  clamp_alpha_pl = FALSE
+  clamp_alpha_pl = FALSE,
+  ci_type = c("percentile", "basic", "normal", "bc")
 )
 ```
 
@@ -71,6 +72,11 @@ predict_grid(
   (round11 A4) `type = "explog"` only; forwarded to
   [`predict()`](https://rdrr.io/r/stats/predict.html). See
   [`?predict.evzinb`](predict.evzinb.md).
+
+- ci_type:
+
+  The bootstrap interval: `"percentile"` (the default), `"basic"`,
+  `"normal"` or `"bc"`; see [`confint.evzinb`](confint.evzinb.md).
 
 ## Value
 

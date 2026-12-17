@@ -68,3 +68,10 @@ changed, `control$c.lim` and `control$init.C` are reset to `NULL` so
 they are re-resolved from the new data (with the usual message) instead
 of silently reusing the range chosen for the old data. A `c.lim` the
 user pinned explicitly is always kept as-is.
+
+Weights are kept. A weights column is reused by name. Weights passed as
+a numeric vector (`weights = w`) are re-evaluated as the expression `w`
+where [`update()`](https://rdrr.io/r/stats/update.html) is called, as
+`data` is; if `w` cannot be found there,
+[`update()`](https://rdrr.io/r/stats/update.html) stops and names it
+(pass `weights =` explicitly). It never refits unweighted.
