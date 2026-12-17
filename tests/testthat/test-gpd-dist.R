@@ -1,0 +1,121 @@
+# round14 B: the discretised generalized Pareto EV state -- the R reference
+# functions (R/dist_gpd.R), the C++ log-pmf and its exact derivatives, and the
+# C++ log-likelihood against an R reference built from dgpd_disc().
+
+# --- C++ kernel: log-pmf and exact derivatives (round14 B2) -----------------
+
+gpd_cpp <- function(alpha, kappa, a) evinf:::gpd_derivs_vec(alpha, kappa, a)
+
+# (s, t) = (log alpha, log kappa) at fixed y - u, so a = (y - u) + kappa.
+gpd_lpmf_st <- function(s, t, ymu) {
+  k <- exp(t)
+  gpd_cpp(exp(s), k, ymu + k)[, "logpmf"]
+}
+
+# Richardson-extrapolated central first difference, O(h^4).
+fd1_rich <- function(f, x, h) {
+  d <- function(h) (f(x + h) - f(x - h)) / (2 * h)
+  (4 * d(h / 2) - d(h)) / 3
+}
+
+# --- B4: range and accuracy against Rmpfr -----------------------------------
+
+# --- B3: the C++ log-likelihood against an R reference ----------------------
+
+gpd_loglik_ref <- function(m, beta_sc, x_sc, off_sc = 0) {
+  ext <- evinf:::em_extend_design(evinf:::evinf_object_xobj(m))
+  cf <- m$coef
+  y <- m$data$y
+  u <- cf$C
+  eta_z <- drop(ext$zc %*% cf$Beta.multinom.ZC)
+  eta_e <- drop(ext$pl_mult %*% cf$Beta.multinom.PL)
+  den <- 1 + exp(eta_z) + exp(eta_e)
+  p0 <- exp(eta_z) / den; p1 <- 1 / den; p2 <- exp(eta_e) / den
+  mu <- exp(drop(ext$nb %*% cf$Beta.NB) + ext$offset)
+  fnb <- stats::dnbinom(y, size = 1 / cf$Alpha.NB, mu = mu)
+  alpha <- exp(drop(ext$pl %*% cf$Beta.PL))
+  kappa <- u * exp(drop(cbind(1, x_sc) %*% beta_sc) + off_sc)
+  fev <- ifelse(y >= u, evinf:::dgpd_disc(y, u, kappa, alpha), 0)
+  sum(log(p0 * (y == 0) + p1 * fnb + p2 * fev))
+}
+
+test_that("dgpd_disc / pgpd_disc at kappa = u are the discretised Pareto exactly (round14 B1)", {
+  for (u in c(1, 5, 37, 50)) for (alpha in c(0.05, 0.7, 1, 3.2)) {
+    y <- c(0:(3 * u), 10^(2:6))
+    expect_identical(evinf:::dgpd_disc(y, u, u, alpha), evinf:::dpareto_disc(y, u, alpha))
+    expect_identical(evinf:::pgpd_disc(y, u, u, alpha), evinf:::ppareto_disc(y, u, alpha))
+    p <- c(0, 1e-9, 0.1, 0.5, 0.9, 0.999, 1)
+    expect_identical(evinf:::qgpd_disc(p, u, u, alpha), evinf:::qpareto_disc(p, u, alpha))
+  }
+})
+
+
+test_that("dgpd_disc sums to one, and pgpd_disc is its cumulative sum (round14 B1)", {
+  for (u in c(1, 12, 50)) for (k in c(0.1, 1, 7.5) * u) for (alpha in c(0.3, 1, 4)) {
+    Y <- u + 5000
+    y <- u:Y
+    d <- evinf:::dgpd_disc(y, u, k, alpha)
+    S_tail <- (k / ((Y + 1) - u + k))^alpha     # P(Y > Y)
+    expect_equal(sum(d) + S_tail, 1, tolerance = 1e-12)
+    expect_equal(evinf:::pgpd_disc(y, u, k, alpha), cumsum(d), tolerance = 1e-12)
+    expect_identical(evinf:::dgpd_disc(u - (1:3), u, k, alpha), c(0, 0, 0))
+    expect_identical(evinf:::pgpd_disc(u - (1:3), u, k, alpha), c(0, 0, 0))
+    # The log-pmf is the log of the pmf, formed here as a difference of
+    # survivor values (a difference of cdf values loses ~log10(1 / f) digits).
+    a <- y[1:200] + (k - u)
+    expect_equal(evinf:::dgpd_disc(y[1:200], u, k, alpha, log = TRUE),
+                 log((k / a)^alpha - (k / (a + 1))^alpha), tolerance = 1e-10)
+  }
+})
+
+
+test_that("qgpd_disc inverts pgpd_disc (round14 B1)", {
+  p <- c(0, 1e-12, 1e-4, 0.01, 0.25, 0.5, 0.75, 0.99, 0.9999, 1)
+  for (u in c(1, 50)) for (k in c(0.1, 1, 20) * u) for (alpha in c(0.2, 1, 5)) {
+    q <- evinf:::qgpd_disc(p, u, k, alpha)
+    expect_identical(q[1], ceiling(u))
+    expect_identical(q[length(p)], Inf)
+    inner <- 2:(length(p) - 1)
+    # Smallest q with F(q) >= p (up to floating-point rounding of F at q - 1).
+    expect_true(all(evinf:::pgpd_disc(q[inner], u, k, alpha) >= p[inner] - 1e-12))
+    below <- q[inner] - 1
+    ok <- below >= u
+    expect_true(all(evinf:::pgpd_disc(below[ok], u, k, alpha) < p[inner][ok] + 1e-12))
+  }
+  # Recycled over every argument.
+  expect_identical(evinf:::qgpd_disc(0, c(5, 7), c(1, 2), 1), c(5, 7))
+  # rgpd_disc at kappa = u draws exactly what rpareto_disc does.
+  set.seed(3); x1 <- evinf:::rgpd_disc(50, 50, 50, 1.3)
+  set.seed(3); x2 <- evinf:::rpareto_disc(50, 50, 1.3)
+  expect_identical(x1, x2)
+})
+
+
+test_that("rgpd_disc draws follow dgpd_disc (chi-square, 1e5 draws; round14 B1)", {
+  skip_on_cran()
+  set.seed(20261217)
+  for (par in list(c(u = 50, k = 15, alpha = 1.1), c(u = 5, k = 40, alpha = 2.5))) {
+    x <- evinf:::rgpd_disc(1e5, par[["u"]], par[["k"]], par[["alpha"]])
+    expect_true(all(x >= par[["u"]]))
+    # Bins: every support point with expected count >= 20, then the tail.
+    p <- evinf:::dgpd_disc(par[["u"]]:(par[["u"]] + 1e5), par[["u"]], par[["k"]], par[["alpha"]])
+    keep <- which(cumsum(p * 1e5 >= 20) == seq_along(p))
+    last <- par[["u"]] + max(keep) - 1
+    probs <- c(p[keep], 1 - evinf:::pgpd_disc(last, par[["u"]], par[["k"]], par[["alpha"]]))
+    obs <- c(tabulate(x - par[["u"]] + 1, nbins = length(keep)), sum(x > last))
+    test <- suppressWarnings(stats::chisq.test(obs, p = probs, rescale.p = TRUE))
+    expect_gt(test$p.value, 0.001)
+  }
+})
+
+
+test_that("the C++ GPD log-pmf matches dgpd_disc(log = TRUE) (round14 B1)", {
+  grid <- expand.grid(alpha = c(1e-3, 0.05, 0.7, 3, 50), u = c(5, 50),
+                      kr = c(0.1, 1, 30), dy = c(0, 1, 7, 100, 1e4))
+  a <- grid$dy + grid$kr * grid$u
+  cpp <- gpd_cpp(grid$alpha, grid$kr * grid$u, a)[, "logpmf"]
+  ref <- evinf:::dgpd_disc(grid$u + grid$dy, grid$u, grid$kr * grid$u, grid$alpha, log = TRUE)
+  expect_equal(cpp, ref, tolerance = 1e-13)
+})
+
+

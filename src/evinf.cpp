@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
 #include <Rmath.h>
+#include "evinf_shared.h"
 using namespace Rcpp;
 using namespace arma;
 
@@ -99,9 +100,7 @@ double ell_pois_i_fun(arma::vec beta_nb, arma::vec x_nb_ext_i, int y_i, double o
 // (and the formulas below) were verified against central finite differences
 // over a grid of mu in {0.5,...,50} x alpha in {0.05,...,3} (max relative
 // error < 1e-5) before being committed -- see tests/testthat/test-hurdle.R.
-struct hurdle_trunc_derivs {
-  double f0, G, dGdmu, dGdalpha, d2Gdmu2, d2Gdmudalpha, d2Gdalpha2;
-};
+// struct hurdle_trunc_derivs: see evinf_shared.h.
 hurdle_trunc_derivs hurdle_trunc_derivs_fun(double mu, double alpha_nb, int family_count) {
   double logf0, q_mu, q_alpha = 0.0, Q_mumu, Q_mualpha = 0.0, Q_alphaalpha = 0.0;
   if (family_count == 1) {
