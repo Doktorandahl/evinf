@@ -5,6 +5,34 @@ Pareto extreme-value state (`evinf_family(ev = "gpd")`). 1.0.0 stays a
 GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
 `# evinf 1.0.0` section below remains the record of everything since 0.8.10.
 
+## New features (in development)
+
+* **`evinf_family(ev = "gpd")`: a generalized Pareto extreme-value state**
+  (round 14 A). `evinf_family()` gains `ev = c("pareto", "gpd")`;
+  `"pareto"` is the default and fits exactly as before. Under `"gpd"` the EV
+  state above C_EV has survival function `(kappa / (y - C_EV + kappa))^alpha`
+  with a scale `kappa_i = C_EV * exp(z_i' delta)`, modelled by the new
+  `formula_scale` argument of `evzinb()` and `evinb()` (default `~ 1`; it
+  does not inherit `formula_nb`, and may carry an `offset()`). `delta = 0` is
+  the Pareto model. The scale coefficients are the `scale_<term>` entries of
+  `coef()`, `vcov()` and `confint()`, and
+  `coefficient_extractor(component = "scale")`. `evinf_control()` gains
+  `init.Beta.Scale` and `kappa_floor` (default 0.1: no observation's scale
+  below 10% of C_EV).
+
+  This is a development preview: estimation lands over round 14 B and C,
+  and until round 15 `predict()`, `simulate()`, `residuals()`,
+  `classify_states()`, `evinf_pmf()`, `marginal_effects()`, the
+  marginaleffects and emmeans methods, `lr_test()`, `compare_models()`, the
+  tidiers, `summary()`, `print()`, `check_evinf()`, plots and `update()`
+  stop with "not yet supported for ev = \"gpd\" fits" on a gpd fit.
+
+## Breaking changes
+
+* `formula_scale` sits after `formula_pareto` in `evzinb()` and `evinb()`,
+  so `data` moves from the 5th to the 6th position. A call that passes
+  `data` by position after all four formulas must name it.
+
 ## Bug fixes
 
 * **A fit that runs to the EM step cap says why** (round 14 0.3). On data
