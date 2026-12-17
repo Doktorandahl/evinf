@@ -144,7 +144,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   m <- gpd_fit(bootstrap = TRUE)
   msg <- "not yet supported for ev = \"gpd\" fits \\(evinf 1.1.0 development\\)"
   calls <- list(
-    marginal_effects = function() marginal_effects(m),
     compare_models = function() compare_models(m),
     tidy = function() tidy(m),
     glance = function() glance(m),
@@ -158,8 +157,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   for (nm in names(calls)) {
     expect_error(calls[[nm]](), msg, info = nm)
   }
-  skip_if_not_installed("marginaleffects")
-  expect_error(marginaleffects::get_predict(m, newdata = m$data$data), msg)
   # emmeans calls recover_data() inside try() and raises its own error, so
   # test the methods themselves (and that emmeans() fails at all).
   expect_error(evinf:::recover_data.evzinb(m), msg)

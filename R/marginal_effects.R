@@ -262,7 +262,6 @@ marginal_effects <- function(object, variables = NULL,
                              multicore = NULL, ncores = NULL,
                              clamp_alpha_pl = FALSE,
                              ci_type = c("percentile", "basic", "normal", "bc")) {
-  evinf_require_pareto(object, "marginal_effects()")  # round14: until round 15
   type <- match.arg(type)
   ci_type <- match.arg(ci_type)
   # type = "quantile" defaults to a one-unit difference (the derivative of a

@@ -98,3 +98,48 @@ test_that("lr_test(restrict = 'pure_pareto', bootstrap = TRUE) runs per replicat
   expect_identical(b$results$n_bootstraps_used + b$results$n_failed_bootstraps, length(s))
   expect_true("n_gpd_refit" %in% names(b$results))
 })
+
+test_that("a scale-only variable moves the EV-state predictions, not the states (round15 F2)", {
+  m <- gpd_inf_fit(bootstrap = TRUE, control = .fast_control())   # x2: scale only
+  for (tp in c("harmonic", "quantile")) {
+    me <- suppressWarnings(marginal_effects(m, variables = "x2", type = tp, quantile = 0.9))
+    expect_true(all(me$estimate != 0), info = tp)
+  }
+  st <- suppressWarnings(marginal_effects(m, variables = "x2", type = "states"))
+  expect_true(all(st$estimate == 0))
+  # x1 (in every component but the scale) moves the states.
+  st1 <- suppressWarnings(marginal_effects(m, variables = "x1", type = "states"))
+  expect_true(any(st1$estimate != 0))
+})
+
+test_that("marginaleffects methods take a gpd fit; set_coef() round-trips Beta.Scale (round15 F2)", {
+  skip_if_not_installed("marginaleffects")
+  m <- gpd_inf_fit()
+  b <- marginaleffects::get_coef(m)
+  expect_true(all(c("scale_(Intercept)", "scale_x2") %in% names(b)))
+  m2 <- marginaleffects::set_coef(m, b)
+  expect_identical(m2$coef, m$coef)
+  b["scale_x2"] <- b["scale_x2"] + 0.5
+  m3 <- marginaleffects::set_coef(m, b)
+  expect_identical(unname(m3$coef$Beta.Scale[2]), unname(m$coef$Beta.Scale[2]) + 0.5)
+  nd <- m$data$data
+  expect_false(isTRUE(all.equal(predict(m3, type = "harmonic"), predict(m, type = "harmonic"))))
+  expect_identical(predict(m3, type = "states"), predict(m, type = "states"))
+  # Exceedance (above C_EV), harmonic and quantile slopes in x2 are non-zero;
+  # states' are 0.
+  gp <- function(mod, type, ...) marginaleffects::get_predict(mod, newdata = nd, type = type, ...)
+  h <- 1e-4
+  nd_h <- nd
+  nd_h$x2 <- nd_h$x2 + h
+  slope <- function(type, ...) {
+    (marginaleffects::get_predict(m, newdata = nd_h, type = type, ...)$estimate -
+       gp(m, type, ...)$estimate) / h
+  }
+  expect_true(any(slope("exceedance", threshold = 300) != 0))
+  expect_true(any(slope("harmonic") != 0))
+  expect_true(any(slope("quantile", quantile = 0.95) != 0))
+  expect_true(all(slope("states") == 0))
+  mb <- gpd_inf_fit(bootstrap = TRUE, control = .fast_control())  # vcov() needs bootstraps
+  s <- suppressWarnings(marginaleffects::avg_slopes(mb, variables = "x2", type = "harmonic"))
+  expect_true(all(s$estimate != 0))
+})
