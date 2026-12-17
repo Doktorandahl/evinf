@@ -123,21 +123,26 @@ computed against the raw (un-winsorised, un-razorised) outcome.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The default C_EV search, c_search = "profile", guards against a local</span></span></span>
+<span class="r-in"><span><span class="co"># optimum but takes a second or two here; the ascent keeps this example fast.</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span>,</span></span>
+<span class="r-in"><span>                boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-in"><span><span class="fu">compare_fit</span><span class="op">(</span><span class="fu"><a href="compare_models.html">compare_models</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># init_theta starts glm.nb() near its estimate (about 0.29) rather than</span></span></span>
+<span class="r-in"><span><span class="co"># from a Poisson fit, which need not converge on every resample.</span></span></span>
+<span class="r-in"><span><span class="fu">compare_fit</span><span class="op">(</span><span class="fu"><a href="compare_models.html">compare_models</a></span><span class="op">(</span><span class="va">model</span>, init_theta <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Paired bootstrap fit comparison (evinf - compared)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   negative median favours the extreme-value model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  model metric median_difference prop_evinf_better n_pairs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    aic        -305.30000               1.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    bic        -241.50000               1.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb   rmse           0.40340               0.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb  rmsle          -0.07893               1.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    aic        -295.80000               1.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    bic        -251.60000               1.0      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb   rmse           0.40730               0.1      10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb  rmsle          -0.08340               1.0      10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    aic         -353.3000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    bic         -289.5000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb   rmse           -0.2859                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb  rmsle           -0.1196                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    aic         -329.9000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    bic         -285.8000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb   rmse           -0.2103                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb  rmsle           -0.1208                 1       5</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

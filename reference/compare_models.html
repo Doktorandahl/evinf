@@ -159,7 +159,9 @@ restored on exit.</p></dd>
   resample of it (rows <code>model$bootstraps[[i]]$boot_id</code>). The calls
   of winsorized/razorized competitors name <code>data_winsor</code> /
   <code>data_razor</code>: pass <code>data = cmp$nb_winsor$data</code> (say) to
-  <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>.</p>
+  <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>. A model fitted with <code>weights =</code> a numeric vector
+  gives its competitors' calls that same <code>weights</code> expression, which
+  <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> also re-evaluates where it is called.</p>
     </div>
     <div class="section level2">
     <h2 id="parallel-processing">Parallel processing<a class="anchor" aria-label="anchor" href="#parallel-processing"></a></h2>
@@ -208,9 +210,14 @@ fixed plan.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>,data<span class="op">=</span><span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The default C_EV search, c_search = "profile", guards against a local</span></span></span>
+<span class="r-in"><span><span class="co"># optimum but takes a second or two here; the ascent keeps this example fast.</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span>,</span></span>
+<span class="r-in"><span>                boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-in"><span><span class="fu">compare_models</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># init_theta starts glm.nb() near its estimate (about 0.29) rather than</span></span></span>
+<span class="r-in"><span><span class="co"># from a Poisson fit, which need not converge on every resample.</span></span></span>
+<span class="r-in"><span><span class="fu">compare_models</span><span class="op">(</span><span class="va">model</span>, init_theta <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model comparison of evzinb</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Compared models: nb, zinb</span>
@@ -219,7 +226,7 @@ fixed plan.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fit summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  model nobs npar  logLik    aic    bic</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  model 1000   18 -2430.7 4897.4 4985.8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  model 1000   18 -2431.3 4898.5 4986.9</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     nb 1000    4 -2607.6 5225.3 5249.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   zinb 1000    9 -2598.8 5215.6 5259.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -227,28 +234,30 @@ fixed plan.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   negative median favours the extreme-value model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  model metric median_difference prop_evinf_better n_pairs</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    aic        -288.70000               1.0       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    bic        -224.90000               1.0       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb   rmse          -0.66260               0.8       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     nb  rmsle          -0.09898               1.0       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    aic        -276.70000               1.0       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    bic        -232.60000               1.0       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb   rmse          -0.85950               0.8       5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb  rmsle          -0.11700               1.0       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    aic         -353.3000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb    bic         -289.5000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb   rmse           -0.2859                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nb  rmsle           -0.1196                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    aic         -329.9000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb    bic         -285.8000                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb   rmse           -0.2103                 1       5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zinb  rmsle           -0.1208                 1       5</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">hks</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># The default C_EV search (c_search = "profile") takes about 30 s on hks</span></span></span>
 <span class="r-in"><span><span class="co"># without a parallel plan (see ?evinf_control); the ascent keeps this fast.</span></span></span>
+<span class="r-in"><span><span class="co"># c.lim narrows its candidates to a range around the profile maximum</span></span></span>
+<span class="r-in"><span><span class="co"># (C_EV = 98), where the ascent finds it.</span></span></span>
 <span class="r-in"><span><span class="va">hks_mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">osvAll</span> <span class="op">~</span> <span class="va">troopLag</span> <span class="op">+</span> <span class="va">lntpop</span> <span class="op">+</span> <span class="va">brv_AllLag_log</span> <span class="op">+</span> <span class="va">osvAllLagDum</span>,</span></span>
 <span class="r-in"><span>                  formula_pareto <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log1p</a></span><span class="op">(</span><span class="va">troopLag</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                  data <span class="op">=</span> <span class="va">hks</span>, n_bootstraps <span class="op">=</span> <span class="fl">2</span>, boot_seed <span class="op">=</span> <span class="fl">1</span>, multicore <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>                  control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.</span>
+<span class="r-in"><span>                  control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span>,</span></span>
+<span class="r-in"><span>                                        c.lim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">150</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># glm.nb() does not converge on hks (theta is about 0.04) and warns so: the</span></span></span>
+<span class="r-in"><span><span class="co"># negative binomial competitor cannot fit this tail, which is part of</span></span></span>
+<span class="r-in"><span><span class="co"># what the comparison shows.</span></span></span>
 <span class="r-in"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_models</span><span class="op">(</span><span class="va">hks_mod</span><span class="op">)</span></span></span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>glm.fit: algorithm did not converge</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>glm.fit: algorithm did not converge</span>

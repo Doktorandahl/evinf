@@ -77,16 +77,23 @@ A tidy function for a bootstrapped nb model
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zinb_comp <- compare_models(model)
-tidy(zinb_comp$nb)
+# Fit only the competitor shown here. init_theta starts glm.nb() near its
+# estimate (about 0.29) rather than from a Poisson fit, which need not
+# converge on every resample.
+nb_comp <- compare_models(model, zinb_comparison = FALSE,
+                          init_theta = 0.3)
+tidy(nb_comp$nb)
 #> # A tibble: 4 × 5
 #>   term        estimate std.error statistic p.value
 #>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 (Intercept)    1.68     0.0903     18.6      0.2
-#> 2 x1             0.706    0.0557     12.7      0.2
-#> 3 x2            -0.269    0.0777     -3.47     0.2
-#> 4 x3             0.407    0.247       1.65     0.4
+#> 1 (Intercept)    1.68      0.162     10.4      0.2
+#> 2 x1             0.706     0.133      5.33     0.2
+#> 3 x2            -0.269     0.122     -2.21     0.2
+#> 4 x3             0.407     0.193      2.10     0.2
 # }
 ```

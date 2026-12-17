@@ -59,13 +59,16 @@ phase.
 ``` r
 # \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+               boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 glance(model)
 #> # A tibble: 1 × 25
 #>    nobs sum_weights  npar family    alpha parameter   aic   bic logLik converged
 #>   <int>       <dbl> <int> <chr>     <dbl>     <dbl> <dbl> <dbl>  <dbl> <lgl>    
-#> 1  1000        1000    14 nbinom/m… 0.741        50 5458. 5527. -2715. TRUE     
+#> 1  1000        1000    14 nbinom/m… 0.741        50 5459. 5527. -2715. TRUE     
 #> # ℹ 15 more variables: c_converged <lgl>, n_above_c <int>, n_em_steps <int>,
 #> #   min_alpha_pl <dbl>, n_bootstraps <int>, n_failed_bootstraps <int>,
 #> #   n_degenerate_bootstraps <int>, n_c_on_boundary <int>,

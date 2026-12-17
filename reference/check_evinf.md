@@ -34,7 +34,10 @@ with a suggestion for anything not `"ok"`).
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 check_evinf(model)
 #> evinf diagnostic report
@@ -49,7 +52,7 @@ check_evinf(model)
 #> [ok]     C_EV on candidate-grid boundary                   
 #>          The fitted C_EV lies inside the candidate range.
 #> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      
-#>          min(alpha_pl) = 0.476, above the floor.
+#>          min(alpha_pl) = 0.48, above the floor.
 #> [ok]     Bootstrap replicates usable                       
 #>          5 usable of 5 (0 failed, 0 degenerate).
 # }

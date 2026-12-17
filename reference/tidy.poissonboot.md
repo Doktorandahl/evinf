@@ -77,16 +77,23 @@ A tidy function for a bootstrapped Poisson model
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
+                n_bootstraps = 5, boot_seed = 1,
+                control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zip_comp <- compare_models(model)
-tidy(zip_comp$poisson)
+# Fit only the competitor shown here.
+pois_comp <- compare_models(model, nb_comparison = FALSE,
+                            zinb_comparison = FALSE,
+                            zip_comparison = FALSE)
+tidy(pois_comp$poisson)
 #> # A tibble: 4 × 5
 #>   term        estimate std.error statistic p.value
 #>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 (Intercept)    1.30      0.275      4.74     0.2
-#> 2 x1             0.925     0.371      2.49     0.2
-#> 3 x2            -0.386     0.124     -3.10     0.2
-#> 4 x3             0.778     0.141      5.51     0.2
+#> 1 (Intercept)    1.30      0.600      2.17     0.2
+#> 2 x1             0.925     0.342      2.71     0.2
+#> 3 x2            -0.386     0.174     -2.23     0.2
+#> 4 x3             0.778     0.385      2.02     0.2
 # }
 ```

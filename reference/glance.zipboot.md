@@ -38,21 +38,21 @@ E.3).
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
+                n_bootstraps = 5, boot_seed = 1,
+                control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zip_comp <- compare_models(model)
+# Fit only the competitors shown here.
+zip_comp <- compare_models(model, nb_comparison = FALSE,
+                           zinb_comparison = FALSE)
 glance(zip_comp$zip)
 #> # A tibble: 1 × 9
 #>    nobs  npar alpha    aic    bic  logLik converged n_bootstraps
 #>   <int> <int> <dbl>  <dbl>  <dbl>   <dbl> <lgl>            <int>
 #> 1  1000     8    NA 27863. 27902. -13923. TRUE                 5
 #> # ℹ 1 more variable: n_failed_bootstraps <int>
-# }
-# \donttest{
-data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zip_comp <- compare_models(model)
 glance(zip_comp$poisson)
 #> # A tibble: 1 × 9
 #>    nobs  npar alpha    aic    bic  logLik converged n_bootstraps

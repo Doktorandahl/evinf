@@ -280,7 +280,7 @@ a single fixed plan.
 ``` r
 # \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5, boot_seed = 1)
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 # }
 
@@ -288,15 +288,38 @@ model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
 data(hks)
 # The default C_EV search (c_search = "profile") over the default range
 # takes about 30 s on hks without a parallel plan, so this example
-# searches a narrow range around the profile maximum (C_EV = 195) with the
+# searches a narrow range around the profile maximum (C_EV = 200) with the
 # cheaper ascent. Set future::plan(future::multisession) and drop `control` for
 # the default search.
 hks_mod <- evinb(
   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
   formula_pareto = ~ log1p(troopLag),
-  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
+  data = hks, bootstrap = FALSE,
   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 )
+coef(hks_mod)
+#>          count_(Intercept)             count_troopLag 
+#>              -5.469151e+00              -2.445378e-01 
+#>            count_policeLag count_militaryobserversLag 
+#>              -2.960071e+00               6.864437e+00 
+#>           count_epduration               count_lntpop 
+#>              -7.000057e-04               3.519121e-01 
+#>       count_brv_AllLag_log         count_osvAllLagDum 
+#>               3.179095e-01               2.379195e+00 
+#>               count_incomp            evi_(Intercept) 
+#>               1.500409e+00              -1.895217e+01 
+#>               evi_troopLag              evi_policeLag 
+#>              -6.494215e-02              -5.198746e+00 
+#>   evi_militaryobserversLag             evi_epduration 
+#>               2.864546e+00              -7.776750e-03 
+#>                 evi_lntpop         evi_brv_AllLag_log 
+#>               9.470889e-01               5.932283e-02 
+#>           evi_osvAllLagDum                 evi_incomp 
+#>               8.469417e-01               3.141838e+00 
+#>         pareto_(Intercept)     pareto_log1p(troopLag) 
+#>               1.567637e-01              -4.633203e-01 
+#>                   alpha_nb                       c_ev 
+#>               1.344938e+01               2.000000e+02 
 # }
 ```

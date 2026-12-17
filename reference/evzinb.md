@@ -301,15 +301,12 @@ a single fixed plan.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-
 # sim_evzinb was drawn with the exposure as an offset in the count state
 # (see ?sim_evzinb); this is the model it was drawn from.
-model_exp <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
-                    data = sim_evzinb, bootstrap = FALSE)
+model <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+                data = sim_evzinb, n_bootstraps = 5, boot_seed = 1)
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-coef(model_exp)
+coef(model)
 #>  count_(Intercept)           count_x1           count_x2           count_x3 
 #>          1.0166494          0.5045439         -0.3357213          0.1770077 
 #>   zero_(Intercept)            zero_x1            zero_x2            zero_x3 

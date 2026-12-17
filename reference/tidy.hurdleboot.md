@@ -88,21 +88,26 @@ unnegated, coefficients. See [`evinf_family`](evinf_family.md) and
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb,
-                 family = evinf_family(zero = "hurdle"), n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
+                family = evinf_family(zero = "hurdle"), n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-hurdle_comp <- compare_models(model)
+# Fit only the competitor shown here.
+hurdle_comp <- compare_models(model, nb_comparison = FALSE,
+                              zinb_comparison = FALSE)
 tidy(hurdle_comp$hurdle)
 #> # A tibble: 8 × 6
 #>   y.level term        estimate std.error statistic p.value
 #>   <chr>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 zero    (Intercept)   -0.451    0.128      -3.53     0.2
-#> 2 zero    x1            -0.328    0.0313    -10.5      0.2
-#> 3 zero    x2             0.504    0.0759      6.63     0.2
-#> 4 zero    x3            -0.221    0.159      -1.40     0.2
-#> 5 count   (Intercept)   -7.05     2.96       -2.38     0.2
-#> 6 count   x1             0.807    0.142       5.70     0.2
-#> 7 count   x2            -0.149    0.143      -1.04     0.2
-#> 8 count   x3             0.453    0.440       1.03     0.4
+#> 1 zero    (Intercept)   -0.451    0.0778     -5.80     0.2
+#> 2 zero    x1            -0.328    0.0566     -5.79     0.2
+#> 3 zero    x2             0.504    0.0562      8.97     0.2
+#> 4 zero    x3            -0.221    0.118      -1.87     0.2
+#> 5 count   (Intercept)   -7.05     2.77       -2.54     0.2
+#> 6 count   x1             0.807    0.161       5.02     0.2
+#> 7 count   x2            -0.149    0.139      -1.08     0.2
+#> 8 count   x3             0.453    0.219       2.06     0.2
 # }
 ```

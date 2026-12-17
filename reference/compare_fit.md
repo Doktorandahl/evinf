@@ -77,20 +77,25 @@ computed against the raw (un-winsorised, un-razorised) outcome.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 10)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-compare_fit(compare_models(model))
+# init_theta starts glm.nb() near its estimate (about 0.29) rather than
+# from a Poisson fit, which need not converge on every resample.
+compare_fit(compare_models(model, init_theta = 0.3))
 #> Paired bootstrap fit comparison (evinf - compared)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -305.30000               1.0      10
-#>     nb    bic        -241.50000               1.0      10
-#>     nb   rmse           0.40340               0.0      10
-#>     nb  rmsle          -0.07893               1.0      10
-#>   zinb    aic        -295.80000               1.0      10
-#>   zinb    bic        -251.60000               1.0      10
-#>   zinb   rmse           0.40730               0.1      10
-#>   zinb  rmsle          -0.08340               1.0      10
+#>     nb    aic         -353.3000                 1       5
+#>     nb    bic         -289.5000                 1       5
+#>     nb   rmse           -0.2859                 1       5
+#>     nb  rmsle           -0.1196                 1       5
+#>   zinb    aic         -329.9000                 1       5
+#>   zinb    bic         -285.8000                 1       5
+#>   zinb   rmse           -0.2103                 1       5
+#>   zinb  rmsle           -0.1208                 1       5
 # }
 ```

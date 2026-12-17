@@ -137,12 +137,15 @@ a single fixed plan.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 lr_test(model,'x1')
 #> # A tibble: 1 × 6
 #>   vars  loglik_full loglik_restricted    df statistic     prob
 #>   <chr>       <dbl>             <dbl> <int>     <dbl>    <dbl>
-#> 1 x1         -2431.            -2503.     4      144. 4.44e-30
+#> 1 x1         -2431.            -2503.     4      144. 4.20e-30
 # }
 ```

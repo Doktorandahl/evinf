@@ -85,6 +85,31 @@ for submission.
 
 ### Bug fixes
 
+- **`plot(type = "prediction")` no longer warns “Removed N rows …
+  geom_ribbon()”** (round 13h). Its ribbon was mapped over the quantile
+  series too, which carry no interval. It now covers the harmonic mean’s
+  interval only. `predict_grid(confint = TRUE)` was not at fault
+  (round13h A1).
+
+- **[`update()`](https://rdrr.io/r/stats/update.html) works on
+  [`compare_models()`](../reference/compare_models.md) competitors of a
+  model fitted with `weights =` a numeric vector** (round 13h). The
+  competitors’ calls named the reserved column `.evinf_weights`, which
+  the user’s data does not have. They now show the user’s own `weights`
+  expression, which [`update()`](https://rdrr.io/r/stats/update.html)
+  re-evaluates where it is called, as it does `data` (round13h A2).
+
+- **A verbose profile fit says where its search ran** (round 13h). The
+  message named the plan’s workers even when the search then ran in the
+  calling process (round13h C1).
+
+- **The examples run in 38 s in all, none over 5 s** (round 13h; it was
+  102 s). Most fit with `c_search = "ascent"`, which they say, with
+  seeded bootstraps, and the
+  [`compare_models()`](../reference/compare_models.md) examples pass
+  `init_theta` so `glm.nb()` converges on every resample (round13h
+  B1/B2).
+
 - **[`compare_models()`](../reference/compare_models.md) results are
   30-50 times smaller** (round 13g). Each competitor replicate carried
   its fitting function and resampled data in `$call`, and (for `pscl`
@@ -319,14 +344,19 @@ for submission.
   the projection divided by the workers (round13g D1).
 
 - [`evinf_control()`](../reference/evinf_control.md) gains
-  `c_profile_parallel_min` (default 0.05 s). When the warm-start ascent
-  of `c_search = "profile"` took less than that, the search runs in the
-  calling process whatever the
+  `c_profile_parallel_min`. When the warm-start ascent of
+  `c_search = "profile"` was quick, the search runs in the calling
+  process whatever the
   [`future::plan()`](https://future.futureverse.org/reference/plan.html):
   its fits are then too cheap for workers to pay off (on `genevzinb2`,
   10 workers were slower than one). The fits draw no random numbers, so
   the result is [`identical()`](https://rdrr.io/r/base/identical.html)
-  either way (round13g C1).
+  either way (round13g C1). The default, `"auto"`, calls the ascent
+  quick when it took less than 15 times the plan’s overhead per future,
+  measured once per session and plan; a number is a fixed threshold in
+  seconds (round 13g’s default was 0.05). Tied to the overhead, the
+  choice no longer depends on the machine’s speed: `sim_evzinb`’s
+  ascent, 0.053 s, sat at 0.05 (round13h C2).
 
 - [`evinf_control()`](../reference/evinf_control.md) gains `c_search`.
   The default, `"ascent"`, is the existing algorithm, unchanged: EM

@@ -36,24 +36,20 @@ full-sample model converged and the number of (failed) bootstraps.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zinb_comp <- compare_models(model)
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: alternation limit reached
+# init_theta starts glm.nb() near its estimate (about 0.29) rather than
+# from a Poisson fit, which need not converge on every resample.
+zinb_comp <- compare_models(model, init_theta = 0.3)
 glance(zinb_comp$zinb)
 #> # A tibble: 1 × 9
 #>    nobs  npar alpha   aic   bic logLik converged n_bootstraps
 #>   <int> <dbl> <dbl> <dbl> <dbl>  <dbl> <lgl>            <int>
 #> 1  1000     9  3.40 5216. 5260. -2599. TRUE                 5
 #> # ℹ 1 more variable: n_failed_bootstraps <int>
-# }
-# \donttest{
-data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zinb_comp <- compare_models(model)
-#> Warning: glm.fit: algorithm did not converge
 glance(zinb_comp$nb)
 #> # A tibble: 1 × 9
 #>    nobs  npar alpha   aic   bic logLik converged n_bootstraps

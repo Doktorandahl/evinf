@@ -47,22 +47,25 @@ A tibble with `prior_zero` / `prior_count` / `prior_evi`, `posterior_*`,
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 classify_states(model)
 #> # A tibble: 1,000 × 9
 #>    prior_zero prior_count prior_evi posterior_zero posterior_count posterior_evi
 #>         <dbl>       <dbl>     <dbl>          <dbl>           <dbl>         <dbl>
-#>  1     0.310        0.666    0.0249          0               1                 0
-#>  2     0.290        0.639    0.0717          0.642           0.358             0
-#>  3     0.113        0.872    0.0155          0.321           0.679             0
-#>  4     0.217        0.684    0.0985          0               1                 0
-#>  5     0.179        0.752    0.0691          0               1                 0
-#>  6     0.0719       0.915    0.0131          0.262           0.738             0
-#>  7     0.255        0.660    0.0847          0.651           0.349             0
-#>  8     0.0623       0.877    0.0608          0               1                 0
-#>  9     0.0997       0.862    0.0385          0               1                 0
-#> 10     0.296        0.674    0.0306          0               1                 0
+#>  1     0.348        0.625    0.0270          0               1                 0
+#>  2     0.312        0.615    0.0730          0.686           0.314             0
+#>  3     0.147        0.835    0.0181          0.413           0.587             0
+#>  4     0.228        0.673    0.0993          0               1                 0
+#>  5     0.204        0.725    0.0714          0               1                 0
+#>  6     0.0995       0.885    0.0156          0.358           0.642             0
+#>  7     0.275        0.640    0.0857          0.695           0.305             0
+#>  8     0.0780       0.858    0.0644          0               1                 0
+#>  9     0.122        0.836    0.0420          0               1                 0
+#> 10     0.330        0.637    0.0328          0               1                 0
 #> # ℹ 990 more rows
 #> # ℹ 3 more variables: map_prior <fct>, map_posterior <fct>, y <dbl>
 # }

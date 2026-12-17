@@ -50,9 +50,14 @@ See [`evinf_family`](evinf_family.md).
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-print(compare_models(model))
+# init_theta starts glm.nb() near its estimate (about 0.29) rather than
+# from a Poisson fit, which need not converge on every resample.
+print(compare_models(model, init_theta = 0.3))
 #> 
 #> Model comparison of evzinb
 #>  Compared models: nb, zinb
@@ -61,7 +66,7 @@ print(compare_models(model))
 #> 
 #> Fit summary
 #>  model nobs npar  logLik    aic    bic
-#>  model 1000   18 -2430.7 4897.4 4985.8
+#>  model 1000   18 -2431.3 4898.5 4986.9
 #>     nb 1000    4 -2607.6 5225.3 5249.8
 #>   zinb 1000    9 -2598.8 5215.6 5259.8
 #> 
@@ -69,13 +74,13 @@ print(compare_models(model))
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -337.70000               1.0       5
-#>     nb    bic        -273.90000               1.0       5
-#>     nb   rmse           0.04256               0.4       5
-#>     nb  rmsle          -0.12200               1.0       5
-#>   zinb    aic        -316.00000               1.0       5
-#>   zinb    bic        -271.80000               1.0       5
-#>   zinb   rmse           0.05596               0.4       5
-#>   zinb  rmsle          -0.13000               1.0       5
+#>     nb    aic         -353.3000                 1       5
+#>     nb    bic         -289.5000                 1       5
+#>     nb   rmse           -0.2859                 1       5
+#>     nb  rmsle           -0.1196                 1       5
+#>   zinb    aic         -329.9000                 1       5
+#>   zinb    bic         -285.8000                 1       5
+#>   zinb   rmse           -0.2103                 1       5
+#>   zinb  rmsle           -0.1208                 1       5
 # }
 ```

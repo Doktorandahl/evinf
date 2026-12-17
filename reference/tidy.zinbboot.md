@@ -76,21 +76,24 @@ A tidy function for a bootstrapped zinb model
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-zinb_comp <- compare_models(model)
-#> Warning: glm.fit: algorithm did not converge
+# Fit only the competitor shown here.
+zinb_comp <- compare_models(model, nb_comparison = FALSE)
 tidy(zinb_comp$zinb)
 #> # A tibble: 8 × 6
 #>   y.level term        estimate std.error statistic p.value
 #>   <chr>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 zero    (Intercept) -166.     238.        -0.699     0.2
-#> 2 zero    x1            37.5     23.9        1.57      0.4
-#> 3 zero    x2            64.3    112.         0.576     0.2
-#> 4 zero    x3          -104.     102.        -1.03      0.8
-#> 5 count   (Intercept)    1.70     0.290      5.85      0.2
-#> 6 count   x1             0.720    0.0842     8.55      0.2
-#> 7 count   x2            -0.254    0.123     -2.07      0.2
-#> 8 count   x3             0.391    0.234      1.67      0.2
+#> 1 zero    (Intercept) -166.       90.2       -1.84     0.2
+#> 2 zero    x1            37.5      29.1        1.29     0.2
+#> 3 zero    x2            64.3      25.8        2.49     0.2
+#> 4 zero    x3          -104.       30.2       -3.45     0.2
+#> 5 count   (Intercept)    1.70      0.166     10.2      0.2
+#> 6 count   x1             0.720     0.136      5.28     0.2
+#> 7 count   x2            -0.254     0.135     -1.89     0.2
+#> 8 count   x3             0.391     0.194      2.02     0.2
 # }
 ```

@@ -83,7 +83,7 @@ argument of <code><a href="evzinb.html">evzinb()</a></code> / <code><a href="evi
 <span>  c_profile_abandon <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  c_profile_window <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  c_boot_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ascent"</span>, <span class="st">"window"</span><span class="op">)</span>,</span>
-<span>  c_profile_parallel_min <span class="op">=</span> <span class="fl">0.05</span></span>
+<span>  c_profile_parallel_min <span class="op">=</span> <span class="st">"auto"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -275,8 +275,8 @@ stop at <code>max.diff.par</code>; the best three are then re-fitted at
 <code>max.diff.par / 10</code>, each from its own fit, so that a near-tie
 between them is not decided by where each EM happened to stop. The full
 fit starts from the best point found. The candidates run in parallel through
-the active <span class="pkg">future</span> plan, unless the ascent took less than
-<code>c_profile_parallel_min</code> seconds. The exact profile is stored on the model
+the active <span class="pkg">future</span> plan, unless the ascent was quick (see
+<code>c_profile_parallel_min</code>). The exact profile is stored on the model
 (see <code><a href="c_profile.html">c_profile()</a></code>). Bootstrap replicates run the ascent
 from the full-sample estimates by default, not the whole search, to
 keep their cost bounded (see <code>c_boot_search</code>). With <code>n_starts &gt; 1</code> the profile search runs from the default
@@ -346,11 +346,16 @@ argument is unused.</p></dd>
 <dt id="arg-c-profile-parallel-min">c_profile_parallel_min<a class="anchor" aria-label="anchor" href="#arg-c-profile-parallel-min"></a></dt>
 <dd><p>Under <code>c_search = "profile"</code>, the
 full-sample search runs sequentially, whatever the <span class="pkg">future</span> plan,
-when its warm-start ascent fit took less than this many seconds
-(default 0.05; round 13g). Its fits are then too cheap for parallel
-workers to pay off: on a 100-row data set, 10 workers were slower than
-one. The fits use no random numbers, so the result is the same either
-way. <code>0</code> always uses the plan; <code>Inf</code> never does.</p></dd>
+when its warm-start ascent fit was quick (round 13g): its fits are then
+too cheap for parallel workers to pay off (on a 100-row data set, 10
+workers were slower than one). <code>"auto"</code> (the default since round
+13h) calls the ascent quick when it took less than 15 times the plan's
+overhead per future, measured once per session and plan (in 50-100 ms
+on a multisession plan), so the choice does not depend on how fast the
+machine is. A number is a fixed threshold in seconds (0.05 was the
+default in round 13g); <code>0</code> always uses the plan and <code>Inf</code>
+never does. A plan with one worker always runs the search sequentially.
+The fits use no random numbers, so the result is the same either way.</p></dd>
 
 </dl></div>
     <div class="section level2">

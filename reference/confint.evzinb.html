@@ -99,14 +99,17 @@ or <code>"approx"</code> (<code>estimate +/- qnorm() * sqrt(diag(vcov))</code>).
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The default C_EV search, c_search = "profile", guards against a local</span></span></span>
+<span class="r-in"><span><span class="co"># optimum but takes a second or two here; the ascent keeps this example fast.</span></span></span>
+<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">25</span>,</span></span>
+<span class="r-in"><span>            boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="co"># the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">m</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"count_x1"</span>, <span class="st">"alpha_nb"</span>, <span class="st">"c_ev"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               2.5 %     97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4173337  0.5790452</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.8028665  1.0853491</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> c_ev     50.0000000 51.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4282903  0.5848249</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.7118854  1.0300157</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> c_ev     50.0000000 52.0000000</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

@@ -48,22 +48,25 @@ and `.post_state` (the MAP posterior state).
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3, data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 augment(model)
 #> # A tibble: 1,000 × 14
 #>        y     x1      x2    x3 .fitted .prob_zero .prob_count .prob_evi .state
 #>    <dbl>  <dbl>   <dbl> <int>   <dbl>      <dbl>       <dbl>     <dbl> <fct> 
-#>  1     1 -0.626  1.13       0    2.45     0.310        0.666    0.0249 count 
-#>  2     0  0.184  1.11       1    6.48     0.290        0.639    0.0717 count 
-#>  3     0 -0.836 -0.871      0    3.32     0.113        0.872    0.0155 count 
-#>  4    12  1.60   0.211      0   11.4      0.217        0.684    0.0985 count 
-#>  5     2  0.330  0.0694     1    8.36     0.179        0.752    0.0691 count 
-#>  6     0 -0.820 -1.66       0    4.09     0.0719       0.915    0.0131 count 
-#>  7     0  0.487  0.811      1    8.21     0.255        0.660    0.0847 count 
-#>  8     2  0.738 -1.91       1   15.6      0.0623       0.877    0.0608 count 
-#>  9     5  0.576 -1.25       0    8.28     0.0997       0.862    0.0385 count 
-#> 10     9 -0.305  0.998      0    3.07     0.296        0.674    0.0306 count 
+#>  1     1 -0.626  1.13       0    2.57     0.348        0.625    0.0270 count 
+#>  2     0  0.184  1.11       1    6.57     0.312        0.615    0.0730 count 
+#>  3     0 -0.836 -0.871      0    3.50     0.147        0.835    0.0181 count 
+#>  4    12  1.60   0.211      0   11.5      0.228        0.673    0.0993 count 
+#>  5     2  0.330  0.0694     1    8.49     0.204        0.725    0.0714 count 
+#>  6     0 -0.820 -1.66       0    4.29     0.0995       0.885    0.0156 count 
+#>  7     0  0.487  0.811      1    8.27     0.275        0.640    0.0857 count 
+#>  8     2  0.738 -1.91       1   15.8      0.0780       0.858    0.0644 count 
+#>  9     5  0.576 -1.25       0    8.51     0.122        0.836    0.0420 count 
+#> 10     9 -0.305  0.998      0    3.20     0.330        0.637    0.0328 count 
 #> # ℹ 990 more rows
 #> # ℹ 5 more variables: .resid <dbl>, .post_zero <dbl>, .post_count <dbl>,
 #> #   .post_evi <dbl>, .post_state <fct>

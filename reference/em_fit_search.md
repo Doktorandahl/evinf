@@ -1,7 +1,7 @@
 # Fit with the C_EV search control\$c_search asks for (round13d B1)
 
-With `control$c_search = "ascent"` (the default), exactly
-[`em_fit()`](em_fit.md). With `"profile"`, first the exact profile
+With `control$c_search = "ascent"`, exactly [`em_fit()`](em_fit.md).
+With `"profile"` (the default since round 13e), first the exact profile
 likelihood in \\C\_{EV}\\ is computed (the EM run to convergence at each
 candidate): over a coarse grid plus a refinement for the full sample
 (`full_sample = TRUE`), over a window around `ini.val$C` for a bootstrap
@@ -18,7 +18,8 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family()
+  family = evinf_family(),
+  announce = NULL
 )
 ```
 
@@ -63,6 +64,14 @@ em_fit_search(
   An [`evinf_family()`](evinf_family.md) object (round9 E.1); the
   default reproduces today's NB/mixture model exactly. For
   `count = "poisson"`, `Alpha.NB` is dropped from `par.all`.
+
+- announce:
+
+  `NULL`, or a function of `(sequential, t_ascent)` that the full-sample
+  profile search calls once it has timed its ascent and decided whether
+  to run in this process (round13h C1;
+  [`evinf_run_starts()`](evinf_run_starts.md) passes one for a verbose
+  fit).
 
 ## Value
 

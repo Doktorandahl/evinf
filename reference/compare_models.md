@@ -128,7 +128,11 @@ on that data, where it is called. A bootstrap fit was fitted to a
 resample of it (rows `model$bootstraps[[i]]$boot_id`). The calls of
 winsorized/razorized competitors name `data_winsor` / `data_razor`: pass
 `data = cmp$nb_winsor$data` (say) to
-[`update()`](https://rdrr.io/r/stats/update.html).
+[`update()`](https://rdrr.io/r/stats/update.html). A model fitted with
+`weights =` a numeric vector gives its competitors' calls that same
+`weights` expression, which
+[`update()`](https://rdrr.io/r/stats/update.html) also re-evaluates
+where it is called.
 
 ## Parallel processing
 
@@ -183,9 +187,14 @@ a single fixed plan.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-compare_models(model)
+# init_theta starts glm.nb() near its estimate (about 0.29) rather than
+# from a Poisson fit, which need not converge on every resample.
+compare_models(model, init_theta = 0.3)
 #> 
 #> Model comparison of evzinb
 #>  Compared models: nb, zinb
@@ -194,7 +203,7 @@ compare_models(model)
 #> 
 #> Fit summary
 #>  model nobs npar  logLik    aic    bic
-#>  model 1000   18 -2430.7 4897.4 4985.8
+#>  model 1000   18 -2431.3 4898.5 4986.9
 #>     nb 1000    4 -2607.6 5225.3 5249.8
 #>   zinb 1000    9 -2598.8 5215.6 5259.8
 #> 
@@ -202,28 +211,30 @@ compare_models(model)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -288.70000               1.0       5
-#>     nb    bic        -224.90000               1.0       5
-#>     nb   rmse          -0.66260               0.8       5
-#>     nb  rmsle          -0.09898               1.0       5
-#>   zinb    aic        -276.70000               1.0       5
-#>   zinb    bic        -232.60000               1.0       5
-#>   zinb   rmse          -0.85950               0.8       5
-#>   zinb  rmsle          -0.11700               1.0       5
+#>     nb    aic         -353.3000                 1       5
+#>     nb    bic         -289.5000                 1       5
+#>     nb   rmse           -0.2859                 1       5
+#>     nb  rmsle           -0.1196                 1       5
+#>   zinb    aic         -329.9000                 1       5
+#>   zinb    bic         -285.8000                 1       5
+#>   zinb   rmse           -0.2103                 1       5
+#>   zinb  rmsle           -0.1208                 1       5
 # }
 
 # \donttest{
 data(hks)
 # The default C_EV search (c_search = "profile") takes about 30 s on hks
 # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
+# c.lim narrows its candidates to a range around the profile maximum
+# (C_EV = 98), where the ascent finds it.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
                   formula_pareto = ~ log1p(troopLag),
                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-                  control = evinf_control(c_search = "ascent"))
-#> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+                  control = evinf_control(c_search = "ascent",
+                                        c.lim = c(60, 150)))
+# glm.nb() does not converge on hks (theta is about 0.04) and warns so: the
+# negative binomial competitor cannot fit this tail, which is part of
+# what the comparison shows.
 cmp <- compare_models(hks_mod)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge

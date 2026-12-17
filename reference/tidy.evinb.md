@@ -108,23 +108,26 @@ each component becomes its own block of rows.
 ``` r
 # \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+               boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 tidy(model)
 #> # A tibble: 12 × 6
 #>    y.level term        estimate std.error statistic p.value
 #>    <fct>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#>  1 evi     (Intercept)   -3.29     0.0818    -40.2      0.2
-#>  2 evi     x1             0.762    0.0877      8.69     0.2
-#>  3 evi     x2             0.152    0.0695      2.19     0.2
-#>  4 evi     x3             0.592    0.247       2.40     0.2
-#>  5 count   (Intercept)    1.12     0.0668     16.7      0.2
-#>  6 count   x1             0.505    0.0243     20.8      0.2
-#>  7 count   x2            -0.333    0.0167    -19.9      0.2
-#>  8 count   x3             0.239    0.0832      2.87     0.2
-#>  9 pareto  (Intercept)    1.11     0.233       4.76     0.2
-#> 10 pareto  x1            -0.238    0.133      -1.79     0.2
-#> 11 pareto  x2             0.425    0.0830      5.12     0.2
-#> 12 pareto  x3            -0.265    0.258      -1.03     0.4
+#>  1 evi     (Intercept)   -3.19     0.253     -12.6      0.2
+#>  2 evi     x1             0.710    0.105       6.75     0.2
+#>  3 evi     x2             0.147    0.104       1.42     0.4
+#>  4 evi     x3             0.549    0.268       2.05     0.2
+#>  5 count   (Intercept)    1.12     0.0452     24.7      0.2
+#>  6 count   x1             0.505    0.0174     29.1      0.2
+#>  7 count   x2            -0.333    0.0355     -9.36     0.2
+#>  8 count   x3             0.239    0.0591      4.05     0.2
+#>  9 pareto  (Intercept)    1.11     0.152       7.31     0.2
+#> 10 pareto  x1            -0.238    0.110      -2.17     0.2
+#> 11 pareto  x2             0.425    0.102       4.18     0.2
+#> 12 pareto  x3            -0.265    0.187      -1.42     0.2
 # }
 ```

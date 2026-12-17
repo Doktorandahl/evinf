@@ -94,7 +94,10 @@ default, misleadingly precise `"<2e-16"`.
 ``` r
 # \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+               boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 summary(model)
 #> EVINB model summary
@@ -102,31 +105,31 @@ summary(model)
 #> 
 #> Count component (negative binomial)
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  1.11577    0.04595   24.282     <0.2
-#> x1           0.50527    0.02364   21.374     <0.2
-#> x2          -0.33270    0.03396   -9.797     <0.2
-#> x3           0.23911    0.07028    3.402     <0.2
+#> (Intercept)  1.11577    0.04518   24.693     <0.2
+#> x1           0.50529    0.01738   29.074     <0.2
+#> x2          -0.33270    0.03555   -9.359     <0.2
+#> x3           0.23912    0.05908    4.047     <0.2
 #> 
 #> Extreme-value inflation component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept) -3.28684    0.19832  -16.573     <0.2
-#> x1           0.76217    0.05816   13.105     <0.2
-#> x2           0.15246    0.11538    1.321      0.4
-#> x3           0.59246    0.06070    9.760     <0.2
+#> (Intercept)  -3.1904     0.2533  -12.593     <0.2
+#> x1            0.7102     0.1053    6.746     <0.2
+#> x2            0.1470     0.1037    1.417      0.4
+#> x3            0.5486     0.2679    2.048     <0.2
 #> 
 #> Pareto (extreme value) component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  1.11011    0.14214    7.810     <0.2
-#> x1          -0.23786    0.06559   -3.626     <0.2
-#> x2           0.42520    0.11876    3.580     <0.2
-#> x3          -0.26467    0.29167   -0.907      0.8
+#> (Intercept)   1.1101     0.1519    7.307     <0.2
+#> x1           -0.2379     0.1095   -2.172     <0.2
+#> x2            0.4252     0.1017    4.182     <0.2
+#> x3           -0.2647     0.1868   -1.417     <0.2
 #> 
 #> ----------------------------------------
 #> alpha_NB: 0.7407   C_EV: 50
 #> Observations at or above C_EV: 64
-#> Mean state proportions:  count = 0.936   evi = 0.064
+#> Mean state proportions:  count = 0.934   evi = 0.066
 #> Observations: 1000   Parameters: 14   df: 986
-#> logLik: -2715   AIC: 5458   BIC: 5527   Converged: TRUE
+#> logLik: -2715   AIC: 5459   BIC: 5527   Converged: TRUE
 #> Bootstraps: failed = 0, degenerate = 0
 # }
 ```

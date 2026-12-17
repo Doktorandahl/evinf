@@ -82,22 +82,25 @@ A tibble with columns `variable`, `value`, `type`, `estimate`,
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 predict_grid(model, "x1", type = "harmonic")
 #> # A tibble: 50 × 6
 #>    variable value type     estimate conf.low conf.high
 #>    <chr>    <dbl> <chr>       <dbl>    <dbl>     <dbl>
-#>  1 x1       -3.01 harmonic    0.934       NA        NA
-#>  2 x1       -2.87 harmonic    1.01        NA        NA
-#>  3 x1       -2.73 harmonic    1.10        NA        NA
-#>  4 x1       -2.59 harmonic    1.19        NA        NA
-#>  5 x1       -2.45 harmonic    1.29        NA        NA
-#>  6 x1       -2.31 harmonic    1.39        NA        NA
-#>  7 x1       -2.17 harmonic    1.51        NA        NA
-#>  8 x1       -2.03 harmonic    1.64        NA        NA
-#>  9 x1       -1.89 harmonic    1.78        NA        NA
-#> 10 x1       -1.76 harmonic    1.93        NA        NA
+#>  1 x1       -3.01 harmonic     1.01       NA        NA
+#>  2 x1       -2.87 harmonic     1.09       NA        NA
+#>  3 x1       -2.73 harmonic     1.18       NA        NA
+#>  4 x1       -2.59 harmonic     1.28       NA        NA
+#>  5 x1       -2.45 harmonic     1.38       NA        NA
+#>  6 x1       -2.31 harmonic     1.49       NA        NA
+#>  7 x1       -2.17 harmonic     1.62       NA        NA
+#>  8 x1       -2.03 harmonic     1.75       NA        NA
+#>  9 x1       -1.89 harmonic     1.90       NA        NA
+#> 10 x1       -1.76 harmonic     2.06       NA        NA
 #> # ℹ 40 more rows
 # }
 
@@ -105,13 +108,12 @@ predict_grid(model, "x1", type = "harmonic")
 data(hks)
 # The default C_EV search (c_search = "profile") takes about 30 s on hks
 # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
+# c.lim narrows its candidates to a range around the profile maximum
+# (C_EV = 98), where the ascent finds it.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
-                  control = evinf_control(c_search = "ascent"))
-#> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
-#> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
+                  control = evinf_control(c_search = "ascent",
+                                        c.lim = c(60, 150)))
 predict_grid(hks_mod, "troopLag", type = "states")
 #> # A tibble: 150 × 6
 #>    variable value type     estimate conf.low conf.high
