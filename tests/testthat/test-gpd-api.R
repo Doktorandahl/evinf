@@ -181,3 +181,38 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   expect_error(suppressMessages(utils::capture.output(emmeans::emmeans(m, ~ x3),
                                                       type = "message")))
 })
+
+test_that("data stays the 5th argument of evzinb()/evinb(), as in 0.8.10 (round15 0.1, D15)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  fml <- .rehome_default_formula(y ~ x1 + x2)
+  zi <- .rehome_default_formula(~ x1)
+  ctl <- .fast_control()
+  q <- function(e) suppressMessages(e)
+  named <- q(evzinb(formula_nb = fml, formula_zi = zi, formula_evi = zi,
+                    formula_pareto = zi, data = g2, bootstrap = FALSE, control = ctl))
+  # 0.8.10's argument order: formula_nb, formula_zi, formula_evi,
+  # formula_pareto, data, bootstrap.
+  positional <- q(evzinb(fml, zi, zi, zi, g2, FALSE, control = ctl))
+  expect_identical(coef(positional), coef(named))
+  expect_identical(logLik(positional), logLik(named))
+  # The 0.8.10 / 1.0.0 positions run through family; formula_scale follows it.
+  args <- names(formals(evzinb))
+  expect_identical(
+    args[1:17],
+    c("formula_nb", "formula_zi", "formula_evi", "formula_pareto", "data",
+      "bootstrap", "n_bootstraps", "multicore", "ncores", "block", "weights",
+      "time", "bootstrap_scheme", "block_length", "family", "formula_scale",
+      "boot_seed")
+  )
+  named_i <- q(evinb(formula_nb = fml, formula_evi = zi, formula_pareto = zi,
+                     data = g2, bootstrap = FALSE, control = ctl))
+  positional_i <- q(evinb(fml, zi, zi, g2, FALSE, control = ctl))
+  expect_identical(coef(positional_i), coef(named_i))
+  args_i <- names(formals(evinb))
+  expect_identical(args_i[which(args_i == "family") + 1L], "formula_scale")
+  expect_identical(args_i[4], "data")
+  # formula_scale by position, right after family.
+  g <- q(evzinb(fml, zi, zi, zi, g2, FALSE, 3, NULL, NULL, NULL, NULL, NULL,
+                NULL, NULL, evinf_family(ev = "gpd"), ~ x2, control = ctl))
+  expect_true("scale_x2" %in% names(coef(g)))
+})

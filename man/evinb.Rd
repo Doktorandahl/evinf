@@ -8,7 +8,6 @@ evinb(
   formula_nb,
   formula_evi = NULL,
   formula_pareto = NULL,
-  formula_scale = NULL,
   data,
   bootstrap = TRUE,
   n_bootstraps = 100,
@@ -20,6 +19,7 @@ evinb(
   bootstrap_scheme = NULL,
   block_length = NULL,
   family = evinf_family(),
+  formula_scale = NULL,
   boot_seed = NULL,
   start_seed = NULL,
   control = evinf_control(),
@@ -60,18 +60,6 @@ event that scales with exposure.}
 model. If NULL taken as the same formula as nb, offset stripped as above.
 \code{offset()} is \strong{not} supported here (errors if present): an offset
 on a shape parameter has no clear reading.}
-
-\item{formula_scale}{Formula for the scale of the extreme-value state when
-\code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
-\eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
-Pareto model. \code{NULL} (the default) means \code{~ 1}, an
-intercept-only scale. Unlike the other components it does \strong{not}
-default to \code{formula_nb}: the scale and the Pareto shape
-(\code{formula_pareto}) both describe the tail, and the same covariate
-set on both is only weakly identified. May include an \code{offset()}
-term (e.g. \code{offset(log(population))} for exceedances whose size
-scales with exposure). Supplying it with \code{ev = "pareto"} is an
-error.}
 
 \item{data}{Data to run the model on}
 
@@ -157,6 +145,18 @@ every zero (rather than competing with the count state for them) and
 zero-truncates the count state; verified to match
 \code{pscl::hurdle()}'s coefficients and log-likelihood to numerical
 precision when the extreme-value state is unreachable.}
+
+\item{formula_scale}{Formula for the scale of the extreme-value state when
+\code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
+\eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
+Pareto model. \code{NULL} (the default) means \code{~ 1}, an
+intercept-only scale. Unlike the other components it does \strong{not}
+default to \code{formula_nb}: the scale and the Pareto shape
+(\code{formula_pareto}) both describe the tail, and the same covariate
+set on both is only weakly identified. May include an \code{offset()}
+term (e.g. \code{offset(log(population))} for exceedances whose size
+scales with exposure). Supplying it with \code{ev = "pareto"} is an
+error.}
 
 \item{boot_seed}{Optional bootstrap seed for reproducibility. When supplied
 it is used as-is; when \code{NULL} a seed is drawn and recorded, so

@@ -13,7 +13,10 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   state above C_EV has survival function `(kappa / (y - C_EV + kappa))^alpha`
   with a scale `kappa_i = C_EV * exp(z_i' delta)`, modelled by the new
   `formula_scale` argument of `evzinb()` and `evinb()` (default `~ 1`; it
-  does not inherit `formula_nb`, and may carry an `offset()`). `delta = 0` is
+  does not inherit `formula_nb`, and may carry an `offset()`). It sits
+  directly after `family` (round 15 0.1), so every argument from
+  `formula_nb` to `family` keeps its 0.8.10 position: `data` is still the
+  5th argument of `evzinb()`. `delta = 0` is
   the Pareto model. The scale coefficients are the `scale_<term>` entries of
   `coef()`, `vcov()` and `confint()`, and
   `coefficient_extractor(component = "scale")`. `evinf_control()` gains
@@ -49,12 +52,6 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   marginaleffects and emmeans methods, `lr_test()`, `compare_models()`, the
   tidiers, `summary()`, `print()`, `check_evinf()`, plots and `update()`
   stop with "not yet supported for ev = \"gpd\" fits" on a gpd fit.
-
-## Breaking changes
-
-* `formula_scale` sits after `formula_pareto` in `evzinb()` and `evinb()`,
-  so `data` moves from the 5th to the 6th position. A call that passes
-  `data` by position after all four formulas must name it.
 
 ## Bug fixes
 

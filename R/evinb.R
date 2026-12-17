@@ -471,6 +471,16 @@ bootrun_evinb <- function(
 #'   model. If NULL taken as the same formula as nb, offset stripped as above.
 #'   \code{offset()} is \strong{not} supported here (errors if present): an offset
 #'   on a shape parameter has no clear reading.
+#' @param data Data to run the model on
+#' @param bootstrap Should bootstrapping be performed. Needed to obtain standard errors and p-values
+#' @param n_bootstraps Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient
+#' @inheritParams evzinb
+#' @param block Optional case-identifier column for block bootstrapping, given
+#'   either as a bare column name (\code{block = id}) or a string
+#'   (\code{block = "id"}). Note that the bundled \code{\link{hks}} data contain
+#'   no conflict identifier, so the conflict-level cluster bootstrap in Randahl
+#'   and Vegelius (2024) cannot be reproduced from them directly (see
+#'   \code{?hks}).
 #' @param formula_scale Formula for the scale of the extreme-value state when
 #'   \code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
 #'   \eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
@@ -482,16 +492,6 @@ bootrun_evinb <- function(
 #'   term (e.g. \code{offset(log(population))} for exceedances whose size
 #'   scales with exposure). Supplying it with \code{ev = "pareto"} is an
 #'   error.
-#' @param data Data to run the model on
-#' @param bootstrap Should bootstrapping be performed. Needed to obtain standard errors and p-values
-#' @param n_bootstraps Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient
-#' @inheritParams evzinb
-#' @param block Optional case-identifier column for block bootstrapping, given
-#'   either as a bare column name (\code{block = id}) or a string
-#'   (\code{block = "id"}). Note that the bundled \code{\link{hks}} data contain
-#'   no conflict identifier, so the conflict-level cluster bootstrap in Randahl
-#'   and Vegelius (2024) cannot be reproduced from them directly (see
-#'   \code{?hks}).
 #' @param boot_seed Optional bootstrap seed for reproducibility. When supplied
 #'   it is used as-is; when \code{NULL} a seed is drawn and recorded, so
 #'   \code{object$boot_seeds} is always populated for a bootstrapped model
@@ -543,7 +543,6 @@ evinb <- function(
   formula_nb,
   formula_evi = NULL,
   formula_pareto = NULL,
-  formula_scale = NULL,
   data,
   bootstrap = TRUE,
   n_bootstraps = 100,
@@ -555,6 +554,7 @@ evinb <- function(
   bootstrap_scheme = NULL,
   block_length = NULL,
   family = evinf_family(),
+  formula_scale = NULL,
   boot_seed = NULL,
   start_seed = NULL,
   control = evinf_control(),

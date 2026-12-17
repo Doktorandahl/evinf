@@ -359,17 +359,6 @@ run_evzinb <- function(
 #'   model. If NULL taken as the same formula as nb, offset stripped as above.
 #'   \code{offset()} is \strong{not} supported here (errors if present): an offset
 #'   on a shape parameter has no clear reading.
-#' @param formula_scale Formula for the scale of the extreme-value state when
-#'   \code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
-#'   \eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
-#'   Pareto model. \code{NULL} (the default) means \code{~ 1}, an
-#'   intercept-only scale. Unlike the other components it does \strong{not}
-#'   default to \code{formula_nb}: the scale and the Pareto shape
-#'   (\code{formula_pareto}) both describe the tail, and the same covariate
-#'   set on both is only weakly identified. May include an \code{offset()}
-#'   term (e.g. \code{offset(log(population))} for exceedances whose size
-#'   scales with exposure). Supplying it with \code{ev = "pareto"} is an
-#'   error.
 #' @param data data to run the model on
 #' @param bootstrap Should bootstrapping be performed. Needed to obtain standard errors and p-values
 #' @param n_bootstraps Number of bootstraps to run. For use of bootstrapped p-values, at least 1,000 bootstraps are recommended. For approximate p-values, a lower number can be sufficient.
@@ -448,6 +437,17 @@ run_evzinb <- function(
 #'   zero-truncates the count state; verified to match
 #'   \code{pscl::hurdle()}'s coefficients and log-likelihood to numerical
 #'   precision when the extreme-value state is unreachable.
+#' @param formula_scale Formula for the scale of the extreme-value state when
+#'   \code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
+#'   \eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
+#'   Pareto model. \code{NULL} (the default) means \code{~ 1}, an
+#'   intercept-only scale. Unlike the other components it does \strong{not}
+#'   default to \code{formula_nb}: the scale and the Pareto shape
+#'   (\code{formula_pareto}) both describe the tail, and the same covariate
+#'   set on both is only weakly identified. May include an \code{offset()}
+#'   term (e.g. \code{offset(log(population))} for exceedances whose size
+#'   scales with exposure). Supplying it with \code{ev = "pareto"} is an
+#'   error.
 #' @param boot_seed Optional bootstrap seed for reproducibility. When supplied
 #'   it is used as-is; when \code{NULL} a seed is drawn and recorded, so
 #'   \code{object$boot_seeds} is always populated for a bootstrapped model
@@ -549,7 +549,6 @@ evzinb <- function(
   formula_zi = NULL,
   formula_evi = NULL,
   formula_pareto = NULL,
-  formula_scale = NULL,
   data,
   bootstrap = TRUE,
   n_bootstraps = 100,
@@ -561,6 +560,7 @@ evzinb <- function(
   bootstrap_scheme = NULL,
   block_length = NULL,
   family = evinf_family(),
+  formula_scale = NULL,
   boot_seed = NULL,
   start_seed = NULL,
   control = evinf_control(),
