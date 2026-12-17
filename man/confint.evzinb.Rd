@@ -72,10 +72,17 @@ average over the 13 coefficients: about nominal for the count component,
 is mostly the replicates, not the interval: each starts at the full-sample
 estimate and stops at \code{max.diff.par}, which in the mixing directions
 is before it has moved far enough, so the bootstrap spread is 75--82\% of
-the estimator's. More replicates (500) changed nothing; replicates run to
-\code{max.diff.par / 100} restored the spread (ratio 0.92--1.03) and
-raised mean coverage to 0.87 (percentile) and 0.89 (normal), at five
-times the bootstrap time. The Pareto intercept's remaining shortfall is a
+the estimator's. The shortfall grows with \eqn{n}: at \eqn{n = 3000} the
+spread was 65--75\% and mean coverage 0.82. More replicates (500) changed
+nothing, and neither did a tighter full-sample fit or a fresh
+\eqn{C_{EV}} search in each replicate beyond what converging the
+replicates does. Replicates run to \code{max.diff.par / 10} restored the
+spread (ratio 0.91--1.02) and raised mean coverage to 0.86 (percentile)
+and 0.89 (normal), 0.87 and 0.90 at \eqn{n = 3000}, at about three times
+the bootstrap time; \code{max.diff.par / 100} gained nothing more. To
+get them, pass \code{control = evinf_control(max.diff.par = ...)} to
+\code{evzinb()} (the default is \code{1e-2}); this also tightens the
+full-sample fit. The Pareto intercept's remaining shortfall is a
 finite-sample bias of the estimator (+0.08, 0.4 standard errors), which no
 interval type removes. \code{"normal"} covered best, with default and
 with tightly converged replicates; \code{"basic"} and \code{"bc"} did
