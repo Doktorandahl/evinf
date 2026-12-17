@@ -22,7 +22,8 @@ arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
                            const arma::vec &offset_zc, const arma::vec &offset_pl_mult,
                            const arma::vec &w, int family_count, int family_zero,
                            bool has_weights, const arma::mat &x_sc_ext,
-                           const arma::vec &beta_sc, const arma::vec &offset_sc);
+                           const arma::vec &beta_sc, const arma::vec &offset_sc,
+                           const arma::vec *sc_shift = nullptr, int sc_int = 0);
 
 // The scale design, coefficients and offset of an ev = "gpd" call, from the
 // optional (R NULL for ev = "pareto") arguments of the exported functions.

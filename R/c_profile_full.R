@@ -83,7 +83,10 @@ evinf_loglik_at <- function(y, x.obj, par, family) {
 # level so evinf_pmap() ships nothing but its arguments (round13b B2).
 evinf_fit_at_c <- function(C, y, x.obj, ini.val, control, fixed_zc, family,
                            abandon = NULL) {
-  ini.val$C <- C
+  # round15 0.2: a gpd start carried from another C_EV keeps whichever of
+  # kappa / C_EV or kappa gives the higher log-likelihood at C (for
+  # ev = "pareto", exactly ini.val$C <- C).
+  ini.val <- evinf_start_at_c(ini.val, C, y, x.obj, family, control)
   est <- NULL
   utils::capture.output(
     est <- em_fit_fixed_c(y, x.obj, ini.val, control, fixed_zc = fixed_zc,

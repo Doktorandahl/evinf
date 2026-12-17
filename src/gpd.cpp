@@ -191,7 +191,8 @@ arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
                            const arma::vec &offset_zc, const arma::vec &offset_pl_mult,
                            const arma::vec &w, int family_count, int family_zero,
                            bool has_weights, const arma::mat &x_sc_ext,
-                           const arma::vec &beta_sc, const arma::vec &offset_sc) {
+                           const arma::vec &beta_sc, const arma::vec &offset_sc,
+                           const arma::vec *sc_shift, int sc_int) {
   int n = x_mult_z_ext.n_rows;
   int n_c = c_candidates.n_elem;
   arma::mat props = zeros<mat>(n, 3);
@@ -223,9 +224,20 @@ arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
   }
 
   arma::vec loglik = zeros<vec>(n_c);
+  arma::vec eta_sc_g;
   for (int g = 0; g < n_c; g++) {
     double c_pl = c_candidates(g);
     double func_val = 0;
+    // round15 0.2: with sc_shift, candidate g's scale intercept (column
+    // sc_int) is shifted by sc_shift(g), and the linear predictor formed
+    // exactly as log_lik_fun() forms it at the shifted coefficients.
+    const arma::vec *eta_sc = &eta_sc_vec;
+    if (sc_shift != nullptr) {
+      arma::vec b = beta_sc;
+      b(sc_int) = b(sc_int) + (*sc_shift)(g);
+      eta_sc_g = x_sc_ext * b + offset_sc;
+      eta_sc = &eta_sc_g;
+    }
     for (int i = 0; i < n; i++) {
       double term;
       if (family_zero == 1 && y(i) == 0) {
@@ -235,7 +247,7 @@ arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
       } else if (y(i) < c_pl) {
         term = log(props(i,1)) + ell_nb(i);
       } else {
-        double kappa_i = c_pl * exp(eta_sc_vec(i));
+        double kappa_i = c_pl * exp((*eta_sc)(i));
         double a_i = y(i) + (kappa_i - c_pl);
         double ell_ev_i = gpd_log_pmf(alpha_vec(i), kappa_i, a_i, y(i) - c_pl);
         term = log_sum_exp2(log(props(i,1)) + ell_nb(i), log(props(i,2)) + ell_ev_i);
@@ -263,6 +275,36 @@ gpd_scale_args gpd_scale_args_from(int n, Rcpp::Nullable<Rcpp::NumericMatrix> x_
     Rcpp::stop("The scale design, coefficients and offset do not conform.");
   }
   return out;
+}
+
+// round15 0.2 (D14): the ev = "gpd" profile log-likelihood over the
+// candidates under the absolute-kappa convention. Candidate g's scale
+// coefficients are beta_sc with the intercept (0-based column sc_int)
+// shifted by sc_shift(g); with sc_shift(g) = log(C_par / C_g) every
+// observation keeps the absolute scale kappa_i it has at C_par, where
+// log_lik_profile_fun() keeps kappa_i / C fixed instead. Equal, bit for bit,
+// to log_lik_fun() at each shifted coefficient vector.
+//[[Rcpp::export]]
+arma::vec log_lik_profile_gpd_shift(arma::vec gamma_z, arma::vec gamma_pl, arma::vec beta_nb,
+                                    double alpha_nb, arma::vec beta_pl,
+                                    arma::vec c_candidates, arma::mat x_mult_z_ext,
+                                    arma::mat x_mult_pl_ext, arma::mat x_nb_ext,
+                                    arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb,
+                                    arma::vec offset_zc, arma::vec offset_pl_mult,
+                                    arma::vec w, int family_count, int family_zero,
+                                    bool has_weights, arma::mat x_sc_ext, arma::vec beta_sc,
+                                    arma::vec offset_sc, int sc_int, arma::vec sc_shift) {
+  if (sc_shift.n_elem != c_candidates.n_elem) {
+    Rcpp::stop("sc_shift needs one value per candidate.");
+  }
+  if (sc_int < 0 || sc_int >= (int) beta_sc.n_elem) {
+    Rcpp::stop("sc_int is not a column of the scale design.");
+  }
+  return log_lik_gpd_impl(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates,
+                          x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                          offset_nb, offset_zc, offset_pl_mult, w, family_count,
+                          family_zero, has_weights, x_sc_ext, beta_sc, offset_sc,
+                          &sc_shift, sc_int);
 }
 
 // ---- The M-step (round14 C1) ------------------------------------------------

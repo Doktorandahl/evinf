@@ -57,3 +57,7 @@ gpd_derivs_vec <- function(alpha, kappa, m) {
     .Call(`_evinf_gpd_derivs_vec`, alpha, kappa, m)
 }
 
+log_lik_profile_gpd_shift <- function(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights, x_sc_ext, beta_sc, offset_sc, sc_int, sc_shift) {
+    .Call(`_evinf_log_lik_profile_gpd_shift`, gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights, x_sc_ext, beta_sc, offset_sc, sc_int, sc_shift)
+}
+
