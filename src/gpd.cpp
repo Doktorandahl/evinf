@@ -122,3 +122,97 @@ NumericMatrix gpd_derivs_vec(NumericVector alpha, NumericVector kappa, NumericVe
   colnames(out) = CharacterVector::create("logpmf", "g_s", "g_t", "h_ss", "h_st", "h_tt");
   return out;
 }
+
+// ---- The log-likelihood (round14 B3) ----------------------------------------
+//
+// log_lik_fun() and log_lik_profile_fun() (evinf.cpp) branch here on
+// family_ev == 1 before touching any Pareto arithmetic, so the ev = "pareto"
+// path is untouched (and bit-identical, the identity gate of round 14). The
+// state probabilities and the count log-density are the same expressions as
+// there; the EV log-pmf is gpd_log_pmf() at
+// kappa_i = c_pl * exp(z_i' beta_sc + offset_sc_i), a_i = y_i + (kappa_i - c_pl).
+//
+// Returns the per-candidate log-likelihoods for c_candidates (log_lik_fun()
+// takes element 0 of a length-one call).
+arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
+                           const arma::vec &beta_nb, double alpha_nb,
+                           const arma::vec &beta_pl, const arma::vec &c_candidates,
+                           const arma::mat &x_mult_z_ext, const arma::mat &x_mult_pl_ext,
+                           const arma::mat &x_nb_ext, const arma::mat &x_pl_ext,
+                           const arma::vec &y, const arma::vec &offset_nb,
+                           const arma::vec &offset_zc, const arma::vec &offset_pl_mult,
+                           const arma::vec &w, int family_count, int family_zero,
+                           bool has_weights, const arma::mat &x_sc_ext,
+                           const arma::vec &beta_sc, const arma::vec &offset_sc) {
+  int n = x_mult_z_ext.n_rows;
+  int n_c = c_candidates.n_elem;
+  arma::mat props = zeros<mat>(n, 3);
+  arma::vec eta_z_vec = x_mult_z_ext * gamma_z + offset_zc;
+  arma::vec eta_pl_mult_vec = x_mult_pl_ext * gamma_pl + offset_pl_mult;
+  for (int i = 0; i < n; i++) {
+    fill_props_row(props, i, eta_z_vec(i), eta_pl_mult_vec(i));
+  }
+  arma::vec eta_nb_vec = x_nb_ext * beta_nb;
+  arma::vec alpha_vec = exp(x_pl_ext * beta_pl);
+  // log(kappa_i / c_pl): the scale's linear predictor (C-free).
+  arma::vec eta_sc_vec = x_sc_ext * beta_sc + offset_sc;
+  double r_nb = (family_count == 0) ? 1 / alpha_nb : 0.0;
+
+  arma::vec ell_nb = zeros<vec>(n);
+  for (int i = 0; i < n; i++) {
+    double mu_i = exp(eta_nb_vec(i) + offset_nb(i));
+    double ell_nb_i;
+    if (family_count == 1) {
+      ell_nb_i = y(i)*log(mu_i) - mu_i - R::lgammafn(y(i) + 1);
+    } else {
+      ell_nb_i = -log(y(i) + r_nb) - R::lbeta(y(i) + 1, r_nb);
+      ell_nb_i = ell_nb_i - (1/alpha_nb)*log(1 + alpha_nb*mu_i) - y(i)*log(1 + alpha_nb*mu_i) + y(i)*log(alpha_nb) + y(i)*log(mu_i);
+    }
+    if (family_zero == 1 && y(i) > 0) {
+      ell_nb_i = ell_nb_i + hurdle_trunc_derivs_fun(mu_i, alpha_nb, family_count).G;
+    }
+    ell_nb(i) = ell_nb_i;
+  }
+
+  arma::vec loglik = zeros<vec>(n_c);
+  for (int g = 0; g < n_c; g++) {
+    double c_pl = c_candidates(g);
+    double func_val = 0;
+    for (int i = 0; i < n; i++) {
+      double term;
+      if (family_zero == 1 && y(i) == 0) {
+        term = log(props(i,0));
+      } else if (family_zero == 0 && y(i) == 0) {
+        term = log_sum_exp2(log(props(i,0)), log(props(i,1)) + ell_nb(i));
+      } else if (y(i) < c_pl) {
+        term = log(props(i,1)) + ell_nb(i);
+      } else {
+        double kappa_i = c_pl * exp(eta_sc_vec(i));
+        double a_i = y(i) + (kappa_i - c_pl);
+        double ell_ev_i = gpd_log_pmf(alpha_vec(i), kappa_i, a_i);
+        term = log_sum_exp2(log(props(i,1)) + ell_nb(i), log(props(i,2)) + ell_ev_i);
+      }
+      func_val += has_weights ? w(i) * term : term;
+    }
+    loglik(g) = func_val;
+  }
+  return loglik;
+}
+
+gpd_scale_args gpd_scale_args_from(int n, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext,
+                                   Rcpp::Nullable<Rcpp::NumericVector> beta_sc,
+                                   Rcpp::Nullable<Rcpp::NumericVector> offset_sc) {
+  if (x_sc_ext.isNull() || beta_sc.isNull()) {
+    Rcpp::stop("family_ev = 1 (ev = \"gpd\") needs x_sc_ext and beta_sc.");
+  }
+  gpd_scale_args out;
+  out.x_sc_ext = Rcpp::as<arma::mat>(x_sc_ext.get());
+  out.beta_sc = Rcpp::as<arma::vec>(beta_sc.get());
+  out.offset_sc = offset_sc.isNull() ? arma::vec(n, arma::fill::zeros)
+                                     : Rcpp::as<arma::vec>(offset_sc.get());
+  if ((int) out.x_sc_ext.n_rows != n || out.x_sc_ext.n_cols != out.beta_sc.n_elem ||
+      (int) out.offset_sc.n_elem != n) {
+    Rcpp::stop("The scale design, coefficients and offset do not conform.");
+  }
+  return out;
+}

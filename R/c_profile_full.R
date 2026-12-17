@@ -72,7 +72,9 @@ evinf_loglik_at <- function(y, x.obj, par, family) {
     par$Alpha.NB, par$Beta.PL, par$C,
     ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
     ext$offset_zc, ext$offset_pl_mult, ext$weights, evinf_family_count_code(family),
-    evinf_family_zero_code(family), ext$has_weights
+    evinf_family_zero_code(family), ext$has_weights,
+    # round14 B3: the scale block of an ev = "gpd" fit (NULL, unread, otherwise).
+    evinf_family_ev_code(family), ext$sc, par$Beta.Scale, ext$offset_sc
   )
 }
 

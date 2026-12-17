@@ -259,13 +259,14 @@ evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3) {
   if (identical(family$count, "poisson")) free[sum(lens[1:3]) + 1L] <- FALSE
   cc <- evinf_family_count_code(family)
   zc <- evinf_family_zero_code(family)
+  ev <- evinf_family_ev_code(family)  # round14 B3
   idx <- rep(seq_along(lens), lens)
   f <- function(th) {
     b <- split(th, idx)
     log_lik_fun(b[[1]], b[[2]], b[[3]], b[[4]], b[[5]], par$C,
                 ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
                 ext$offset_zc, ext$offset_pl_mult, ext$weights, cc, zc,
-                ext$has_weights)
+                ext$has_weights, ev, ext$sc, par$Beta.Scale, ext$offset_sc)
   }
   j <- which(free)
   k <- length(j)

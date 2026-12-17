@@ -2,6 +2,7 @@
 #include <RcppArmadillo.h>
 #include <Rmath.h>
 #include "evinf_shared.h"
+#include "evinf_gpd.h"
 using namespace Rcpp;
 using namespace arma;
 
@@ -323,7 +324,22 @@ arma::mat d2elldbeta2_pl_i_fun_exact(arma::vec beta_pl,double c_pl, arma::vec x_
 }
 
 //[[Rcpp::export]]
-double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl,arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, int family_zero = 0, bool has_weights = true){
+double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl,arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue){
+
+  // round14 B3: an ev = "gpd" fit (family_ev == 1) takes its own path
+  // (gpd.cpp) before any of the Pareto arithmetic below, which an
+  // ev = "pareto" fit runs unchanged; x_sc_ext, beta_sc and offset_sc are
+  // read only there.
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    arma::vec c_one(1);
+    c_one(0) = c_pl;
+    return log_lik_gpd_impl(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_one,
+                            x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                            offset_nb, offset_zc, offset_pl_mult, w, family_count,
+                            family_zero, has_weights, sc.x_sc_ext, sc.beta_sc,
+                            sc.offset_sc)(0);
+  }
 
   int n = x_mult_z_ext.n_rows;
   arma::mat props = zeros<mat>(n,3) ;
@@ -454,7 +470,21 @@ arma::vec log_lik_profile_fun(arma::vec gamma_z, arma::vec gamma_pl,
                               arma::vec y, arma::vec offset_nb,
                               arma::vec offset_zc, arma::vec offset_pl_mult,
                               arma::vec w, int family_count = 0, int family_zero = 0,
-                              bool has_weights = true){
+                              bool has_weights = true, int family_ev = 0,
+                              Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue,
+                              Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue,
+                              Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue){
+
+  // round14 B3: as in log_lik_fun(), an ev = "gpd" fit branches off first.
+  // The scale block is held fixed across the candidates (round14 C2).
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    return log_lik_gpd_impl(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates,
+                            x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                            offset_nb, offset_zc, offset_pl_mult, w, family_count,
+                            family_zero, has_weights, sc.x_sc_ext, sc.beta_sc,
+                            sc.offset_sc);
+  }
 
   int n = x_mult_z_ext.n_rows;
   int n_mult_z = x_mult_z_ext.n_cols;

@@ -72,6 +72,11 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
   n_beta_nb <- ncol(ext$nb)
   family_count_code <- evinf_family_count_code(family)
   family_zero_code <- evinf_family_zero_code(family)
+  # round14 B3: an ev = "gpd" fit's likelihood reads its scale block (held at
+  # its current value here until round14 C1); ev = "pareto" passes NULLs the
+  # C++ never reads.
+  family_ev_code <- evinf_family_ev_code(family)
+  sc_old <- par$Beta.Scale
 
   zc_old      <- par$Beta.multinom.ZC
   pl_mult_old <- par$Beta.multinom.PL
@@ -86,7 +91,8 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     log_lik_fun(zc, plm, nb, al, pl, c_pl,
                 ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
                 ext$offset_zc, ext$offset_pl_mult, ext$weights, family_count_code,
-                family_zero_code, ext$has_weights)
+                family_zero_code, ext$has_weights, family_ev_code, ext$sc,
+                sc_old, ext$offset_sc)
   }
 
   # audit0.10 §1.8: pdf.pl.type = "exact" uses the discretised-Pareto

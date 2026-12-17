@@ -164,3 +164,66 @@ test_that("at kappa = u the GPD shape derivatives are the exact-Pareto ones (rou
 })
 
 
+test_that("the C++ ev = 'gpd' log-likelihood matches an R reference from dgpd_disc() (round14 B3)", {
+  data(sim_evzinb, package = "evinf", envir = environment())
+  fits <- list(
+    genevzinb2 = list(m = fit_evzinb_fast(bootstrap = FALSE),
+                      d = evinf_fixture_data("genevzinb2")),
+    sim_evzinb = list(
+      m = suppressMessages(evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+                                  data = sim_evzinb, bootstrap = FALSE,
+                                  control = .fast_control())),
+      d = sim_evzinb)
+  )
+  for (nm in names(fits)) {
+    m <- fits[[nm]]$m
+    d <- fits[[nm]]$d
+    ext <- evinf:::em_extend_design(evinf:::evinf_object_xobj(m))
+    cf <- m$coef
+    x_sc <- cbind(d$x1)
+    n <- nrow(x_sc)
+    call_cpp <- function(fun, ...) {
+      fun(cf$Beta.multinom.ZC, cf$Beta.multinom.PL, cf$Beta.NB, cf$Alpha.NB,
+          cf$Beta.PL, cf$C, ext$zc, ext$pl_mult, ext$nb, ext$pl, m$data$y,
+          ext$offset, ext$offset_zc, ext$offset_pl_mult, ext$weights,
+          0L, 0L, FALSE, ...)
+    }
+    for (beta_sc in list(c(0, 0), c(0.4, -0.3), c(-1.2, 0.5))) {
+      for (off in list(rep(0, n), seq(-0.3, 0.3, length.out = n))) {
+        cpp <- call_cpp(evinf:::log_lik_fun, 1L, cbind(1, x_sc), beta_sc, off)
+        expect_equal(cpp, gpd_loglik_ref(m, beta_sc, x_sc, off), tolerance = 1e-10,
+                     label = nm)
+        prof <- call_cpp(evinf:::log_lik_profile_fun, 1L, cbind(1, x_sc), beta_sc, off)
+        expect_identical(as.numeric(prof), cpp)
+      }
+    }
+    # Several candidates at once, each as a single log_lik_fun() call.
+    cands <- sort(unique(m$data$y[m$data$y >= cf$C]))[1:3]
+    prof <- evinf:::log_lik_profile_fun(
+      cf$Beta.multinom.ZC, cf$Beta.multinom.PL, cf$Beta.NB, cf$Alpha.NB,
+      cf$Beta.PL, cands, ext$zc, ext$pl_mult, ext$nb, ext$pl, m$data$y,
+      ext$offset, ext$offset_zc, ext$offset_pl_mult, ext$weights,
+      0L, 0L, FALSE, 1L, cbind(1, x_sc), c(0.4, -0.3), NULL
+    )
+    one <- vapply(cands, function(cc) evinf:::log_lik_fun(
+      cf$Beta.multinom.ZC, cf$Beta.multinom.PL, cf$Beta.NB, cf$Alpha.NB,
+      cf$Beta.PL, cc, ext$zc, ext$pl_mult, ext$nb, ext$pl, m$data$y,
+      ext$offset, ext$offset_zc, ext$offset_pl_mult, ext$weights,
+      0L, 0L, FALSE, 1L, cbind(1, x_sc), c(0.4, -0.3), NULL), numeric(1))
+    expect_identical(as.numeric(prof), one)
+    # At Beta.Scale = 0 the gpd likelihood is the Pareto one, to rounding.
+    pareto <- call_cpp(evinf:::log_lik_fun)
+    expect_equal(pareto, m$log.lik)
+    expect_equal(call_cpp(evinf:::log_lik_fun, 1L, cbind(1, x_sc), c(0, 0), NULL),
+                 pareto, tolerance = 1e-12)
+  }
+  # ev = "gpd" without its scale block is an error, not a Pareto fit.
+  m <- fits$genevzinb2$m
+  ext <- evinf:::em_extend_design(evinf:::evinf_object_xobj(m))
+  cf <- m$coef
+  expect_error(evinf:::log_lik_fun(
+    cf$Beta.multinom.ZC, cf$Beta.multinom.PL, cf$Beta.NB, cf$Alpha.NB,
+    cf$Beta.PL, cf$C, ext$zc, ext$pl_mult, ext$nb, ext$pl, m$data$y,
+    ext$offset, ext$offset_zc, ext$offset_pl_mult, ext$weights,
+    0L, 0L, FALSE, 1L), "needs x_sc_ext")
+})

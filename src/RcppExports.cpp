@@ -152,8 +152,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // log_lik_fun
-double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl, arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, int family_zero, bool has_weights);
-RcppExport SEXP _evinf_log_lik_fun(SEXP gamma_zSEXP, SEXP gamma_plSEXP, SEXP beta_nbSEXP, SEXP alpha_nbSEXP, SEXP beta_plSEXP, SEXP c_plSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP) {
+double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl, arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, int family_zero, bool has_weights, int family_ev, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext, Rcpp::Nullable<Rcpp::NumericVector> beta_sc, Rcpp::Nullable<Rcpp::NumericVector> offset_sc);
+RcppExport SEXP _evinf_log_lik_fun(SEXP gamma_zSEXP, SEXP gamma_plSEXP, SEXP beta_nbSEXP, SEXP alpha_nbSEXP, SEXP beta_plSEXP, SEXP c_plSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP, SEXP family_evSEXP, SEXP x_sc_extSEXP, SEXP beta_scSEXP, SEXP offset_scSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -175,13 +175,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type family_count(family_countSEXP);
     Rcpp::traits::input_parameter< int >::type family_zero(family_zeroSEXP);
     Rcpp::traits::input_parameter< bool >::type has_weights(has_weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(log_lik_fun(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights));
+    Rcpp::traits::input_parameter< int >::type family_ev(family_evSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type x_sc_ext(x_sc_extSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type beta_sc(beta_scSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type offset_sc(offset_scSEXP);
+    rcpp_result_gen = Rcpp::wrap(log_lik_fun(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc));
     return rcpp_result_gen;
 END_RCPP
 }
 // log_lik_profile_fun
-arma::vec log_lik_profile_fun(arma::vec gamma_z, arma::vec gamma_pl, arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, arma::vec c_candidates, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, int family_zero, bool has_weights);
-RcppExport SEXP _evinf_log_lik_profile_fun(SEXP gamma_zSEXP, SEXP gamma_plSEXP, SEXP beta_nbSEXP, SEXP alpha_nbSEXP, SEXP beta_plSEXP, SEXP c_candidatesSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP) {
+arma::vec log_lik_profile_fun(arma::vec gamma_z, arma::vec gamma_pl, arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, arma::vec c_candidates, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, int family_zero, bool has_weights, int family_ev, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext, Rcpp::Nullable<Rcpp::NumericVector> beta_sc, Rcpp::Nullable<Rcpp::NumericVector> offset_sc);
+RcppExport SEXP _evinf_log_lik_profile_fun(SEXP gamma_zSEXP, SEXP gamma_plSEXP, SEXP beta_nbSEXP, SEXP alpha_nbSEXP, SEXP beta_plSEXP, SEXP c_candidatesSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP, SEXP family_evSEXP, SEXP x_sc_extSEXP, SEXP beta_scSEXP, SEXP offset_scSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -203,7 +207,11 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type family_count(family_countSEXP);
     Rcpp::traits::input_parameter< int >::type family_zero(family_zeroSEXP);
     Rcpp::traits::input_parameter< bool >::type has_weights(has_weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(log_lik_profile_fun(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights));
+    Rcpp::traits::input_parameter< int >::type family_ev(family_evSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type x_sc_ext(x_sc_extSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type beta_sc(beta_scSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type offset_sc(offset_scSEXP);
+    rcpp_result_gen = Rcpp::wrap(log_lik_profile_fun(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -263,8 +271,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evinf_d2elldbeta2_pl_i_fun_approx", (DL_FUNC) &_evinf_d2elldbeta2_pl_i_fun_approx, 4},
     {"_evinf_delldbeta_pl_i_fun_exact", (DL_FUNC) &_evinf_delldbeta_pl_i_fun_exact, 4},
     {"_evinf_d2elldbeta2_pl_i_fun_exact", (DL_FUNC) &_evinf_d2elldbeta2_pl_i_fun_exact, 4},
-    {"_evinf_log_lik_fun", (DL_FUNC) &_evinf_log_lik_fun, 18},
-    {"_evinf_log_lik_profile_fun", (DL_FUNC) &_evinf_log_lik_profile_fun, 18},
+    {"_evinf_log_lik_fun", (DL_FUNC) &_evinf_log_lik_fun, 22},
+    {"_evinf_log_lik_profile_fun", (DL_FUNC) &_evinf_log_lik_profile_fun, 22},
     {"_evinf_update_bfgs_fun", (DL_FUNC) &_evinf_update_bfgs_fun, 21},
     {"_evinf_gpd_derivs_vec", (DL_FUNC) &_evinf_gpd_derivs_vec, 3},
     {NULL, NULL, 0}
