@@ -55,12 +55,14 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   )
   # round14 A3: absent for ev = "pareto".
   par$Beta.Scale <- ini.val$Beta.Scale
-  # round14 C3: the M-step keeps every kappa_i >= kappa_floor * C_EV but needs
-  # a feasible start; a start below the floor (an offset, a jittered start)
-  # has its scale intercept raised until it is not.
+  # round14 C3: the M-step keeps every kappa_i >= kappa_floor * C_EV (and,
+  # round15 0.3, <= kappa_ceiling * C_EV) but needs a feasible start; a start
+  # below the floor (an offset, a jittered start) has its scale intercept
+  # raised until it is not, one above the ceiling lowered.
   if (!is.null(par$Beta.Scale)) {
     par$Beta.Scale <- evinf_feasible_scale(ext, par$Beta.Scale,
-                                           control$kappa_floor %||% 0.1)
+                                           control$kappa_floor %||% 0.1,
+                                           control$kappa_ceiling %||% 1e3)
   }
 
   max_abs_par_diff <- 100
@@ -321,9 +323,18 @@ evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3,
 
 # round14 C3: raise the scale intercept (the design's first column) just
 # enough that every row's log(kappa_i / C_EV) = z_i' beta_sc + offset_i is at
-# least log(kappa_floor). A feasible start is returned unchanged.
-evinf_feasible_scale <- function(ext, beta_sc, kappa_floor) {
-  short <- log(kappa_floor) - min(drop(ext$sc %*% beta_sc) + ext$offset_sc)
+# least log(kappa_floor). round15 0.3: first lower it just enough that every
+# row's is at most log(kappa_ceiling); where the rows' spread exceeds
+# kappa_ceiling / kappa_floor both cannot hold, and the floor wins. A
+# feasible start is returned unchanged.
+evinf_feasible_scale <- function(ext, beta_sc, kappa_floor, kappa_ceiling = Inf) {
+  t0 <- drop(ext$sc %*% beta_sc) + ext$offset_sc
+  over <- max(t0) - log(kappa_ceiling)
+  if (over > 0) {
+    beta_sc[1] <- beta_sc[1] - over
+    t0 <- t0 - over
+  }
+  short <- log(kappa_floor) - min(t0)
   if (short > 0) {
     beta_sc[1] <- beta_sc[1] + short
   }

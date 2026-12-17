@@ -233,3 +233,83 @@ test_that("a gpd fit recovers Beta.PL and the scale (n = 5000, 50 reps; round14 
   expect_true(all(abs(colMeans(est) - truth) <= 2 * mc_se),
               info = paste(round(colMeans(est), 3), collapse = " "))
 })
+
+test_that("kappa_ceiling is validated, stored and defaulted (round15 0.3, D13)", {
+  expect_identical(evinf_control()$kappa_ceiling, 1e3)
+  expect_identical(evinf_control(kappa_ceiling = Inf)$kappa_ceiling, Inf)
+  expect_identical(evinf_control(kappa_ceiling = 2)$kappa_ceiling, 2)
+  for (bad in list(1, 0.5, -1, NA_real_, c(10, 20), "a")) {
+    expect_error(evinf_control(kappa_ceiling = bad), "kappa_ceiling")
+  }
+  # A control object saved before round 15 gets the default ceiling.
+  old <- evinf_control()
+  old$kappa_ceiling <- NULL
+  expect_identical(evinf:::validate_evinf_control(old)$kappa_ceiling, 1e3)
+})
+
+test_that("the line search interval is two-sided under a ceiling (round15 0.3)", {
+  ext <- list(sc = cbind(1, c(-1, 0, 1)), offset_sc = c(0, 0, 0))
+  # log(kappa / C) = 0 + c(-1, 0, 1) * 0.5 at sc0; the step raises row 3 most.
+  sc0 <- c(0, 0.5)
+  d <- c(1, 0)
+  iv <- evinf:::evinf_kappa_eta_interval(c(-10, 10), ext, sc0, d, 0.1, 10)
+  # floor: -1 * 0.5 + eta >= log(0.1); ceiling: 0.5 + eta <= log(10).
+  expect_equal(iv, c(log(0.1) + 0.5, log(10) - 0.5))
+  # Inf disables the ceiling: the floor alone, as in round 14.
+  iv_inf <- evinf:::evinf_kappa_eta_interval(c(-10, 10), ext, sc0, d, 0.1, Inf)
+  expect_equal(iv_inf, c(log(0.1) + 0.5, 10))
+  expect_identical(
+    evinf:::evinf_kappa_eta_interval(c(-10, 10), ext, sc0, d, 0.1),
+    iv_inf
+  )
+})
+
+test_that("a start above the ceiling is lowered to it (round15 0.3)", {
+  ext <- list(sc = cbind(1, c(-1, 0, 2)), offset_sc = c(0, 0, 0))
+  b <- evinf:::evinf_feasible_scale(ext, c(8, 0.5), 0.1, 1e3)
+  expect_equal(max(evinf:::evinf_kappa_ratio(ext, b)), 1e3)
+  expect_identical(evinf:::evinf_feasible_scale(ext, c(1, 0), 0.1, 1e3), c(1, 0))
+  # Without a ceiling, unchanged.
+  expect_identical(evinf:::evinf_feasible_scale(ext, c(8, 0.5), 0.1, Inf), c(8, 0.5))
+})
+
+test_that("a light tail stops at the kappa ceiling, converged and usable (round15 0.3, D13)", {
+  # genevzinb2 at C_EV = 58: the scale drifts toward the exponential-tail
+  # limit. Without a ceiling kappa / C_EV runs past 1e9 (round 14); with the
+  # default it stops at 1000 and the fit is converged, not degenerate.
+  g2 <- evinf_fixture_data("genevzinb2")
+  m <- fit_gpd(g2, bootstrap = FALSE, control = evinf_control(c.lim = c(55, 60)))
+  expect_identical(m$coef$C, 58)
+  expect_true(m$kappa_at_ceiling)
+  expect_false(m$kappa_at_floor)
+  expect_lte(m$max_kappa_ratio, 1e3 * (1 + 1e-12))
+  expect_equal(m$max_kappa_ratio, 1e3, tolerance = 1e-6)
+  expect_identical(m$min_kappa_ratio, m$kappa_ratio_range[1])
+  expect_true(m$converge)
+  expect_false(isTRUE(m$degenerate))
+  m_inf <- suppressWarnings(fit_gpd(
+    g2, bootstrap = FALSE, control = evinf_control(c.lim = c(55, 60), kappa_ceiling = Inf)
+  ))
+  expect_gt(m_inf$max_kappa_ratio, 1e6)
+  expect_false(m_inf$kappa_at_ceiling)
+  # The ceiling costs log-likelihood only on the drift toward the limit.
+  expect_lt(m_inf$log.lik - m$log.lik, 0.1)
+  # A fit off the ceiling says FALSE.
+  expect_false(fit_gpd(g2, bootstrap = FALSE)$kappa_at_ceiling)
+})
+
+test_that("bootstrap replicates at the ceiling are usable, not degenerate (round15 0.3)", {
+  skip_on_cran()
+  g2 <- evinf_fixture_data("genevzinb2")
+  m <- suppressWarnings(fit_gpd(g2, bootstrap = TRUE, n_bootstraps = 20,
+                                boot_seed = 1, multicore = FALSE))
+  ok <- !vapply(m$bootstraps, function(b) inherits(b, "try-error") || isTRUE(b$degenerate),
+                logical(1))
+  # 7 of 20 without the ceiling (round 14): 13 ran to max.no.em.steps.
+  expect_gte(sum(ok), 15)
+  reasons <- vapply(m$bootstraps[!ok], function(b) b$degenerate_reason %||% "", "")
+  expect_false(any(grepl("max.no.em.steps", reasons)))
+  for (b in m$bootstraps[ok]) {
+    expect_lte(b$max_kappa_ratio, 1e3 * (1 + 1e-12))
+  }
+})

@@ -358,11 +358,14 @@ em_fit <- function(y, x.obj, ini.val, control,
   # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
   out$x.sc <- x.obj$X.Scale
   # round14 C1: where the fitted scales sit relative to the floor (D6: within
-  # 1% of it counts as at the floor).
+  # 1% of it counts as at the floor), and (round15 0.3) the ceiling.
   if (evinf_is_gpd(family)) {
     kr <- evinf_kappa_ratio(ext, final.val$Beta.Scale)
     out$kappa_ratio_range <- range(kr)
+    out$min_kappa_ratio <- min(kr)
+    out$max_kappa_ratio <- max(kr)
     out$kappa_at_floor <- min(kr) <= (control$kappa_floor %||% 0.1) * 1.01
+    out$kappa_at_ceiling <- max(kr) >= (control$kappa_ceiling %||% 1e3) / 1.01
   }
   # Only on such a fit, so every other fit is unchanged.
   if (c_profile_nonfinite) {
@@ -399,7 +402,8 @@ evinf_gpd_responsibilities <- function(y, ext, par, C, family, control) {
     control$max.upd.par.nb, 0L, ext$offset, ext$offset_zc, ext$offset_pl_mult,
     ext$weights, evinf_family_count_code(family), TRUE,
     evinf_family_zero_code(family), ext$has_weights, 1L, ext$sc, par$Beta.Scale,
-    ext$offset_sc, control$kappa_floor %||% 0.1, FALSE
+    ext$offset_sc, control$kappa_floor %||% 0.1, FALSE,
+    control$kappa_ceiling %||% 1e3
   )
   resp <- upd$resp
   colnames(resp) <- c("zero", "count", "evi")

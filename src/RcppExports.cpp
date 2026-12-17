@@ -216,8 +216,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // update_bfgs_fun
-List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, bool exact_pl, int family_zero, bool has_weights, int family_ev, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext, Rcpp::Nullable<Rcpp::NumericVector> beta_sc, Rcpp::Nullable<Rcpp::NumericVector> offset_sc, double kappa_floor, bool fix_scale);
-RcppExport SEXP _evinf_update_bfgs_fun(SEXP gamma_z_inSEXP, SEXP gamma_pl_inSEXP, SEXP beta_nb_inSEXP, SEXP alpha_nb_inSEXP, SEXP beta_pl_inSEXP, SEXP c_plSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP max_upd_parSEXP, SEXP no_m_bfgs_stepsSEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP exact_plSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP, SEXP family_evSEXP, SEXP x_sc_extSEXP, SEXP beta_scSEXP, SEXP offset_scSEXP, SEXP kappa_floorSEXP, SEXP fix_scaleSEXP) {
+List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl, arma::mat x_mult_z_ext, arma::mat x_mult_pl_ext, arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count, bool exact_pl, int family_zero, bool has_weights, int family_ev, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext, Rcpp::Nullable<Rcpp::NumericVector> beta_sc, Rcpp::Nullable<Rcpp::NumericVector> offset_sc, double kappa_floor, bool fix_scale, double kappa_ceiling);
+RcppExport SEXP _evinf_update_bfgs_fun(SEXP gamma_z_inSEXP, SEXP gamma_pl_inSEXP, SEXP beta_nb_inSEXP, SEXP alpha_nb_inSEXP, SEXP beta_pl_inSEXP, SEXP c_plSEXP, SEXP x_mult_z_extSEXP, SEXP x_mult_pl_extSEXP, SEXP x_nb_extSEXP, SEXP x_pl_extSEXP, SEXP ySEXP, SEXP max_upd_parSEXP, SEXP no_m_bfgs_stepsSEXP, SEXP offset_nbSEXP, SEXP offset_zcSEXP, SEXP offset_pl_multSEXP, SEXP wSEXP, SEXP family_countSEXP, SEXP exact_plSEXP, SEXP family_zeroSEXP, SEXP has_weightsSEXP, SEXP family_evSEXP, SEXP x_sc_extSEXP, SEXP beta_scSEXP, SEXP offset_scSEXP, SEXP kappa_floorSEXP, SEXP fix_scaleSEXP, SEXP kappa_ceilingSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -248,7 +248,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type offset_sc(offset_scSEXP);
     Rcpp::traits::input_parameter< double >::type kappa_floor(kappa_floorSEXP);
     Rcpp::traits::input_parameter< bool >::type fix_scale(fix_scaleSEXP);
-    rcpp_result_gen = Rcpp::wrap(update_bfgs_fun(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count, exact_pl, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc, kappa_floor, fix_scale));
+    Rcpp::traits::input_parameter< double >::type kappa_ceiling(kappa_ceilingSEXP);
+    rcpp_result_gen = Rcpp::wrap(update_bfgs_fun(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count, exact_pl, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc, kappa_floor, fix_scale, kappa_ceiling));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -279,7 +280,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evinf_d2elldbeta2_pl_i_fun_exact", (DL_FUNC) &_evinf_d2elldbeta2_pl_i_fun_exact, 4},
     {"_evinf_log_lik_fun", (DL_FUNC) &_evinf_log_lik_fun, 22},
     {"_evinf_log_lik_profile_fun", (DL_FUNC) &_evinf_log_lik_profile_fun, 22},
-    {"_evinf_update_bfgs_fun", (DL_FUNC) &_evinf_update_bfgs_fun, 27},
+    {"_evinf_update_bfgs_fun", (DL_FUNC) &_evinf_update_bfgs_fun, 28},
     {"_evinf_gpd_derivs_vec", (DL_FUNC) &_evinf_gpd_derivs_vec, 3},
     {NULL, NULL, 0}
 };

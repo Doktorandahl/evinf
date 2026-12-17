@@ -45,7 +45,8 @@ evinf_control(
   loglik_rel_tol = 1e-08,
   scaled_every = 100L,
   scaled_tol = 0.01,
-  kappa_floor = 0.1
+  kappa_floor = 0.1,
+  kappa_ceiling = 1000
 )
 }
 \arguments{
@@ -324,6 +325,25 @@ there; the floor rules that out. At \eqn{C_{EV} = 50} and
 0.17. The M-step never steps below it, and a fit that ends within 1\% of
 it records \code{$kappa_at_floor = TRUE}. Ignored for
 \code{ev = "pareto"}.}
+
+\item{kappa_ceiling}{For \code{evinf_family(ev = "gpd")} fits (round 15):
+the largest scale the extreme-value state may take, as a multiple of
+\eqn{C_{EV}}: every observation's \eqn{\kappa_i \le}
+\code{kappa_ceiling} \eqn{\times C_{EV}}. A number in
+\eqn{(1, \infty]}, default 1000; \code{Inf} disables it. As
+\eqn{\kappa \to \infty} with \eqn{\alpha / \kappa} held fixed, the
+generalized Pareto tends to a geometric (exponential) tail, which the
+\eqn{(\alpha, \kappa)} parametrisation reaches only as a limit. On a
+light tail, or with few exceedances, the likelihood keeps rising toward
+that limit, and without a ceiling the fit drifts there (both
+coefficients growing without bound) until \code{max.no.em.steps}. The
+ceiling stops it near the limit instead. Like the floor it binds on
+every row and the M-step never steps above it. A fit that ends within
+1\% of it records \code{$kappa_at_ceiling = TRUE}; such a fit, or
+bootstrap replicate, is converged and usable, not degenerate: its EV
+tail is close to geometric. (A reparametrisation in
+\eqn{(\alpha / \kappa, 1 / \alpha)}, which contains the limit, is
+deferred.) Ignored for \code{ev = "pareto"}.}
 }
 \value{
 A list of class \code{"evinf_control"}.

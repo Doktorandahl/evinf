@@ -325,7 +325,8 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
                       arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult,
                       arma::vec w, int family_count, bool exact_pl, int family_zero,
                       bool has_weights, const arma::mat &x_sc_ext, arma::vec beta_sc_in,
-                      const arma::vec &offset_sc, double kappa_floor, bool fix_scale){
+                      const arma::vec &offset_sc, double kappa_floor, bool fix_scale,
+                      double kappa_ceiling){
 
   int n = x_mult_z_ext.n_rows;
   int n_mult_z = x_mult_z_ext.n_cols;
@@ -597,8 +598,10 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
   //   Newton system uses the negative definite modification of the Hessian
   //   (gpd_newton_step());
   // * a sub-step that would put any observation's kappa_i below
-  //   kappa_floor * c is halved until none does (kappa_infeasible counts the
-  //   halvings).
+  //   kappa_floor * c, or (round15 0.3) above kappa_ceiling * c, is halved
+  //   until none does (kappa_infeasible counts the halvings). The ceiling
+  //   keeps the fit off the exponential-tail limit kappa -> Inf; with
+  //   kappa_ceiling = Inf it never binds.
   // With fix_scale the scale block is held and beta_pl alone takes the exact
   // Newton step on h_ss (concave), which at beta_sc = 0 is the
   // ev = "pareto" exact M-step.
@@ -606,6 +609,7 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
   arma::vec beta_sc_old = beta_sc_in;
   int kappa_infeasible = 0;
   double log_floor = log(kappa_floor);
+  double log_ceiling = log(kappa_ceiling);  // Inf when disabled
   arma::uvec pl_idx = arma::find(y >= c_pl);
   int n_pl_active = pl_idx.n_elem;
   arma::mat x_pl_sub, x_sc_sub;
@@ -672,16 +676,19 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
     }
 
     if (!fix_scale) {
-      // e_i = log(kappa_i / (kappa_floor c)) >= 0 at a feasible point.
-      arma::vec e0 = x_sc_ext * beta_sc_old + offset_sc - log_floor;
+      // e_i = log(kappa_i / (kappa_floor c)) >= 0 and
+      // h_i = log(kappa_ceiling c / kappa_i) >= 0 at a feasible point.
+      arma::vec t0 = x_sc_ext * beta_sc_old + offset_sc;
+      arma::vec e0 = t0 - log_floor;
+      arma::vec h0 = log_ceiling - t0;
       arma::vec ds = x_sc_ext * arma::vec(step.rows(n_pl, n_joint - 1));
       int halvings = 0;
-      while (arma::any((e0 + ds) < 0) && halvings < 60) {
+      while ((arma::any((e0 + ds) < 0) || arma::any((h0 - ds) < 0)) && halvings < 60) {
         step = 0.5 * step;
         ds = 0.5 * ds;
         halvings++;
       }
-      if (arma::any((e0 + ds) < 0)) {
+      if (arma::any((e0 + ds) < 0) || arma::any((h0 - ds) < 0)) {
         step.zeros();
       }
       kappa_infeasible += halvings;

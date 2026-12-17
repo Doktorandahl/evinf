@@ -49,8 +49,8 @@ log_lik_profile_fun <- function(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c
     .Call(`_evinf_log_lik_profile_fun`, gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, offset_nb, offset_zc, offset_pl_mult, w, family_count, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc)
 }
 
-update_bfgs_fun <- function(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count = 0L, exact_pl = FALSE, family_zero = 0L, has_weights = TRUE, family_ev = 0L, x_sc_ext = NULL, beta_sc = NULL, offset_sc = NULL, kappa_floor = 0.1, fix_scale = FALSE) {
-    .Call(`_evinf_update_bfgs_fun`, gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count, exact_pl, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc, kappa_floor, fix_scale)
+update_bfgs_fun <- function(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count = 0L, exact_pl = FALSE, family_zero = 0L, has_weights = TRUE, family_ev = 0L, x_sc_ext = NULL, beta_sc = NULL, offset_sc = NULL, kappa_floor = 0.1, fix_scale = FALSE, kappa_ceiling = 1e3) {
+    .Call(`_evinf_update_bfgs_fun`, gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count, exact_pl, family_zero, has_weights, family_ev, x_sc_ext, beta_sc, offset_sc, kappa_floor, fix_scale, kappa_ceiling)
 }
 
 gpd_derivs_vec <- function(alpha, kappa, m) {

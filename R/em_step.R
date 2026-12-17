@@ -108,7 +108,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     ext$offset_zc, ext$offset_pl_mult, ext$weights,
     family_count_code, identical(control$pdf.pl.type, "exact"), family_zero_code,
     ext$has_weights, family_ev_code, ext$sc, sc_old, ext$offset_sc,
-    control$kappa_floor %||% 0.1, fix_scale
+    control$kappa_floor %||% 0.1, fix_scale, control$kappa_ceiling %||% 1e3
   )
 
   # --- take the BFGS values where they are finite, otherwise keep the old ----
@@ -180,11 +180,13 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
       upd$func_val_after_pl < upd$func_val_before_bfgs) {
     if (gpd && !fix_scale) {
       # round14 C1: along the joint (Beta.PL, Beta.Scale) step, over the
-      # part of eta.int that keeps every kappa_i >= kappa_floor * C_EV (the
-      # C++ sub-steps were already held there, so eta = 1 is feasible).
+      # part of eta.int that keeps every kappa_i >= kappa_floor * C_EV and
+      # (round15 0.3) <= kappa_ceiling * C_EV (the C++ sub-steps were
+      # already held there, so eta = 1 is feasible).
       d_sc <- as.numeric(upd$change_sc_bfgs)
       eta_int_pl <- evinf_kappa_eta_interval(
-        control$eta.int, ext, sc_old, d_sc, control$kappa_floor %||% 0.1
+        control$eta.int, ext, sc_old, d_sc, control$kappa_floor %||% 0.1,
+        control$kappa_ceiling %||% 1e3
       )
       if (!anyNA(d_sc) && eta_int_pl[2] > eta_int_pl[1]) {
         obj_pl <- function(eta) {
@@ -290,17 +292,25 @@ evinf_step_lowers <- function(before, after) {
 
 # round14 C1: the part of `eta_int` over which the scale step
 # sc0 + eta * d_sc keeps every observation's kappa_i = C exp(z_i' sc + off_i)
-# at or above kappa_floor * C. With e_i = z_i' sc0 + off_i - log(kappa_floor)
-# (>= 0 at the feasible start) and s_i = z_i' d_sc, row i needs
-# e_i + eta s_i >= 0. Always contains 0.
-evinf_kappa_eta_interval <- function(eta_int, ext, sc0, d_sc, kappa_floor) {
+# at or above kappa_floor * C and (round15 0.3) at or below
+# kappa_ceiling * C. With t_i = z_i' sc0 + off_i, e_i = t_i - log(kappa_floor)
+# and h_i = log(kappa_ceiling) - t_i (both >= 0 at the feasible start) and
+# s_i = z_i' d_sc, row i needs e_i + eta s_i >= 0 and h_i - eta s_i >= 0.
+# Always contains 0. kappa_ceiling = Inf gives h_i = Inf, which never binds.
+evinf_kappa_eta_interval <- function(eta_int, ext, sc0, d_sc, kappa_floor,
+                                     kappa_ceiling = Inf) {
   if (anyNA(d_sc)) {
     return(c(0, 0))
   }
-  e <- drop(ext$sc %*% sc0) + ext$offset_sc - log(kappa_floor)
-  e <- pmax(e, 0)
+  t0 <- drop(ext$sc %*% sc0) + ext$offset_sc
+  e <- pmax(t0 - log(kappa_floor), 0)
+  h <- pmax(log(kappa_ceiling) - t0, 0)
   s <- drop(ext$sc %*% d_sc)
-  hi <- if (any(s < 0)) min(e[s < 0] / -s[s < 0]) else Inf
-  lo <- if (any(s > 0)) max(-e[s > 0] / s[s > 0]) else -Inf
+  neg <- s < 0
+  pos <- s > 0
+  # the floor: s_i < 0 bounds eta above, s_i > 0 below; the ceiling the
+  # other way round.
+  hi <- min(Inf, e[neg] / -s[neg], h[pos] / s[pos])
+  lo <- max(-Inf, -e[pos] / s[pos], -h[neg] / -s[neg])
   c(max(eta_int[1], lo), min(eta_int[2], hi))
 }

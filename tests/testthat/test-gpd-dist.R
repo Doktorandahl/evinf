@@ -163,7 +163,7 @@ test_that("at kappa = u the GPD shape derivatives are the exact-Pareto ones (rou
 })
 
 
-test_that("the GPD log-pmf and derivatives are finite and accurate over the whole range (round14 B4)", {
+test_that("the GPD log-pmf and derivatives are finite and accurate over the whole range (round14 B4, round15 0.3)", {
   skip_if_not_installed("Rmpfr")
   skip_on_cran()
   prec <- 300
@@ -185,6 +185,13 @@ test_that("the GPD log-pmf and derivatives are finite and accurate over the whol
   }
   grid <- expand.grid(alpha = c(1e-3, 0.01, 0.05, 0.3, 1, 7, 50), u = c(1, 50, 1000),
                       kr = c(0.1, 0.5, 1, 25, 1000), dy = c(0, 1, 9, 1e3, 1e5, 1e7))
+  # round15 0.3: and the corner the kappa ceiling (default 1e3) creates, where
+  # a light tail stops: kappa / u at or near the ceiling with alpha as large
+  # as alpha / kappa fixed then makes it (up to 3e4; genevzinb2's fits at the
+  # ceiling reach a few hundred).
+  corner <- expand.grid(alpha = c(200, 1e3, 1e4, 3e4), u = c(1, 50, 1000),
+                        kr = c(500, 1000), dy = c(0, 1, 9, 1e3, 1e5, 1e7))
+  grid <- rbind(grid, corner)
   # kappa / u in [kappa_floor, 1e3] and y up to 1e7.
   grid <- grid[grid$u + grid$dy <= 1e7, ]
   worst <- c(logpmf = 0, g_s = 0, g_t = 0, h_ss = 0, h_st = 0, h_tt = 0)

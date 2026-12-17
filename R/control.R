@@ -87,6 +87,24 @@
 #'   0.17. The M-step never steps below it, and a fit that ends within 1\% of
 #'   it records \code{$kappa_at_floor = TRUE}. Ignored for
 #'   \code{ev = "pareto"}.
+#' @param kappa_ceiling For \code{evinf_family(ev = "gpd")} fits (round 15):
+#'   the largest scale the extreme-value state may take, as a multiple of
+#'   \eqn{C_{EV}}: every observation's \eqn{\kappa_i \le}
+#'   \code{kappa_ceiling} \eqn{\times C_{EV}}. A number in
+#'   \eqn{(1, \infty]}, default 1000; \code{Inf} disables it. As
+#'   \eqn{\kappa \to \infty} with \eqn{\alpha / \kappa} held fixed, the
+#'   generalized Pareto tends to a geometric (exponential) tail, which the
+#'   \eqn{(\alpha, \kappa)} parametrisation reaches only as a limit. On a
+#'   light tail, or with few exceedances, the likelihood keeps rising toward
+#'   that limit, and without a ceiling the fit drifts there (both
+#'   coefficients growing without bound) until \code{max.no.em.steps}. The
+#'   ceiling stops it near the limit instead. Like the floor it binds on
+#'   every row and the M-step never steps above it. A fit that ends within
+#'   1\% of it records \code{$kappa_at_ceiling = TRUE}; such a fit, or
+#'   bootstrap replicate, is converged and usable, not degenerate: its EV
+#'   tail is close to geometric. (A reparametrisation in
+#'   \eqn{(\alpha / \kappa, 1 / \alpha)}, which contains the limit, is
+#'   deferred.) Ignored for \code{ev = "pareto"}.
 #' @param init.Alpha.NB Starting value for the negative-binomial dispersion.
 #' @param init.C \code{NULL} or a starting value for \eqn{C_{EV}} within
 #'   \code{c.lim}. \code{NULL} uses the median of the candidate set.
@@ -310,7 +328,8 @@ evinf_control <- function(
   loglik_rel_tol = 1e-8,
   scaled_every = 100L,
   scaled_tol = 0.01,
-  kappa_floor = 0.1
+  kappa_floor = 0.1,
+  kappa_ceiling = 1e3
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("exact", "approx"))
   convergence <- match.arg(convergence)
@@ -357,7 +376,8 @@ evinf_control <- function(
     loglik_rel_tol = loglik_rel_tol,
     scaled_every = scaled_every,
     scaled_tol = scaled_tol,
-    kappa_floor = kappa_floor
+    kappa_floor = kappa_floor,
+    kappa_ceiling = kappa_ceiling
   )
   validate_evinf_control(control)
 }
@@ -553,6 +573,15 @@ validate_evinf_control <- function(control) {
   kf <- control$kappa_floor
   if (!is.numeric(kf) || length(kf) != 1L || is.na(kf) || kf <= 0 || kf > 1) {
     stop("evinf_control(): `kappa_floor` must be a single number in (0, 1].",
+         call. = FALSE)
+  }
+  # round15 0.3: likewise the ceiling.
+  if (is.null(control$kappa_ceiling)) {
+    control$kappa_ceiling <- 1e3
+  }
+  kc <- control$kappa_ceiling
+  if (!is.numeric(kc) || length(kc) != 1L || is.na(kc) || kc <= 1) {
+    stop("evinf_control(): `kappa_ceiling` must be a single number in (1, Inf].",
          call. = FALSE)
   }
 

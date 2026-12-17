@@ -605,7 +605,7 @@ arma::mat safe_newton_step(const arma::mat &H, const arma::mat &g) {
 }
 
 //[[Rcpp::export]]
-List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue, double kappa_floor = 0.1, bool fix_scale = false){
+List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue, double kappa_floor = 0.1, bool fix_scale = false, double kappa_ceiling = 1e3){
 
   // round14 C1: an ev = "gpd" fit takes its own M-step (gpd.cpp) before any
   // Pareto arithmetic below; ev = "pareto" runs this function unchanged.
@@ -616,7 +616,7 @@ List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_
                            max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc,
                            offset_pl_mult, w, family_count, exact_pl, family_zero,
                            has_weights, sc.x_sc_ext, sc.beta_sc, sc.offset_sc,
-                           kappa_floor, fix_scale);
+                           kappa_floor, fix_scale, kappa_ceiling);
   }
 
   int n = x_mult_z_ext.n_rows;

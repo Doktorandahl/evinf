@@ -42,6 +42,7 @@ Rcpp::List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::ve
                            arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult,
                            arma::vec w, int family_count, bool exact_pl, int family_zero,
                            bool has_weights, const arma::mat &x_sc_ext, arma::vec beta_sc_in,
-                           const arma::vec &offset_sc, double kappa_floor, bool fix_scale);
+                           const arma::vec &offset_sc, double kappa_floor, bool fix_scale,
+                           double kappa_ceiling);
 
 #endif
