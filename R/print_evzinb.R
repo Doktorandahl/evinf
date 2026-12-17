@@ -8,7 +8,10 @@
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' print(model)
 #' }
 print.evzinb <- function(x, ...) {
@@ -92,7 +95,10 @@ evinf_print_fit <- function(x, kind, zi) {
 #' @examples
 #' \donttest{
 #' data(sim_evinb)
-#' model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
+#'                boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' print(model)
 #' }
 print.evinb <- function(x, ...) {
@@ -125,8 +131,13 @@ print.evinb <- function(x, ...) {
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#' print(compare_models(model))
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#' # init_theta starts glm.nb() near its estimate (about 0.29) rather than
+#' # from a Poisson fit, which need not converge on every resample.
+#' print(compare_models(model, init_theta = 0.3))
 #' }
 print.evzinbcomp <- function(x, metrics = c("aic", "bic", "rmse", "rmsle"), ...) {
   comp_slots <- setdiff(names(x), c('model', 'evzinb'))

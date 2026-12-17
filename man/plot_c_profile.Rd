@@ -18,7 +18,8 @@ Plot the log-likelihood profile over the candidate values of C_EV
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+                boot_seed = 1)
 plot_c_profile(model)
 }
 }

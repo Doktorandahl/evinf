@@ -260,3 +260,40 @@ test_that("a default evzinb() fit is bit-identical to the pre-round9-D.2 baselin
   # tripwire specific to this fix.
   expect_equal(m$log.lik, -254.03389449157694, tolerance = 1e-10)
 })
+
+# round13h A2: compare_models() fits its competitors with the raw weights
+# vector injected as `.evinf_weights`, a column the user's data lacks, so
+# update() on a competitor failed. The competitors' calls now show the user's
+# own weights expression, which update() re-evaluates where called.
+test_that("update() on compare_models() competitors keeps raw-vector weights (round13h A2)", {
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
+  wv <- rep(c(1, 2), length.out = nrow(genevzinb2))
+  m <- suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2, data = genevzinb2, weights = wv, n_bootstraps = 2,
+    boot_seed = 1, multicore = FALSE, verbose = FALSE, control = tight_ctrl_w()
+  )))
+  expect_identical(m$weights_col, ".evinf_weights")
+  cmp <- suppressMessages(suppressWarnings(
+    compare_models(m, hurdle_comparison = TRUE, multicore = FALSE)
+  ))
+  for (k in c("nb", "zinb", "hurdle")) {
+    fit <- cmp[[k]]$full_run
+    expect_identical(fit$call$weights, quote(wv), info = k)
+    re <- suppressWarnings(update(fit))
+    # glm.nb() stores its final theta as init.theta in the call, so the nb
+    # refit starts there and converges a little differently
+    expect_equal(coef(re), coef(fit), tolerance = 1e-3, info = k)
+    expect_equal(as.numeric(stats::weights(re)), wv, info = k)
+    if (k == "nb") {
+      # a formula change refits, weighted (pscl's two-part `y ~ a | b`
+      # formulas can't take `. ~ . + x3`)
+      re2 <- suppressWarnings(update(fit, . ~ . + x3))
+      expect_true("x3" %in% names(coef(re2)))
+      expect_equal(as.numeric(stats::weights(re2)), wv)
+    }
+    # and a bootstrap replicate's call is updatable too
+    b <- cmp[[k]]$bootstraps[[1]]
+    expect_identical(b$call$weights, quote(wv), info = k)
+    expect_no_error(suppressWarnings(update(b)))
+  }
+})

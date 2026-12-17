@@ -478,13 +478,11 @@ run_evzinb <- function(
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
-#'
 #' # sim_evzinb was drawn with the exposure as an offset in the count state
 #' # (see ?sim_evzinb); this is the model it was drawn from.
-#' model_exp <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
-#'                     data = sim_evzinb, bootstrap = FALSE)
-#' coef(model_exp)
+#' model <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+#'                 data = sim_evzinb, n_bootstraps = 5, boot_seed = 1)
+#' coef(model)
 #' }
 #'
 #' # Peacekeeping and one-sided violence, with an in-formula log1p() transform
@@ -581,6 +579,13 @@ evzinb <- function(
     verbose = verbose
   )
   full_run$weights_col <- weights_col
+  # round13h A2: a raw weights vector is injected as `.evinf_weights`, a column
+  # the user's data does not have. Keep the expression the user passed, so
+  # compare_models() can put it in its competitors' calls and update() on one
+  # re-evaluates it where called, as it does `data`.
+  if (identical(weights_col, ".evinf_weights")) {
+    full_run$weights_expr <- mc$weights
+  }
   full_run$call <- stored_call
 
   block2 <- full_run$block_vec

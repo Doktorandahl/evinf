@@ -124,8 +124,8 @@
 #'   \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 #'   between them is not decided by where each EM happened to stop. The full
 #'   fit starts from the best point found. The candidates run in parallel through
-#'   the active \pkg{future} plan, unless the ascent took less than
-#'   \code{c_profile_parallel_min} seconds. The exact profile is stored on the model
+#'   the active \pkg{future} plan, unless the ascent was quick (see
+#'   \code{c_profile_parallel_min}). The exact profile is stored on the model
 #'   (see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
 #'   from the full-sample estimates by default, not the whole search, to
 #'   keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
@@ -168,11 +168,16 @@
 #'   argument is unused.
 #' @param c_profile_parallel_min Under \code{c_search = "profile"}, the
 #'   full-sample search runs sequentially, whatever the \pkg{future} plan,
-#'   when its warm-start ascent fit took less than this many seconds
-#'   (default 0.05; round 13g). Its fits are then too cheap for parallel
-#'   workers to pay off: on a 100-row data set, 10 workers were slower than
-#'   one. The fits use no random numbers, so the result is the same either
-#'   way. \code{0} always uses the plan; \code{Inf} never does.
+#'   when its warm-start ascent fit was quick (round 13g): its fits are then
+#'   too cheap for parallel workers to pay off (on a 100-row data set, 10
+#'   workers were slower than one). \code{"auto"} (the default since round
+#'   13h) calls the ascent quick when it took less than 15 times the plan's
+#'   overhead per future, measured once per session and plan (in 50-100 ms
+#'   on a multisession plan), so the choice does not depend on how fast the
+#'   machine is. A number is a fixed threshold in seconds (0.05 was the
+#'   default in round 13g); \code{0} always uses the plan and \code{Inf}
+#'   never does. A plan with one worker always runs the search sequentially.
+#'   The fits use no random numbers, so the result is the same either way.
 #' @param c_profile_window The bootstrap window of \code{c_boot_search =
 #'   "window"}: the number of candidates either side of the full-sample
 #'   \eqn{C_{EV}} (default 3). It counts candidate \emph{positions}, so its
@@ -242,7 +247,7 @@ evinf_control <- function(
   c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("ascent", "window"),
-  c_profile_parallel_min = 0.05
+  c_profile_parallel_min = "auto"
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
   c_search <- match.arg(c_search)
@@ -342,14 +347,15 @@ validate_evinf_control <- function(control) {
     control$c_profile_window <- 3L
   }
   # round13g C1: speed only, so a control object saved without it takes the
-  # default.
+  # default ("auto" since round13h C2).
   if (is.null(control$c_profile_parallel_min)) {
-    control$c_profile_parallel_min <- 0.05
+    control$c_profile_parallel_min <- "auto"
   }
   pm <- control$c_profile_parallel_min
-  if (!is.numeric(pm) || length(pm) != 1L || is.na(pm) || pm < 0) {
-    stop("evinf_control(): `c_profile_parallel_min` must be a single number ",
-         ">= 0 (seconds; Inf never uses the plan).", call. = FALSE)
+  if (!identical(pm, "auto") &&
+      (!is.numeric(pm) || length(pm) != 1L || is.na(pm) || pm < 0)) {
+    stop("evinf_control(): `c_profile_parallel_min` must be \"auto\" or a ",
+         "single number >= 0 (seconds; Inf never uses the plan).", call. = FALSE)
   }
   # round13e B3: a control object saved before c_boot_search existed (round
   # 13d) keeps the window search its replicates used; the default of a new

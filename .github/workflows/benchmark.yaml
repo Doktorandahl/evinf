@@ -33,6 +33,14 @@ jobs:
           extra-packages: any::devtools
           needs: check
 
+      # round13h C3: time an installed (optimised) build, as
+      # reference_timings.rds was recorded; devtools::load_all() compiles at -O0.
+      - name: Install the package
+        run: R CMD INSTALL .
+        shell: bash
+
       - name: Run inst/bench/bench_evinf.R
         run: Rscript inst/bench/bench_evinf.R
+        env:
+          EVINF_BENCH_INSTALLED: "true"
         shell: bash

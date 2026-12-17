@@ -359,3 +359,38 @@ test_that("a verbose profile fit says how many candidates and fits it will run (
   )
   expect_false(any(grepl("profiling C_EV", msgs)))
 })
+
+# round13h C1: the message was given before the search and always named the
+# plan's workers, even when round13g C1 then ran the search in this process.
+test_that("a verbose profile fit says where its search actually ran (round13h C1)", {
+  genevzinb2 <- evinf_fixture_data("genevzinb2")
+  verbose_msgs <- function(control) {
+    msgs <- character(0)
+    withCallingHandlers(
+      utils::capture.output(suppressWarnings(evzinb(
+        y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE, verbose = TRUE,
+        control = control
+      ))),
+      message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    grep("profiling C_EV over", msgs, value = TRUE)
+  }
+  # A plan with 4 workers (mocked; the plan stays sequential, so no workers
+  # start). The genevzinb2 ascent takes a few ms: the search runs here.
+  local_mocked_bindings(nbrOfWorkers = function(...) 4L, .package = "future")
+  hit <- verbose_msgs(evinf_control())
+  expect_length(hit, 1L)
+  expect_match(hit, "fixed-C_EV fits, in this process, not on the plan's 4 workers",
+               fixed = TRUE)
+  expect_no_match(hit, "on 4 workers", fixed = TRUE)
+  # With the threshold at 0 the search goes to the workers, and says so.
+  hit <- verbose_msgs(evinf_control(c_profile_parallel_min = 0))
+  expect_match(hit, "fixed-C_EV fits, on 4 workers.", fixed = TRUE)
+  # n_starts > 1 announces once, from the default start's search.
+  hit <- verbose_msgs(evinf_control(n_starts = 2))
+  expect_length(hit, 1L)
+  expect_match(hit, "in this process", fixed = TRUE)
+})

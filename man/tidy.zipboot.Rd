@@ -47,8 +47,15 @@ Tidy function for zipboot
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
-zip_comp <- compare_models(model)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
+                n_bootstraps = 5, boot_seed = 1,
+                control = evinf_control(c_search = "ascent"))
+# Fit only the competitor shown here.
+zip_comp <- compare_models(model, nb_comparison = FALSE,
+                           zinb_comparison = FALSE,
+                           poisson_comparison = FALSE)
 tidy(zip_comp$zip)
 }
 }

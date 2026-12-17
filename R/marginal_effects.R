@@ -242,7 +242,10 @@ evinf_classify_variable <- function(variable, formulas) {
 #' data(sim_evzinb)
 #' # g is a factor (with no true effect, see ?sim_evzinb): its effects are
 #' # contrasts against the first level.
-#' model <- evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb, n_bootstraps = 10)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb, n_bootstraps = 10,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' marginal_effects(model, variables = c("x1", "g"))
 #' }
 marginal_effects <- function(object, variables = NULL,

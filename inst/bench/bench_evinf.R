@@ -17,9 +17,23 @@
 # header of that file) and should be refreshed from actual CI runs once a
 # maintainer has a few of those to average.
 #
-# Run from the package root, with the current source tree loaded:
+# round13h C3: every case is drawn from the DGP of the example data
+# (evinf_bench_data(scenario = "example"), the process behind sim_evzinb,
+# which replaces genevzinb2 in 1.1.0); the small case is sim_evzinb itself.
+# Until 13h the cases came from scenario = "bench" with a 100-row small case,
+# so timings and references from before 13h are not comparable with these.
+# reference_timings.rds was re-recorded for the new cases.
+#
+# Run from the package root:
 #
 #   Rscript inst/bench/bench_evinf.R
+#
+# This loads the source tree with devtools::load_all(), which compiles
+# without optimisation (-O0), so its timings overstate an installed build's.
+# To time an installed build -- as CI does, and as reference_timings.rds was
+# recorded -- install the package first and set EVINF_BENCH_INSTALLED=true:
+#
+#   R CMD INSTALL . && EVINF_BENCH_INSTALLED=true Rscript inst/bench/bench_evinf.R
 #
 # (also run automatically in CI -- see .github/workflows/benchmark.yaml).
 #
@@ -29,7 +43,16 @@
 # sizes reported for each case are what A.1 scales with (that comparison
 # predates evinf_bench_data() -- use genevzinb2 / hks as that commit did).
 
-suppressMessages(devtools::load_all(".", quiet = TRUE))
+if (identical(Sys.getenv("EVINF_BENCH_INSTALLED"), "true")) {
+  suppressMessages(library(evinf))
+  cat("evinf", as.character(utils::packageVersion("evinf")), "installed in",
+      dirname(find.package("evinf")), "\n")
+} else {
+  suppressMessages(devtools::load_all(".", quiet = TRUE))
+  cat("evinf from the source tree (devtools::load_all(), compiled at -O0)\n")
+}
+
+`%||%` <- function(a, b) if (is.null(a)) b else a  # base R only from 4.4
 
 time_it <- function(expr) {
   t <- system.time(force(expr))
@@ -57,19 +80,22 @@ report_timing <- function(label, elapsed, extra = "") {
   cat(line, "\n")
 }
 
-cat("=== A.4 / J.3 benchmark ===\n\n")
+cat("=== A.4 / J.3 benchmark ===\n")
+cat("Cases from the sim_evzinb DGP since round 13h (before: scenario = \"bench\";\n",
+    "not comparable). Reference: ", attr(reference, "recorded_by") %||% "none", ", ",
+    attr(reference, "recorded_on") %||% "", "\n\n", sep = "")
 
-## 1: small full fit (genevzinb2-scale) ---------------------------------------
-d_small <- evinf_bench_data(100, seed = 1)
+## 1: small full fit: sim_evzinb, the example data ---------------------------
+d_small <- evinf::sim_evzinb
 t_small <- time_it(
   m_small <- suppressMessages(suppressWarnings(
     evzinb(y ~ x1 + x2 + x3, data = d_small, bootstrap = FALSE, verbose = FALSE)
   ))
 )
-report_timing("small_fit", t_small, sprintf(" (n=100, c grid size %d)", nrow(m_small$c_profile)))
+report_timing("small_fit", t_small, sprintf(" (sim_evzinb, n=1000, c grid size %d)", nrow(m_small$c_profile)))
 
 ## 2: medium full fit (hks-scale) ----------------------------------------------
-d_medium <- evinf_bench_data(3700, seed = 2)
+d_medium <- evinf_bench_data(3700, seed = 2, scenario = "example")
 t_medium <- time_it(
   m_medium <- suppressMessages(suppressWarnings(
     evzinb(y ~ x1 + x2 + x3, data = d_medium, bootstrap = FALSE, verbose = FALSE)
@@ -100,7 +126,7 @@ t_step_medium <- time_it(
 report_timing("medium_em_step", t_step_medium)
 
 ## 5: large-count case (20,000 rows) -------------------------------------------
-d_large <- evinf_bench_data(20000, seed = 3)
+d_large <- evinf_bench_data(20000, seed = 3, scenario = "example")
 t_large_fit <- time_it(
   m_large <- suppressMessages(suppressWarnings(
     evzinb(y ~ x1 + x2 + x3, data = d_large, bootstrap = FALSE, verbose = FALSE)

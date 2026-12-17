@@ -11,7 +11,8 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family()
+  family = evinf_family(),
+  announce = NULL
 )
 }
 \arguments{
@@ -41,6 +42,11 @@ a \code{warning()} (bootstrap replicates already record it via
 \item{family}{An \code{\link{evinf_family}()} object (round9 E.1); the
 default reproduces today's NB/mixture model exactly. For
 \code{count = "poisson"}, \code{Alpha.NB} is dropped from \code{par.all}.}
+
+\item{announce}{\code{NULL}, or a function of \code{(sequential,
+t_ascent)} that the full-sample profile search calls once it has timed
+its ascent and decided whether to run in this process (round13h C1;
+\code{evinf_run_starts()} passes one for a verbose fit).}
 }
 \value{
 \code{em_fit()}'s return list; under \code{"profile"} with
@@ -50,8 +56,9 @@ default reproduces today's NB/mixture model exactly. For
   \code{c_profile_type = "exact"}.
 }
 \description{
-With \code{control$c_search = "ascent"} (the default), exactly
-\code{\link{em_fit}()}. With \code{"profile"}, first the exact profile
+With \code{control$c_search = "ascent"}, exactly
+\code{\link{em_fit}()}. With \code{"profile"} (the default since round
+13e), first the exact profile
 likelihood in \eqn{C_{EV}} is computed (the EM run to convergence at each
 candidate): over a coarse grid plus a refinement for the full sample
 (\code{full_sample = TRUE}), over a window around \code{ini.val$C} for a

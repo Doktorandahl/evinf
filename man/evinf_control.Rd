@@ -39,7 +39,7 @@ evinf_control(
   c_profile_abandon = 10,
   c_profile_window = 3L,
   c_boot_search = c("ascent", "window"),
-  c_profile_parallel_min = 0.05
+  c_profile_parallel_min = "auto"
 )
 }
 \arguments{
@@ -190,8 +190,8 @@ stop at \code{max.diff.par}; the best three are then re-fitted at
 \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 between them is not decided by where each EM happened to stop. The full
 fit starts from the best point found. The candidates run in parallel through
-the active \pkg{future} plan, unless the ascent took less than
-\code{c_profile_parallel_min} seconds. The exact profile is stored on the model
+the active \pkg{future} plan, unless the ascent was quick (see
+\code{c_profile_parallel_min}). The exact profile is stored on the model
 (see \code{\link{c_profile}()}). Bootstrap replicates run the ascent
 from the full-sample estimates by default, not the whole search, to
 keep their cost bounded (see \code{c_boot_search}). With \code{n_starts > 1} the profile search runs from the default
@@ -247,11 +247,16 @@ argument is unused.}
 
 \item{c_profile_parallel_min}{Under \code{c_search = "profile"}, the
 full-sample search runs sequentially, whatever the \pkg{future} plan,
-when its warm-start ascent fit took less than this many seconds
-(default 0.05; round 13g). Its fits are then too cheap for parallel
-workers to pay off: on a 100-row data set, 10 workers were slower than
-one. The fits use no random numbers, so the result is the same either
-way. \code{0} always uses the plan; \code{Inf} never does.}
+when its warm-start ascent fit was quick (round 13g): its fits are then
+too cheap for parallel workers to pay off (on a 100-row data set, 10
+workers were slower than one). \code{"auto"} (the default since round
+13h) calls the ascent quick when it took less than 15 times the plan's
+overhead per future, measured once per session and plan (in 50-100 ms
+on a multisession plan), so the choice does not depend on how fast the
+machine is. A number is a fixed threshold in seconds (0.05 was the
+default in round 13g); \code{0} always uses the plan and \code{Inf}
+never does. A plan with one worker always runs the search sequentially.
+The fits use no random numbers, so the result is the same either way.}
 }
 \value{
 A list of class \code{"evinf_control"}.

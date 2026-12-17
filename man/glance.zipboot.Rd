@@ -26,14 +26,15 @@ zipboot and poissonboot glance functions
 \examples{
 \donttest{
 data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
-zip_comp <- compare_models(model)
+# The default C_EV search, c_search = "profile", guards against a local
+# optimum but takes a second or two here; the ascent keeps this example fast.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
+                n_bootstraps = 5, boot_seed = 1,
+                control = evinf_control(c_search = "ascent"))
+# Fit only the competitors shown here.
+zip_comp <- compare_models(model, nb_comparison = FALSE,
+                           zinb_comparison = FALSE)
 glance(zip_comp$zip)
-}
-\donttest{
-data(sim_evzinb)
-model <- evzinb(y~x1+x2+x3,data=sim_evzinb, family = "poisson", n_bootstraps = 5)
-zip_comp <- compare_models(model)
 glance(zip_comp$poisson)
 }
 }

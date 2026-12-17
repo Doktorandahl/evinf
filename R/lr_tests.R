@@ -67,7 +67,10 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#' # The default C_EV search, c_search = "profile", guards against a local
+#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #' lr_test(model,'x1')
 #' }
 lr_test <- function(object, vars, single = TRUE, bootstrap = FALSE, multicore = NULL, ncores = NULL,

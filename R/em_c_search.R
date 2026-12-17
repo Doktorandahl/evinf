@@ -58,7 +58,8 @@ evinf_par_as_ini <- function(par) {
 # The ascent's own C_EV is profiled too (from the ascent estimates), so the
 # search never ends below the ascent.
 evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
-                                      family, cand, model = "evzinb") {
+                                      family, cand, model = "evzinb",
+                                      announce = NULL) {
   inner <- evinf_inner_control(control)
   # round13g C1: set once the ascent is timed, below.
   seq_search <- FALSE
@@ -85,13 +86,19 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   t_asc <- proc.time()[["elapsed"]]
   asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini.val, control, model, family),
                   error = function(e) NULL)
-  # round13g C1: when the ascent took less than c_profile_parallel_min
-  # seconds, every fit of the search costs about that much, and dispatching
-  # them to workers costs more than it saves (on genevzinb2, 10 workers were
-  # slower than one): run the search in this process. The fits draw no
-  # random numbers, so the result is identical either way.
-  seq_search <- proc.time()[["elapsed"]] - t_asc <
-    (control$c_profile_parallel_min %||% 0.05)
+  # round13g C1: when the ascent was quick, every fit of the search is about
+  # as quick, and dispatching them to workers costs more than it saves (on
+  # genevzinb2, 10 workers were slower than one): run the search in this
+  # process. round13h C2: "quick" is relative to this session's per-future
+  # overhead (evinf_profile_sequential()). The fits draw no random numbers,
+  # so the result is identical either way.
+  t_asc <- proc.time()[["elapsed"]] - t_asc
+  seq_search <- evinf_profile_sequential(t_asc, control)
+  # round13h C1: a verbose fit says how the search will run once that is
+  # known (see evinf_profile_message()).
+  if (!is.null(announce)) {
+    announce(seq_search, t_asc)
+  }
   if (isTRUE(asc$c_profile_nonfinite)) {
     asc <- NULL
   }
@@ -151,6 +158,83 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   )
   fits <- evinf_profile_continue(fits, control, refit(control))
   evinf_profile_polish(fits, refit(evinf_polish_control(control)))
+}
+
+# round13h C2: does the full-sample profile search run in this process?
+#
+# * c_profile_parallel_min a number (seconds): when the ascent took less, as
+#   in round13g C1 (whose default was 0.05).
+# * "auto" (the default since 13h): when the ascent took less than
+#   evinf_parallel_k times the per-future overhead of the current plan,
+#   measured once per session and plan (evinf_future_overhead()). The ascent
+#   and the overhead both scale with the machine, so their ratio decides the
+#   same way on a fast and a slow one, where an absolute threshold does not:
+#   sim_evzinb's ascent (0.053 s) sat at 13g's 0.05.
+# * a plan with one worker: always, without measuring.
+#
+# Calibration (dev/round13h, 12-core arm64 Mac, multisession, warm workers):
+# the overhead is 1.1-1.5 ms per future on 2-10 workers. genevzinb2 (ascent
+# 7-8 ms, <= 7 overheads) ran its search 1.5-1.6x faster in this process on
+# 2 and 4 workers; sim_evzinb (ascent 53 ms, >= 36 overheads) ran it
+# 1.3-2.2x faster on the workers. k = 15 lies between, with a margin of 2x
+# either way.
+evinf_parallel_k <- 15
+
+evinf_profile_sequential <- function(t_ascent, control) {
+  pm <- control$c_profile_parallel_min %||% "auto"
+  if (is.numeric(pm)) {
+    return(t_ascent < pm)
+  }
+  if (future::nbrOfWorkers() <= 1L) {
+    return(TRUE)
+  }
+  overhead <- evinf_future_overhead()
+  if (!is.finite(overhead)) {
+    return(t_ascent < 0.05)  # the probe failed: 13g's absolute threshold
+  }
+  t_ascent < evinf_parallel_k * overhead
+}
+
+# Per-session cache of evinf_future_overhead(), by plan.
+.evinf_session <- new.env(parent = emptyenv())
+
+# The per-future overhead of the current plan, in seconds: measured on the
+# first call for a plan (class and number of workers) and cached for the rest
+# of the session. NA if the probe fails.
+evinf_future_overhead <- function() {
+  workers <- future::nbrOfWorkers()
+  key <- paste(c(class(future::plan()), workers), collapse = "/")
+  cache <- .evinf_session$future_overhead %||% list()
+  if (is.null(cache[[key]])) {
+    cache[[key]] <- evinf_measure_future_overhead(workers)
+    .evinf_session$future_overhead <- cache
+  }
+  cache[[key]]
+}
+
+# One round is a trivial future per worker, with no globals and no packages,
+# so a worker loads nothing: the probe takes 50-100 ms, against 0.2-0.4 s for
+# a first furrr round that loads evinf on every worker. The first round is a
+# warm-up; the overhead is the median of the next three, per future. The
+# futures draw no random numbers and leave .Random.seed alone.
+evinf_measure_future_overhead <- function(workers) {
+  one_round <- function() {
+    fs <- lapply(seq_len(workers), function(i) {
+      future::future(NULL, globals = FALSE, packages = character(),
+                     seed = NULL, lazy = FALSE)
+    })
+    lapply(fs, future::value)
+    invisible(NULL)
+  }
+  tryCatch({
+    one_round()
+    secs <- vapply(1:3, function(i) {
+      t0 <- proc.time()[["elapsed"]]
+      one_round()
+      proc.time()[["elapsed"]] - t0
+    }, numeric(1))
+    stats::median(secs) / workers
+  }, error = function(e) NA_real_)
 }
 
 # A search fit stopped by the c_profile_maxit cap (round13f A2): its
@@ -359,8 +443,9 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 
 #' Fit with the C_EV search control$c_search asks for (round13d B1)
 #'
-#' With \code{control$c_search = "ascent"} (the default), exactly
-#' \code{\link{em_fit}()}. With \code{"profile"}, first the exact profile
+#' With \code{control$c_search = "ascent"}, exactly
+#' \code{\link{em_fit}()}. With \code{"profile"} (the default since round
+#' 13e), first the exact profile
 #' likelihood in \eqn{C_{EV}} is computed (the EM run to convergence at each
 #' candidate): over a coarse grid plus a refinement for the full sample
 #' (\code{full_sample = TRUE}), over a window around \code{ini.val$C} for a
@@ -368,6 +453,10 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' and its conditional \code{c_profile} is replaced by the exact one.
 #'
 #' @inheritParams em_fit
+#' @param announce \code{NULL}, or a function of \code{(sequential,
+#'   t_ascent)} that the full-sample profile search calls once it has timed
+#'   its ascent and decided whether to run in this process (round13h C1;
+#'   \code{evinf_run_starts()} passes one for a verbose fit).
 #' @return \code{em_fit()}'s return list; under \code{"profile"} with
 #'   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
 #'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
@@ -376,7 +465,7 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' @keywords internal
 em_fit_search <- function(y, x.obj, ini.val, control,
                           model = c("evzinb", "evinb"), full_sample = TRUE,
-                          family = evinf_family()) {
+                          family = evinf_family(), announce = NULL) {
   model <- match.arg(model)
   if (!identical(control$c_search, "profile")) {
     return(em_fit(y, x.obj, ini.val, control, model = model,
@@ -398,7 +487,7 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   }
   fits <- if (full_sample) {
     evinf_profile_search_full(y, x.obj, ini.val, control, fixed_zc, family,
-                              cand, model)
+                              cand, model, announce = announce)
   } else {
     evinf_profile_search_local(y, x.obj, ini.val, control, fixed_zc, family,
                                cand, model)

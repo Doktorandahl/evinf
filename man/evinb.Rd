@@ -219,22 +219,23 @@ fixed plan.
 \examples{
 \donttest{
 data(sim_evinb)
-model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5, boot_seed = 1)
 }
 
 \donttest{
 data(hks)
 # The default C_EV search (c_search = "profile") over the default range
 # takes about 30 s on hks without a parallel plan, so this example
-# searches a narrow range around the profile maximum (C_EV = 195) with the
+# searches a narrow range around the profile maximum (C_EV = 200) with the
 # cheaper ascent. Set future::plan(future::multisession) and drop `control` for
 # the default search.
 hks_mod <- evinb(
   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
   formula_pareto = ~ log1p(troopLag),
-  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
+  data = hks, bootstrap = FALSE,
   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 )
+coef(hks_mod)
 }
 }
