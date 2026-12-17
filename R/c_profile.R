@@ -28,8 +28,8 @@
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-#'                 boot_seed = 1)
+#' # The profile needs no bootstrap replicates.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE)
 #' c_profile(model)
 #' }
 c_profile <- function(object) {
@@ -54,8 +54,8 @@ c_profile <- function(object) {
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
-#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-#'                 boot_seed = 1)
+#' # The profile needs no bootstrap replicates.
+#' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE)
 #' plot_c_profile(model)
 #' }
 plot_c_profile <- function(object) {

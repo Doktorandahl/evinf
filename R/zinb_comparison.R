@@ -72,9 +72,12 @@ inv <- function(x){
 #' \donttest{
 #' data(sim_evzinb)
 #' # The default C_EV search, c_search = "profile", guards against a local
-#' # optimum but takes a second or two here; the ascent keeps this example fast.
+#' # optimum but takes a second or two here. The ascent, and the tolerance
+#' # before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+#' # ?evinf_control), keep this example fast.
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-#'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
+#'                 boot_seed = 1, control = evinf_control(c_search = "ascent",
+#'                                                        max.diff.par = 0.01))
 #' # init_theta starts glm.nb() near its estimate (about 0.29) rather than
 #' # from a Poisson fit, which need not converge on every resample.
 #' compare_models(model, init_theta = 0.3)
@@ -90,7 +93,7 @@ inv <- function(x){
 #'                   formula_pareto = ~ log1p(troopLag),
 #'                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
 #'                   control = evinf_control(c_search = "ascent",
-#'                                         c.lim = c(60, 150)))
+#'                                         c.lim = c(60, 150), max.diff.par = 0.01))
 #' # glm.nb() does not converge on hks (theta is about 0.04) and warns so: the
 #' # negative binomial competitor cannot fit this tail, which is part of
 #' # what the comparison shows.
