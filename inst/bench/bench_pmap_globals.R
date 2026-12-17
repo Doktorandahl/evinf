@@ -30,7 +30,8 @@ cat("furrr", as.character(utils::packageVersion("furrr")),
     "/ future", as.character(utils::packageVersion("future")),
     "/ globals", as.character(utils::packageVersion("globals")), "\n")
 
-data(genevzinb2, package = "evinf", envir = environment())
+# round13h C3: sim_evzinb, not genevzinb2 (removed in 1.1.0).
+data(sim_evzinb, package = "evinf", envir = environment())
 
 cache <- Sys.getenv(
   "EVINF_BENCH_CACHE",
@@ -44,7 +45,7 @@ if (file.exists(cache)) {
   future::plan(future::multisession,
                workers = max(1L, parallelly::availableCores() - 1L))
   t_fit <- system.time(fit <- suppressWarnings(suppressMessages(evinf::evzinb(
-    y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = n_boot,
+    y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = n_boot,
     boot_seed = 1, verbose = FALSE
   ))))
   future::plan(future::sequential)
@@ -55,7 +56,7 @@ cat(sprintf("bootstraps: %d; serialised size of $bootstraps: %.1f MB\n",
             length(fit$bootstraps),
             length(serialize(fit$bootstraps, NULL)) / 1024^2))
 
-nd <- genevzinb2[1:20, ]
+nd <- sim_evzinb[1:20, ]
 calls <- list(
   predict_confint = function() {
     stats::predict(fit, newdata = nd, confint = TRUE)
