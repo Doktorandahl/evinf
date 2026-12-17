@@ -43,31 +43,31 @@ Only the candidates the search evaluated are included.
 ``` r
 # \donttest{
 data(sim_evzinb)
-model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-                boot_seed = 1)
+# The profile needs no bootstrap replicates.
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE)
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 c_profile(model)
 #> # A tibble: 19 × 7
 #>        c loglik converged min_alpha_pl n_ge_C capped abandoned
 #>    <dbl>  <dbl> <lgl>            <dbl>  <int> <lgl>  <lgl>    
-#>  1     4 -2478. FALSE           0.484     325 FALSE  TRUE     
-#>  2     8 -2479. FALSE           0.489     168 FALSE  TRUE     
-#>  3    12 -2475. TRUE            0.583     114 FALSE  FALSE    
-#>  4    16 -2475. TRUE            0.624      89 FALSE  FALSE    
-#>  5    20 -2472. TRUE            0.664      78 FALSE  FALSE    
-#>  6    24 -2472. TRUE            0.518      65 FALSE  FALSE    
-#>  7    31 -2465. TRUE            0.494      59 FALSE  FALSE    
-#>  8    35 -2459. TRUE            0.481      56 FALSE  FALSE    
-#>  9    37 -2456. TRUE            0.475      55 FALSE  FALSE    
+#>  1     4 -2478. FALSE           0.491     325 FALSE  TRUE     
+#>  2     8 -2479. FALSE           0.491     168 FALSE  TRUE     
+#>  3    12 -2475. FALSE           0.586     114 FALSE  TRUE     
+#>  4    16 -2475. FALSE           0.630      89 FALSE  TRUE     
+#>  5    20 -2472. FALSE           0.672      78 FALSE  TRUE     
+#>  6    24 -2471. FALSE           0.516      65 FALSE  TRUE     
+#>  7    31 -2464. TRUE            0.491      59 FALSE  FALSE    
+#>  8    35 -2459. TRUE            0.475      56 FALSE  FALSE    
+#>  9    37 -2455. TRUE            0.472      55 FALSE  FALSE    
 #> 10    50 -2431. TRUE            0.476      54 FALSE  FALSE    
 #> 11    51 -2443. TRUE            0.423      51 FALSE  FALSE    
-#> 12    52 -2446. TRUE            0.358      49 FALSE  FALSE    
-#> 13    54 -2506. FALSE           0.418      41 FALSE  TRUE     
-#> 14    59 -2518. FALSE           0.353      35 FALSE  TRUE     
+#> 12    52 -2446. TRUE            0.357      49 FALSE  FALSE    
+#> 13    54 -2505. FALSE           0.418      41 FALSE  TRUE     
+#> 14    59 -2517. FALSE           0.353      35 FALSE  TRUE     
 #> 15    64 -2525. FALSE           0.331      31 FALSE  TRUE     
 #> 16    72 -2546. FALSE           0.382      25 FALSE  TRUE     
 #> 17    81 -2562. FALSE           0.216      19 FALSE  TRUE     
-#> 18    99 -2562. FALSE           0.0872     15 FALSE  TRUE     
-#> 19   141 -2568. FALSE           0.0811     11 FALSE  TRUE     
+#> 18    99 -2562. FALSE           0.0852     15 FALSE  TRUE     
+#> 19   141 -2568. FALSE           0.0793     11 FALSE  TRUE     
 # }
 ```

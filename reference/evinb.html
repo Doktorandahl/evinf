@@ -302,38 +302,40 @@ fixed plan.</p>
 <span class="r-in"><span><span class="co"># The default C_EV search (c_search = "profile") over the default range</span></span></span>
 <span class="r-in"><span><span class="co"># takes about 30 s on hks without a parallel plan, so this example</span></span></span>
 <span class="r-in"><span><span class="co"># searches a narrow range around the profile maximum (C_EV = 200) with the</span></span></span>
-<span class="r-in"><span><span class="co"># cheaper ascent. Set future::plan(future::multisession) and drop `control` for</span></span></span>
-<span class="r-in"><span><span class="co"># the default search.</span></span></span>
+<span class="r-in"><span><span class="co"># cheaper ascent, at the tolerance before round 13j (max.diff.par = 0.01;</span></span></span>
+<span class="r-in"><span><span class="co"># the default is 1e-3). Set future::plan(future::multisession) and drop</span></span></span>
+<span class="r-in"><span><span class="co"># `control` for the default search.</span></span></span>
 <span class="r-in"><span><span class="va">hks_mod</span> <span class="op">&lt;-</span> <span class="fu">evinb</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">osvAll</span> <span class="op">~</span> <span class="va">troopLag</span> <span class="op">+</span> <span class="va">policeLag</span> <span class="op">+</span> <span class="va">militaryobserversLag</span> <span class="op">+</span> <span class="va">epduration</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="va">lntpop</span> <span class="op">+</span> <span class="va">brv_AllLag_log</span> <span class="op">+</span> <span class="va">osvAllLagDum</span> <span class="op">+</span> <span class="va">incomp</span>,</span></span>
 <span class="r-in"><span>  formula_pareto <span class="op">=</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log1p</a></span><span class="op">(</span><span class="va">troopLag</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  data <span class="op">=</span> <span class="va">hks</span>, bootstrap <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>  control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span>, c.lim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">215</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span>, c.lim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">180</span>, <span class="fl">215</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                          max.diff.par <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">hks_mod</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          count_(Intercept)             count_troopLag </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              -5.469151e+00              -2.445378e-01 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              -5.488796e+00              -2.441728e-01 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            count_policeLag count_militaryobserversLag </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              -2.960071e+00               6.864437e+00 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              -2.963759e+00               6.857175e+00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           count_epduration               count_lntpop </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              -7.000057e-04               3.519121e-01 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              -7.165177e-04               3.537893e-01 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       count_brv_AllLag_log         count_osvAllLagDum </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               3.179095e-01               2.379195e+00 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               3.177685e-01               2.378515e+00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               count_incomp            evi_(Intercept) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               1.500409e+00              -1.895217e+01 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               1.502317e+00              -1.833081e+01 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               evi_troopLag              evi_policeLag </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              -6.494215e-02              -5.198746e+00 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              -6.583386e-02              -4.967247e+00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   evi_militaryobserversLag             evi_epduration </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               2.864546e+00              -7.776750e-03 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               2.896039e+00              -7.675441e-03 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 evi_lntpop         evi_brv_AllLag_log </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               9.470889e-01               5.932283e-02 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               9.157911e-01               5.948759e-02 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           evi_osvAllLagDum                 evi_incomp </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               8.469417e-01               3.141838e+00 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               8.474325e-01               2.982962e+00 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         pareto_(Intercept)     pareto_log1p(troopLag) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               1.567637e-01              -4.633203e-01 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               1.584435e-01              -4.646235e-01 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   alpha_nb                       c_ev </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               1.344938e+01               2.000000e+02 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               1.344699e+01               2.000000e+02 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

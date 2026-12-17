@@ -13,6 +13,91 @@ for submission.
 
 ### Breaking changes
 
+- **Default results change again: the EM converges further** (round
+  13j). The default `evinf_control(max.diff.par)` is `1e-3`, no longer
+  `0.01`. Bootstrap replicates start at the full-sample estimates and
+  stopped at 0.01 before they had moved far enough in the zero- and
+  extreme-value-state directions: in a simulation with 100 data sets of
+  n = 1000 (the `sim_evzinb` design), their spread was 76-92% of the
+  estimator’s, and 65-79% at n = 3000, so the intervals were too narrow
+  and grew worse with
+
+  14. Now replicates recover 96-99% of the spread of replicates
+      converged to `1e-4`; mean coverage of 90% intervals rises from
+      0.841 to 0.864 (percentile) and from 0.855 to 0.882 (normal) at n
+      = 1000, and from 0.823 to 0.871 and 0.843 to 0.897 at n = 3000.
+      Bootstrap time is 2.1-2.4 times, and full-sample time 1.15-1.45
+      times, what it was. Default fits move slightly: `sim_evzinb`
+      (offset) -2351.7025 -\> -2351.6999, `sim_evinb` -2715.1903 -\>
+      -2715.1892, `hks` (three covariates) -6107.6875 -\> -6107.6868,
+      every one at the same `C_EV`; the largest coefficient change is
+      0.027 (`sim_evzinb` without the offset, zero-state intercept), and
+      0.17 on the `hks` example model, in a barely identified
+      extreme-value slope (`evi_policeLag`) at an unchanged
+      log-likelihood (-5574.714). Replicates that run into a tail
+      collapse are now more often flagged degenerate (`genevzinb2`, 20
+      replicates: 16 usable, 17 before). (round13j B, see
+      `dev/round13j`.)
+
+- **New: `evinf_control(convergence = c("param_abs", "loglik_rel"))`**
+  (round 13j). `"loglik_rel"` also requires
+  `|dll| / (|ll| + 1) < loglik_rel_tol` (default `1e-8`): over 99% of
+  the converged spread at 1.35-1.45 times the default’s bootstrap time.
+  **A slow EM run also stops** once no parameter moves by more than
+  `scaled_tol = 0.01` of its standard error, checked every
+  `scaled_every = 100` steps from a numerical Hessian: on a nearly flat
+  ridge (the [`?evzinb`](../reference/evzinb.md) hks example) the
+  absolute rule alone sent 5 of 6 replicates to `max.no.em.steps`, where
+  they were dropped. `max.diff.par = 0.01, scaled_every = 0` is the rule
+  before 13j; a control object saved before 13j keeps it.
+
+- **The EM’s line search runs along each block’s whole step** (round
+  13j). The C++ M-step takes `no.m.bfgs.steps.*` Newton sub-steps per
+  block, but returned only the last one as the step; when that block’s
+  endpoint lowered the log-likelihood,
+  [`em_step()`](../reference/em_step.md) searched from the old point
+  along this last sub-step, which could point the other way. On `hks`
+  with `c.lim = c(50, 200)` the ascent chose eta = -1, the end of
+  `eta.int`, on all 9 of its searched steps among the first 20, and took
+  242 EM steps; now 36, to the same maximum (`C_EV` = 98, -6107.7).
+  Narrow-`c.lim` ascents on `hks` that used to stop on a ridge far below
+  the maximum (`c(80, 120)`: `C_EV` = 80, -17947.9, flagged) now reach
+  it (`C_EV` = 98, -6107.7). On default fits the search rarely runs and
+  fits move in their last digits; on a near-Poisson fit the ascent no
+  longer stays at the dispersion boundary (alpha_nb 0.005 -\> 0.19,
+  log-likelihood -230.43 -\> -227.66). (round13j A1)
+
+- **[`evinf_c_lim_legacy()`](../reference/evinf_c_lim_default.md)
+  reproduces the old candidate range, not old fits bit-for-bit** (round
+  13j). Through the line-search change above, the pre-13e recipe
+  (`c_search = "ascent"`, `c.lim = evinf_c_lim_legacy(y)`, and now
+  `max.diff.par = 0.01`) gives `genevzinb2` -254.0307 against -254.0339
+  at the same `C_EV` = 184. (round13j A1)
+
+- **The profile search never ends below its own ascent** (round 13j). It
+  now always refits the ascent’s `C_EV` from the ascent’s estimates and
+  keeps the better fit there. Before, if the refinement had already
+  profiled that `C_EV` from a neighbour, it kept that fit: Poisson
+  `sim_evzinb` ended at -2479.1964, below its ascent’s -2478.92; now
+  -2478.9103, the Pareto intercept 0.065 higher. Other default fits are
+  unchanged by this. (round13j A2)
+
+- **A failed ascent restarts the profile search from a GLM start**
+  (round 13j). If the search’s warm-start ascent ran from the default
+  (all-zero) starting values and was flagged degenerate or did not
+  converge, it is run again from a negative binomial GLM of the count
+  block on the positive responses below the starting `C_EV`; the better
+  ascent is kept and the fit records `$c_search_start = "glm"`. Handed
+  13i’s ridge ascent on `hks` in `c(80, 120)`, the search used to end at
+  `C_EV` = 80, -11814.5, unflagged; now `C_EV` = 98, -6107.7. No default
+  fit changes. (round13j A3)
+
+- **The per-future overhead probe is floored at 1 ms per round** (round
+  13j). On the Windows CI runner it measured 0, so
+  `c_profile_parallel_min = "auto"` never ran the search in-process
+  there. Results are unaffected; only the choice of sequential or
+  parallel. (round13j A4)
+
 - **Default results change** (round 13e). `C_EV` is now found by the
   exact profile likelihood by default,
   `evinf_control(c_search = "profile")`, and no longer by the coordinate

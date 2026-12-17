@@ -3,7 +3,8 @@
 `evinf_c_lim_default()` is the candidate range for \\C\_{EV}\\ that
 [`evzinb()`](evzinb.md) and [`evinb()`](evinb.md) search when
 `evinf_control(c.lim = NULL)`, the default. `evinf_c_lim_legacy()` is
-the rule used before round 13e, kept so earlier fits can be reproduced.
+the rule used before round 13e. It reproduces that rule's candidate
+*range*, not earlier fits bit-for-bit (see below).
 
 ## Usage
 
@@ -41,19 +42,28 @@ in that range, the lower bound drops to the 75th percentile.
 ## Reproducing fits from before round 13e
 
 Round 13e changed two defaults at once: the \\C\_{EV}\\ search
-(`c_search = "profile"` instead of `"ascent"`) and this range. To
-reproduce an earlier default fit, restore both:
+(`c_search = "profile"` instead of `"ascent"`) and this range. Round 13j
+changed the default tolerance `max.diff.par` from 0.01 to 0.001. To come
+close to an earlier default fit, restore all three:
 
 
     y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
     evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
            control = evinf_control(c_search = "ascent",
-                                   c.lim = evinf_c_lim_legacy(y)))
+                                   c.lim = evinf_c_lim_legacy(y),
+                                   max.diff.par = 0.01))
 
 `y` must be the response of the rows the model uses, that is, after rows
 with a missing value in any model variable are dropped (as
 [`model.frame()`](https://rdrr.io/r/stats/model.frame.html) does above).
-Bootstrap replicates are reproduced as well, with the same `boot_seed`.
+
+This reproduces the old candidate range and search, not the old fits
+bit-for-bit: round 13j also changed the direction of the EM's line
+search (when a block's Newton step lowers the log-likelihood, the search
+now runs along that whole step rather than its last sub-step), which
+moves most fits in their last digits and some, such as an ascent in a
+narrow `c.lim`, by more. Bootstrap replicates use the same resamples for
+the same `boot_seed`.
 
 ## See also
 

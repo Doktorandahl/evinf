@@ -1,9 +1,10 @@
 # EM iterations for the EVZINB / EVINB mixture at a fixed \\C\_{EV}\\
 
 Runs [`em_step`](em_step.md) repeatedly, starting from `ini.val`, until
-the largest absolute parameter change falls below `control$max.diff.par`
-or `control$max.no.em.steps` iterations have been taken. The
-extreme-value threshold is held at `ini.val$C` throughout; the driver
+the convergence rule of `control$convergence` is met (by default, the
+largest absolute parameter change falls below `control$max.diff.par`) or
+`control$max.no.em.steps` iterations have been taken. The extreme-value
+threshold is held at `ini.val$C` throughout; the driver
 ([`em_fit`](em_fit.md)) alternates calls to this routine with the ECME
 update of \\C\_{EV}\\ ([`em_profile_c`](em_profile_c.md)).
 

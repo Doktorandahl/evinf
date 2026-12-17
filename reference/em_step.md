@@ -67,6 +67,11 @@ A list with
 
   the log-likelihood at the updated parameters;
 
+- eta:
+
+  the damping factor each block's line search chose (`nb`, `pl`, `zc`,
+  `plm`; `NA` when the block was not searched);
+
 - upd_obj:
 
   the raw return of `update_bfgs_fun()` (its `prop` and `resp` elements

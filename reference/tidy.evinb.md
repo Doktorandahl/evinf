@@ -117,9 +117,12 @@ each component becomes its own block of rows.
 # \donttest{
 data(sim_evinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
-               boot_seed = 1, control = evinf_control(c_search = "ascent"))
+               boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                      max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 tidy(model)
 #> # A tibble: 12 × 6
@@ -136,6 +139,6 @@ tidy(model)
 #>  9 pareto  (Intercept)    1.11     0.152       7.31     0.2
 #> 10 pareto  x1            -0.238    0.110      -2.17     0.2
 #> 11 pareto  x2             0.425    0.102       4.18     0.2
-#> 12 pareto  x3            -0.265    0.187      -1.42     0.2
+#> 12 pareto  x3            -0.264    0.187      -1.41     0.2
 # }
 ```

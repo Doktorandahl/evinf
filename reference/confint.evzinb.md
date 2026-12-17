@@ -89,30 +89,35 @@ A two-column matrix.
 ## Coverage
 
 In a simulation on the `sim_evzinb` design (100 data sets of \\n =
-1000\\, 100 replicates, the true model, 90% intervals; round 13i,
-`dev/round13i`), the percentile intervals covered 0.84 on average over
-the 13 coefficients: about nominal for the count component, 0.76–0.82
-for the zero and extreme-value intercepts and slopes. The cause is
-mostly the replicates, not the interval: each starts at the full-sample
-estimate and stops at `max.diff.par`, which in the mixing directions is
-before it has moved far enough, so the bootstrap spread is 75–82% of the
-estimator's. The shortfall grows with \\n\\: at \\n = 3000\\ the spread
-was 65–75% and mean coverage 0.82. More replicates (500) changed
-nothing, and neither did a tighter full-sample fit or a fresh
-\\C\_{EV}\\ search in each replicate beyond what converging the
-replicates does. Replicates run to `max.diff.par / 10` restored the
-spread (ratio 0.91–1.02) and raised mean coverage to 0.86 (percentile)
-and 0.89 (normal), 0.87 and 0.90 at \\n = 3000\\, at about three times
-the bootstrap time; `max.diff.par / 100` gained nothing more. To get
-them, pass `control = evinf_control(max.diff.par = ...)` to
-[`evzinb()`](evzinb.md) (the default is `1e-2`); this also tightens the
-full-sample fit. The Pareto intercept's remaining shortfall is a
-finite-sample bias of the estimator (+0.08, 0.4 standard errors), which
-no interval type removes. `"normal"` covered best, with default and with
-tightly converged replicates; `"basic"` and `"bc"` did not improve on
-`"percentile"`. With a thin extreme-value component (about 50 rows in
-that state here), read the zero and extreme-value intervals as somewhat
-too narrow.
+1000\\, 100 replicates, the true model, 90% intervals; rounds 13i and
+13j, `dev/round13i`, `dev/round13j`), the percentile intervals cover
+0.86 on average over the 13 coefficients and the normal intervals 0.88;
+at \\n = 3000\\, 0.87 and 0.90; with a 10% extreme-value share, 0.87 and
+0.89. The count component is about nominal. The bootstrap spread of the
+zero- and extreme-value-state coefficients is 90–102% of the estimator's
+(83–102% at \\n = 3000\\, where that estimate has a Monte-Carlo error of
+about 10%).
+
+Before round 13j these intervals were narrower: each replicate starts at
+the full-sample estimate and stopped once no parameter changed by more
+than 0.01 in an EM step, which in the zero and extreme-value directions
+is before it has moved far enough. The spread was then 76–82% of the
+estimator's at \\n = 1000\\ and 65–79% at \\n = 3000\\, and mean
+coverage 0.84 and 0.82 (percentile). The default `max.diff.par` is now
+`1e-3` (see [`evinf_control`](evinf_control.md)); replicates then
+recover 96–99% of the spread of replicates converged to `1e-4`, and
+coverage equals theirs. `convergence = "loglik_rel"` recovers over 99%
+at 1.35–1.45 times the default's bootstrap time. More replicates, a
+fresh \\C\_{EV}\\ search in each replicate, or a tighter full-sample fit
+add nothing.
+
+What remains below nominal is mostly the Pareto intercept: the estimator
+is biased upwards (+0.08 at \\n = 1000\\, 0.4 standard errors; +0.06 at
+\\n = 3000\\), which no interval type removes; its percentile coverage
+is 0.81 (0.72 at \\n = 3000\\). `"normal"` covers best overall;
+`"basic"` and `"bc"` do not improve on `"percentile"`. With a thin
+extreme-value component (about 50 rows in that state here), read the
+zero and extreme-value intervals as somewhat too narrow.
 
 ## Examples
 
@@ -121,14 +126,16 @@ too narrow.
 data(sim_evzinb)
 # The default C_EV search, c_search = "profile", guards against a local
 # optimum but takes a second or two here; the ascent keeps this example fast.
-m <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 25,
+# The default tolerance is kept: it is what calibrates the intervals (see
+# Coverage). Use a few hundred replicates in an analysis.
+m <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 15,
             boot_seed = 1, control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 # the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()
 confint(m, parm = c("count_x1", "alpha_nb", "c_ev"))
 #>               2.5 %     97.5 %
-#> count_x1  0.4282903  0.5848249
-#> alpha_nb  0.7118854  1.0300157
-#> c_ev     50.0000000 52.0000000
+#> count_x1  0.4555692  0.5791133
+#> alpha_nb  0.7525129  1.1546493
+#> c_ev     50.0000000 51.6500000
 # }
 ```

@@ -40,9 +40,12 @@ or a list of length n_draws with random drawn values if n_draws \> 1
 # \donttest{
 data(sim_evinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
-               boot_seed = 1, control = evinf_control(c_search = "ascent"))
+               boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                      max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 revinb_fit(model)
 #>    [1]   1   6   3  11   2   1   4   5   3   2   0  12   5   1   2   1   3   3
@@ -50,14 +53,14 @@ revinb_fit(model)
 #>   [37]   5   1   2   3   0   9  12   6   6   4  96  15   5   2   2   0   0   0
 #>   [55]   1  10   0   0   4   0  22   0   1   2   0  10   1   3   1   6   2   2
 #>   [73]   3   0   3   4   2   7   7   0   1   5  17   0  10   2  63   2   1  71
-#>   [91]   0   4  32   4  13   6   0   1 135   0   1   9   2   3   2   6  12   0
+#>   [91]   0   4  32   4  13   6   0   1 134   0   1   9   2   3   2   6  12   0
 #>  [109]   2  16   1   1   3   3   3   2   0  10   0   5   3   9   2   1   1   0
 #>  [127]   1   3   0   0   0   0   3   3   8   2   7   1   6  10   0   6   1   1
 #>  [145]   0   3   4   7   2   0  10   0   0   0   2   0  14   3   0   6   3   9
 #>  [163]   5   6   7  73   1   9   9   2   9   0   1   6   1   0   8  11  14   3
 #>  [181]   0   7   0   2   1   1  36   2   2   0   1   5   6   7   0   3   9   8
 #>  [199]  15   2   0   2   2   7   0   4  58  59   2   0  66   3   3   0   6  63
-#>  [217]  85   1   6   5  50   1   5   4   1   4   4   3  54  13   1   5   3  16
+#>  [217]  86   1   6   5  50   1   5   4   1   4   4   3  54  13   1   5   3  16
 #>  [235]  19   1   0   7  83  12   3   4   1   1   7   0  68   3   5 105   3   0
 #>  [253]   1   0   5  19   1   5   8   4   7  22   1   7  14   0   1   1  13   1
 #>  [271]   1 136   0  13   0   0   0  14   1  19   5   3   2   1   0   6   2   2
@@ -67,7 +70,7 @@ revinb_fit(model)
 #>  [343]   3   1   0   0  20   9   7  12  26  10   1   4  90   3   9   2   3   4
 #>  [361]   1  10  16   6   0   2   4   0   2   3   1  16   1   2   6   3   2   3
 #>  [379]   0  19  51   9   1   5   5   2   0 111   2   3   6   7  12   0   2   0
-#>  [397] 716 134   2   3   5   5   6   2   8  11   5   3  17   3  69   9   9   1
+#>  [397] 714 134   2   3   5   5   6   2   8  11   5   3  17   3  69   9   9   1
 #>  [415]   2  17   3   0   1  13  63   0   1   0  93   5   0   0   0   1   1   0
 #>  [433]   1   3   7   0   3   2   0   4   3   5  92   1   4   2   2  10   3   0
 #>  [451]   9   1   3   0   0   2   3   2  18   2   0  12   5   4  73   3   3   0
@@ -94,7 +97,7 @@ revinb_fit(model)
 #>  [829]   4  11   6   7   2   0   2  62   1   3   0   3   0   0   7   1   0   4
 #>  [847]   2   3   0   0  58   4   1   1   1   1   1   0  12   3   4   3   0   6
 #>  [865]   1  16   0   4   3  14   1   3   2   1   2   0   3  15   1   3   3   9
-#>  [883]   0  23 807  14   4   2   3   3  50   4   7   2   2  56   1   3   0   0
+#>  [883]   0  23 806  14   4   2   3   3  50   4   7   2   2  56   1   3   0   0
 #>  [901]   0   2   3   2   4   1   3   1  12   0   4   2   0   2  53   3   7 178
 #>  [919]  12  70   7  35  12   1   2   3   2   3  21  11   0   9 101   1   1  42
 #>  [937]  54   1   4   3   4  57   3   0   2   9   5   6   1  14   2   3   7   0

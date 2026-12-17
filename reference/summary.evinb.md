@@ -95,9 +95,12 @@ default, misleadingly precise `"<2e-16"`.
 # \donttest{
 data(sim_evinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, n_bootstraps = 5,
-               boot_seed = 1, control = evinf_control(c_search = "ascent"))
+               boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                      max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 summary(model)
 #> EVINB model summary
@@ -105,10 +108,10 @@ summary(model)
 #> 
 #> Count component (negative binomial)
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  1.11577    0.04518   24.693     <0.2
-#> x1           0.50529    0.01738   29.074     <0.2
-#> x2          -0.33270    0.03555   -9.359     <0.2
-#> x3           0.23912    0.05908    4.047     <0.2
+#> (Intercept)  1.11577    0.04518   24.694     <0.2
+#> x1           0.50528    0.01738   29.075     <0.2
+#> x2          -0.33269    0.03555   -9.359     <0.2
+#> x3           0.23911    0.05908    4.047     <0.2
 #> 
 #> Extreme-value inflation component
 #>             Estimate Std. Error approx t Pr(boot)
@@ -119,10 +122,10 @@ summary(model)
 #> 
 #> Pareto (extreme value) component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)   1.1101     0.1519    7.307     <0.2
-#> x1           -0.2379     0.1095   -2.172     <0.2
-#> x2            0.4252     0.1017    4.182     <0.2
-#> x3           -0.2647     0.1868   -1.417     <0.2
+#> (Intercept)   1.1100     0.1519    7.309     <0.2
+#> x1           -0.2384     0.1096   -2.175     <0.2
+#> x2            0.4248     0.1017    4.177     <0.2
+#> x3           -0.2635     0.1869   -1.410     <0.2
 #> 
 #> ----------------------------------------
 #> alpha_NB: 0.7407   C_EV: 50

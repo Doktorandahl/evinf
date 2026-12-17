@@ -108,12 +108,12 @@ m <- evinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
 #> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 coef(m)
 #>  count_(Intercept)           count_x1           count_x2           count_x3 
-#>          1.0257364          0.4904222         -0.3411924          0.2076993 
+#>          1.0257401          0.4904152         -0.3412068          0.2077111 
 #>    evi_(Intercept)             evi_x1             evi_x2             evi_x3 
-#>         -3.2996106          0.7585157          0.1584806          0.6020797 
+#>         -3.3085758          0.7632523          0.1589956          0.6061779 
 #> pareto_(Intercept)          pareto_x1          pareto_x2          pareto_x3 
-#>          1.0997350         -0.2404967          0.4284516         -0.2560325 
+#>          1.0997125         -0.2404415          0.4284842         -0.2561009 
 #>           alpha_nb               c_ev 
-#>          0.5036510         50.0000000 
+#>          0.5036705         50.0000000 
 # }
 ```

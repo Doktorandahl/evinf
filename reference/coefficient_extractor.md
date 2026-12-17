@@ -66,9 +66,12 @@ A tibble with coefficient values, one row per bootstrap and component
 # \donttest{
 data(sim_evzinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+                boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                       max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 # The four components of the model, one at a time or all together.
 coefficient_extractor(model, component = "count")
@@ -104,7 +107,7 @@ coefficient_extractor(model, component = "pareto")
 #>           <dbl>  <dbl> <dbl>   <dbl>
 #> 1         1.03  -0.240 0.459 -0.136 
 #> 2         1.25  -0.417 0.480 -0.465 
-#> 3         0.887 -0.377 0.420 -0.0342
+#> 3         0.890 -0.378 0.418 -0.0320
 #> 4         1.16  -0.277 0.365 -0.317 
 #> 5         0.981 -0.152 0.273 -0.435 
 coefficient_extractor(model, component = "all")
@@ -128,7 +131,7 @@ coefficient_extractor(model, component = "all")
 #> 15        -2.93   0.570   0.323   0.238  evi       
 #> 16         1.03  -0.240   0.459  -0.136  pareto    
 #> 17         1.25  -0.417   0.480  -0.465  pareto    
-#> 18         0.887 -0.377   0.420  -0.0342 pareto    
+#> 18         0.890 -0.378   0.418  -0.0320 pareto    
 #> 19         1.16  -0.277   0.365  -0.317  pareto    
 #> 20         0.981 -0.152   0.273  -0.435  pareto    
 # The competitors of compare_models(), from the same fit.

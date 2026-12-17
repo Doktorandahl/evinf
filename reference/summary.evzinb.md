@@ -95,9 +95,12 @@ default, misleadingly precise `"<2e-16"`.
 # \donttest{
 data(sim_evzinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+                boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                       max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 summary(model)
 #> EVZINB model summary
@@ -105,14 +108,14 @@ summary(model)
 #> 
 #> Count component (negative binomial)
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  1.10118    0.03187   34.549     <0.2
-#> x1           0.48394    0.02021   23.950     <0.2
-#> x2          -0.32361    0.03289   -9.838     <0.2
+#> (Intercept)  1.10118    0.03187   34.548     <0.2
+#> x1           0.48394    0.02020   23.952     <0.2
+#> x2          -0.32361    0.03290   -9.837     <0.2
 #> x3           0.24437    0.04953    4.934     <0.2
 #> 
 #> Zero-inflation component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept) -1.22427    0.10258  -11.935     <0.2
+#> (Intercept) -1.22427    0.10259  -11.934     <0.2
 #> x1           0.01429    0.07867    0.182     <0.2
 #> x2           0.57127    0.07034    8.121     <0.2
 #> x3          -0.09076    0.18181   -0.499     <0.2
@@ -120,16 +123,16 @@ summary(model)
 #> Extreme-value inflation component
 #>             Estimate Std. Error approx t Pr(boot)
 #> (Intercept)  -3.0353     0.3189   -9.519     <0.2
-#> x1            0.6671     0.1413    4.721     <0.2
+#> x1            0.6671     0.1413    4.720     <0.2
 #> x2            0.2738     0.1420    1.929      0.4
 #> x3            0.4780     0.2919    1.637     <0.2
 #> 
 #> Pareto (extreme value) component
 #>             Estimate Std. Error approx t Pr(boot)
-#> (Intercept)  1.02881    0.14380    7.154     <0.2
-#> x1          -0.24733    0.10666   -2.319     <0.2
-#> x2           0.40701    0.08325    4.889     <0.2
-#> x3          -0.25109    0.18764   -1.338     <0.2
+#> (Intercept)  1.02881    0.14306    7.191     <0.2
+#> x1          -0.24733    0.10688   -2.314     <0.2
+#> x2           0.40701    0.08311    4.897     <0.2
+#> x3          -0.25109    0.18835   -1.333     <0.2
 #> 
 #> ----------------------------------------
 #> alpha_NB: 0.8639   C_EV: 50

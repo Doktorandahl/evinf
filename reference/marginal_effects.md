@@ -222,16 +222,19 @@ data(sim_evzinb)
 # g is a factor (with no true effect, see ?sim_evzinb): its effects are
 # contrasts against the first level.
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb, n_bootstraps = 10,
-                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+                boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                       max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 marginal_effects(model, variables = c("x1", "g"))
 #> # A tibble: 3 × 7
 #>   variable contrast type     estimate std.error conf.low conf.high
 #>   <chr>    <chr>    <chr>       <dbl>     <dbl>    <dbl>     <dbl>
-#> 1 x1       dydx     harmonic    4.20      0.640    3.63       5.32
-#> 2 g        b - a    harmonic    2.48      1.18    -0.290      3.20
-#> 3 g        c - a    harmonic    0.547     0.741   -0.530      1.82
+#> 1 x1       dydx     harmonic    4.19      0.639    3.63       5.32
+#> 2 g        b - a    harmonic    2.47      1.18    -0.290      3.20
+#> 3 g        c - a    harmonic    0.546     0.741   -0.530      1.82
 # }
 ```

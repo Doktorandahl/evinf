@@ -107,6 +107,11 @@ coordinate) – it is simply dropped from <code>par.all</code> downstream.</p></
     <dt>log_lik</dt>
 <dd><p>the log-likelihood at the updated parameters;</p></dd>
 
+    <dt>eta</dt>
+<dd><p>the damping factor each block's line search chose
+      (<code>nb</code>, <code>pl</code>, <code>zc</code>, <code>plm</code>; <code>NA</code> when the
+      block was not searched);</p></dd>
+
     <dt>upd_obj</dt>
 <dd><p>the raw return of <code>update_bfgs_fun()</code> (its
       <code>prop</code> and <code>resp</code> elements are the E-step quantities).</p></dd>

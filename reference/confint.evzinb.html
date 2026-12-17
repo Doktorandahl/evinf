@@ -124,30 +124,34 @@ draws and \(a = (1 - level)/2\):</p><dl><dt><code>"percentile"</code> (the defau
 
 
 <p>In a simulation on the <code>sim_evzinb</code> design (100 data sets of
-\(n = 1000\), 100 replicates, the true model, 90% intervals; round
-13i, <code>dev/round13i</code>), the percentile intervals covered 0.84 on
-average over the 13 coefficients: about nominal for the count component,
-0.76–0.82 for the zero and extreme-value intercepts and slopes. The cause
-is mostly the replicates, not the interval: each starts at the full-sample
-estimate and stops at <code>max.diff.par</code>, which in the mixing directions
-is before it has moved far enough, so the bootstrap spread is 75–82% of
-the estimator's. The shortfall grows with \(n\): at \(n = 3000\) the
-spread was 65–75% and mean coverage 0.82. More replicates (500) changed
-nothing, and neither did a tighter full-sample fit or a fresh
-\(C_{EV}\) search in each replicate beyond what converging the
-replicates does. Replicates run to <code>max.diff.par / 10</code> restored the
-spread (ratio 0.91–1.02) and raised mean coverage to 0.86 (percentile)
-and 0.89 (normal), 0.87 and 0.90 at \(n = 3000\), at about three times
-the bootstrap time; <code>max.diff.par / 100</code> gained nothing more. To
-get them, pass <code>control = evinf_control(max.diff.par = ...)</code> to
-<code><a href="evzinb.html">evzinb()</a></code> (the default is <code>1e-2</code>); this also tightens the
-full-sample fit. The Pareto intercept's remaining shortfall is a
-finite-sample bias of the estimator (+0.08, 0.4 standard errors), which no
-interval type removes. <code>"normal"</code> covered best, with default and
-with tightly converged replicates; <code>"basic"</code> and <code>"bc"</code> did
-not improve on <code>"percentile"</code>. With a thin extreme-value component
-(about 50 rows in that state here), read the zero and extreme-value
-intervals as somewhat too narrow.</p>
+\(n = 1000\), 100 replicates, the true model, 90% intervals; rounds
+13i and 13j, <code>dev/round13i</code>, <code>dev/round13j</code>), the percentile
+intervals cover 0.86 on average over the 13 coefficients and the normal
+intervals 0.88; at \(n = 3000\), 0.87 and 0.90; with a 10%
+extreme-value share, 0.87 and 0.89. The count component is about nominal.
+The bootstrap spread of the zero- and extreme-value-state coefficients is
+90–102% of the estimator's (83–102% at \(n = 3000\), where that
+estimate has a Monte-Carlo error of about 10%).</p>
+<p>Before round 13j these intervals were narrower: each replicate starts at
+the full-sample estimate and stopped once no parameter changed by more
+than 0.01 in an EM step, which in the zero and extreme-value directions
+is before it has moved far enough. The spread was then 76–82% of the
+estimator's at \(n = 1000\) and 65–79% at \(n = 3000\), and mean
+coverage 0.84 and 0.82 (percentile). The default <code>max.diff.par</code> is
+now <code>1e-3</code> (see <code><a href="evinf_control.html">evinf_control</a></code>); replicates then
+recover 96–99% of the spread of replicates converged to <code>1e-4</code>,
+and coverage equals theirs. <code>convergence = "loglik_rel"</code> recovers
+over 99% at 1.35–1.45 times the default's bootstrap time. More
+replicates, a
+fresh \(C_{EV}\) search in each replicate, or a tighter full-sample fit
+add nothing.</p>
+<p>What remains below nominal is mostly the Pareto intercept: the estimator
+is biased upwards (+0.08 at \(n = 1000\), 0.4 standard errors; +0.06 at
+\(n = 3000\)), which no interval type removes; its percentile coverage
+is 0.81 (0.72 at \(n = 3000\)). <code>"normal"</code> covers best overall;
+<code>"basic"</code> and <code>"bc"</code> do not improve on <code>"percentile"</code>.
+With a thin extreme-value component (about 50 rows in that state here),
+read the zero and extreme-value intervals as somewhat too narrow.</p>
     </div>
 
     <div class="section level2">
@@ -156,15 +160,17 @@ intervals as somewhat too narrow.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># The default C_EV search, c_search = "profile", guards against a local</span></span></span>
 <span class="r-in"><span><span class="co"># optimum but takes a second or two here; the ascent keeps this example fast.</span></span></span>
-<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">25</span>,</span></span>
+<span class="r-in"><span><span class="co"># The default tolerance is kept: it is what calibrates the intervals (see</span></span></span>
+<span class="r-in"><span><span class="co"># Coverage). Use a few hundred replicates in an analysis.</span></span></span>
+<span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">15</span>,</span></span>
 <span class="r-in"><span>            boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="co"># the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">m</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"count_x1"</span>, <span class="st">"alpha_nb"</span>, <span class="st">"c_ev"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               2.5 %     97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4282903  0.5848249</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.7118854  1.0300157</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> c_ev     50.0000000 52.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4555692  0.5791133</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.7525129  1.1546493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> c_ev     50.0000000 51.6500000</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

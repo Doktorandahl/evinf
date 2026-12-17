@@ -117,9 +117,12 @@ each component becomes its own block of rows.
 # \donttest{
 data(sim_evzinb)
 # The default C_EV search, c_search = "profile", guards against a local
-# optimum but takes a second or two here; the ascent keeps this example fast.
+# optimum but takes a second or two here. The ascent, and the tolerance
+# before round 13j (max.diff.par = 0.01; the default is 1e-3, see
+# ?evinf_control), keep this example fast.
 model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
-                boot_seed = 1, control = evinf_control(c_search = "ascent"))
+                boot_seed = 1, control = evinf_control(c_search = "ascent",
+                                                       max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 tidy(model)
 #> # A tibble: 16 × 6
@@ -137,10 +140,10 @@ tidy(model)
 #> 10 count   x1            0.484     0.0202    24.0       0.2
 #> 11 count   x2           -0.324     0.0329    -9.84      0.2
 #> 12 count   x3            0.244     0.0495     4.93      0.2
-#> 13 pareto  (Intercept)   1.03      0.144      7.15      0.2
-#> 14 pareto  x1           -0.247     0.107     -2.32      0.2
-#> 15 pareto  x2            0.407     0.0832     4.89      0.2
-#> 16 pareto  x3           -0.251     0.188     -1.34      0.2
+#> 13 pareto  (Intercept)   1.03      0.143      7.19      0.2
+#> 14 pareto  x1           -0.247     0.107     -2.31      0.2
+#> 15 pareto  x2            0.407     0.0831     4.90      0.2
+#> 16 pareto  x3           -0.251     0.188     -1.33      0.2
 
 # multi-component table with modelsummary
 if (requireNamespace("modelsummary", quietly = TRUE) &&
@@ -169,7 +172,7 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> |                       | pareto  | 1.029    |
 #> +-----------------------+---------+----------+
-#> |                       |         | (0.144)  |
+#> |                       |         | (0.143)  |
 #> +-----------------------+---------+----------+
 #> | x1                    | zero    | 0.014    |
 #> +-----------------------+---------+----------+
@@ -258,12 +261,12 @@ data(hks)
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log,
                   data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
                   control = evinf_control(c_search = "ascent",
-                                        c.lim = c(60, 150)))
+                                        c.lim = c(60, 150), max.diff.par = 0.01))
 tidy(hks_mod)
 #> # A tibble: 16 × 6
 #>    y.level term           estimate std.error statistic p.value
 #>    <fct>   <chr>             <dbl>     <dbl>     <dbl>   <dbl>
-#>  1 zero    (Intercept)      6.47     0.0968     66.8       0.5
+#>  1 zero    (Intercept)      6.47     0.0969     66.8       0.5
 #>  2 zero    troopLag        -0.0539   0.0245     -2.20      0.5
 #>  3 zero    lntpop          -0.494    0.0124    -39.9       0.5
 #>  4 zero    brv_AllLag_log  -0.611    0.00721   -84.8       0.5
@@ -273,11 +276,11 @@ tidy(hks_mod)
 #>  8 evi     brv_AllLag_log   0.0357   0.0279      1.28      0.5
 #>  9 count   (Intercept)      3.79     0.146      26.0       0.5
 #> 10 count   troopLag         0.0137   0.0219      0.627     1  
-#> 11 count   lntpop          -0.101    0.0114     -8.85      0.5
+#> 11 count   lntpop          -0.101    0.0114     -8.84      0.5
 #> 12 count   brv_AllLag_log   0.0907   0.0155      5.84      0.5
-#> 13 pareto  (Intercept)      1.31     0.370       3.54      0.5
+#> 13 pareto  (Intercept)      1.31     0.366       3.57      0.5
 #> 14 pareto  troopLag        -0.102    0.0528     -1.93      0.5
-#> 15 pareto  lntpop          -0.136    0.0359     -3.81      0.5
+#> 15 pareto  lntpop          -0.136    0.0356     -3.83      0.5
 #> 16 pareto  brv_AllLag_log  -0.0254   0.0246     -1.03      0.5
 # }
 ```

@@ -118,9 +118,12 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evinb</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># The default C_EV search, c_search = "profile", guards against a local</span></span></span>
-<span class="r-in"><span><span class="co"># optimum but takes a second or two here; the ascent keeps this example fast.</span></span></span>
+<span class="r-in"><span><span class="co"># optimum but takes a second or two here. The ascent, and the tolerance</span></span></span>
+<span class="r-in"><span><span class="co"># before round 13j (max.diff.par = 0.01; the default is 1e-3, see</span></span></span>
+<span class="r-in"><span><span class="co"># ?evinf_control), keep this example fast.</span></span></span>
 <span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evinb.html">evinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span>,</span></span>
-<span class="r-in"><span>               boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>               boot_seed <span class="op">=</span> <span class="fl">1</span>, control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span>,</span></span>
+<span class="r-in"><span>                                                      max.diff.par <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> EVINB model summary</span>
@@ -128,10 +131,10 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Count component (negative binomial)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  1.11577    0.04518   24.693     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1           0.50529    0.01738   29.074     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2          -0.33270    0.03555   -9.359     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           0.23912    0.05908    4.047     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  1.11577    0.04518   24.694     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1           0.50528    0.01738   29.075     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2          -0.33269    0.03555   -9.359     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           0.23911    0.05908    4.047     &lt;0.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Extreme-value inflation component</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
@@ -142,10 +145,10 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pareto (extreme value) component</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error approx t Pr(boot)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   1.1101     0.1519    7.307     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1           -0.2379     0.1095   -2.172     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.4252     0.1017    4.182     &lt;0.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3           -0.2647     0.1868   -1.417     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   1.1100     0.1519    7.309     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1           -0.2384     0.1096   -2.175     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2            0.4248     0.1017    4.177     &lt;0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3           -0.2635     0.1869   -1.410     &lt;0.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha_NB: 0.7407   C_EV: 50</span>
