@@ -1,6 +1,8 @@
 # audit 2.7: one canonical vocabulary for model components.
 #
-# Canonical names: "count", "zero", "evi", "pareto" (+ "all" where relevant).
+# Canonical names: "count", "zero", "evi", "pareto" (+ "all" where relevant),
+# and "scale" for an ev = "gpd" fit (round14 A3; offered only for such fits,
+# see evinf_component_choices()).
 # The pre-0.9.4 names are accepted as deprecated aliases:
 #   "nb"   -> "count"
 #   "zi"   -> "zero"
@@ -11,8 +13,16 @@
   zero   = "zero",  zi    = "zero",
   evi    = "evi",   evinf = "evi",
   pareto = "pareto",
+  scale  = "scale",
   all    = "all"
 )
+
+# round14 A3: the components `object` has, from `base` (the model class's
+# own list): "scale" is added for an ev = "gpd" fit and never offered
+# otherwise.
+evinf_component_choices <- function(object, base) {
+  if (evinf_is_gpd(object)) c(base, "scale") else base
+}
 
 #' Normalise a component argument to the canonical vocabulary
 #'

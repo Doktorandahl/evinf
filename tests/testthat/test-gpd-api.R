@@ -57,6 +57,35 @@ test_that("kappa_floor and init.Beta.Scale are validated and stored (round14 A3,
   expect_identical(evinf:::validate_evinf_control(old)$kappa_floor, 0.1)
 })
 
+test_that("a gpd fit's scale block is named, counted and reported (round14 A3)", {
+  m <- gpd_fit(formula_scale = ~ x1, bootstrap = TRUE)
+  cf <- coef(m)
+  expect_true(all(c("scale_(Intercept)", "scale_x1") %in% names(cf)))
+  # After the Pareto block, before alpha_nb and c_ev.
+  expect_identical(utils::tail(names(cf), 4),
+                   c("scale_(Intercept)", "scale_x1", "alpha_nb", "c_ev"))
+  expect_identical(names(coef(m, component = "scale")), c("(Intercept)", "x1"))
+  expect_identical(m$control$kappa_floor, 0.1)
+  # npar: the ev = "pareto" count plus ncol(model.matrix(formula_scale)).
+  mp <- fit_evzinb_fast(bootstrap = FALSE)
+  k <- ncol(stats::model.matrix(~ x1, evinf_fixture_data("genevzinb2")))
+  expect_identical(length(m$par.all), length(mp$par.all) + k)
+  expect_equal(stats::AIC(m), 2 * length(m$par.all) - 2 * m$log.lik)
+  expect_identical(attr(stats::logLik(m), "df"), length(mp$par.all) + k)
+  # vcov() / confint() from the bootstraps and coefficient_extractor().
+  expect_true(all(c("scale_(Intercept)", "scale_x1") %in% rownames(vcov(m))))
+  expect_true(all(c("scale_(Intercept)", "scale_x1") %in% rownames(confint(m))))
+  ce <- coefficient_extractor(m, component = "scale")
+  expect_identical(names(ce), c("(Intercept)", "x1"))
+  expect_identical(nrow(ce), 3L)
+  expect_true("scale" %in% coefficient_extractor(m, component = "all")$.component)
+  # Each replicate carries its own named scale block.
+  expect_identical(names(m$bootstraps[[1]]$coef$Beta.Scale), c("(Intercept)", "x1"))
+  # formula() / terms() know the component.
+  expect_identical(all.vars(formula(m, component = "scale")), c("y", "x1"))
+  expect_s3_class(terms(m, component = "scale"), "terms")
+})
+
 test_that("formula_scale defaults to ~ 1, not formula_nb (round14 A2, D3)", {
   m <- gpd_fit()
   expect_identical(names(m$coef$Beta.Scale), "(Intercept)")
@@ -88,5 +117,22 @@ test_that("evinb() takes ev = 'gpd' and formula_scale (round14 A2)", {
   expect_identical(m$family$ev, "gpd")
   mp <- fit_evinb_fast(bootstrap = FALSE)
   expect_identical(length(m$par.all), length(mp$par.all) + 2L)
+})
+
+test_that("an ev = 'pareto' fit has no scale block at all (round14 A3)", {
+  m <- fit_evzinb_fast(n_bootstraps = 2)
+  expect_false("Beta.Scale" %in% names(m$coef))
+  expect_false(any(grepl("^scale_", names(coef(m)))))
+  for (b in m$bootstraps) expect_false("Beta.Scale" %in% names(b$coef))
+  expect_false("formula_scale" %in% names(m$formulas))
+  expect_false("scale" %in% names(m$terms))
+  expect_false("scale" %in% names(m$xlevels))
+  expect_false("x.sc" %in% names(m$data))
+  expect_false("offset_sc" %in% names(m))
+  expect_identical(m$family$ev, "pareto")
+  expect_error(coef(m, component = "scale"), "not available here")
+  expect_error(coefficient_extractor(m, component = "scale"), "not available here")
+  mi <- fit_evinb_fast(bootstrap = FALSE)
+  expect_false("Beta.Scale" %in% names(mi$coef))
 })
 

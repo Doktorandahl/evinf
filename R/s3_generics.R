@@ -12,7 +12,8 @@ NULL
 
 # Component -> $coef slot name.
 .evinf_coef_slots <- c(count = "Beta.NB", zero = "Beta.multinom.ZC",
-                       evi = "Beta.multinom.PL", pareto = "Beta.PL")
+                       evi = "Beta.multinom.PL", pareto = "Beta.PL",
+                       scale = "Beta.Scale")
 
 # Flatten one $coef list into a named vector: <component>_<term>, then alpha_nb
 # (round9 E.1: omitted entirely, not NA, when the fit has no Alpha.NB -- a
@@ -36,13 +37,14 @@ evinf_flatten_coef <- function(coefs, components) {
 }
 
 # The canonical component list for an object (count/zero/evi/pareto, no zero for
-# evinb).
+# evinb; round14 A3: then scale for an ev = "gpd" fit).
 evinf_components <- function(object) {
-  if (inherits(object, "evzinb")) {
+  base <- if (inherits(object, "evzinb")) {
     c("count", "zero", "evi", "pareto")
   } else {
     c("count", "evi", "pareto")
   }
+  evinf_component_choices(object, base)
 }
 
 # n x p matrix of bootstrap coefficient draws, columns in coef() order/names.
@@ -76,16 +78,18 @@ evinf_nobs <- function(object) {
 #'
 #' @param object A fitted \code{evzinb} / \code{evinb} model.
 #' @param component One of \code{"all"} (the default), \code{"count"},
-#'   \code{"zero"}, \code{"evi"}, \code{"pareto"}. Deprecated aliases \code{"nb"},
-#'   \code{"zi"}, \code{"evinf"} are accepted, with a warning; they will be
-#'   removed in a future release.
+#'   \code{"zero"}, \code{"evi"}, \code{"pareto"}, and for an
+#'   \code{evinf_family(ev = "gpd")} fit \code{"scale"} (the coefficients of
+#'   \eqn{\log(\kappa / C_{EV})}, named \code{scale_<term>}). Deprecated
+#'   aliases \code{"nb"}, \code{"zi"}, \code{"evinf"} are accepted, with a
+#'   warning; they will be removed in a future release.
 #' @param ... Unused.
 #' @return For \code{"all"}, a named numeric vector \code{<component>_<term>},
 #'   \code{alpha_nb}, \code{c_ev}; for a single component the plain named vector.
 #' @export
 coef.evzinb <- function(object, component = "all", ...) {
   component <- normalize_component(component,
-    c("all", "count", "zero", "evi", "pareto"))
+    evinf_component_choices(object, c("all", "count", "zero", "evi", "pareto")))
   if (component == "all") {
     return(evinf_flatten_coef(object$coef, evinf_components(object)))
   }
@@ -100,7 +104,8 @@ coef.evzinb <- function(object, component = "all", ...) {
 #' @rdname coef.evzinb
 #' @export
 coef.evinb <- function(object, component = "all", ...) {
-  component <- normalize_component(component, c("all", "count", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(object, c("all", "count", "evi", "pareto")))
   coef.evzinb(object, component = component, ...)
 }
 
@@ -277,33 +282,39 @@ model.frame.evzinb <- function(formula, ...) formula$data$data
 model.frame.evinb <- function(formula, ...) formula$data$data
 
 .evinf_formula_slot <- c(count = "formula_nb", zero = "formula_zi",
-                         evi = "formula_evi", pareto = "formula_pareto")
+                         evi = "formula_evi", pareto = "formula_pareto",
+                         scale = "formula_scale")
 
 #' @rdname evinf-s3-accessors
 #' @export
 formula.evzinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "zero", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "zero", "evi", "pareto")))
   x$formulas[[.evinf_formula_slot[[component]]]]
 }
 #' @rdname evinf-s3-accessors
 #' @export
 formula.evinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "evi", "pareto")))
   x$formulas[[.evinf_formula_slot[[component]]]]
 }
 
 #' @rdname evinf-s3-accessors
 #' @export
 terms.evzinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "zero", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "zero", "evi", "pareto")))
   x$terms[[switch(component, count = "nb", zero = "zi", evi = "evi",
-                  pareto = "pareto")]]
+                  pareto = "pareto", scale = "scale")]]
 }
 #' @rdname evinf-s3-accessors
 #' @export
 terms.evinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "evi", "pareto"))
-  x$terms[[switch(component, count = "nb", evi = "evi", pareto = "pareto")]]
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "evi", "pareto")))
+  x$terms[[switch(component, count = "nb", evi = "evi", pareto = "pareto",
+                  scale = "scale")]]
 }
 
 

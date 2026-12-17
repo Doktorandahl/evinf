@@ -13,9 +13,11 @@
 \item{object}{A fitted \code{evzinb} / \code{evinb} model.}
 
 \item{component}{One of \code{"all"} (the default), \code{"count"},
-\code{"zero"}, \code{"evi"}, \code{"pareto"}. Deprecated aliases \code{"nb"},
-\code{"zi"}, \code{"evinf"} are accepted, with a warning; they will be
-removed in a future release.}
+\code{"zero"}, \code{"evi"}, \code{"pareto"}, and for an
+\code{evinf_family(ev = "gpd")} fit \code{"scale"} (the coefficients of
+\eqn{\log(\kappa / C_{EV})}, named \code{scale_<term>}). Deprecated
+aliases \code{"nb"}, \code{"zi"}, \code{"evinf"} are accepted, with a
+warning; they will be removed in a future release.}
 
 \item{...}{Unused.}
 }
