@@ -95,9 +95,14 @@ readiness review and prepares the package for submission.
   narrow `c.lim` the ascent from the default starting values had stopped at
   log-likelihoods near -17 300 to -18 600, silently, against -6 108 at the
   profile maximum: `c(50, 200)` with `init.C = 98` now reaches it (`C_EV =
-  98`, -6107.73), and `c(80, 120)`, `c(70, 130)` and `c(90, 110)` warn. No
-  default fit of `sim_evzinb`, `sim_evinb`, `genevzinb2` or `hks` is
-  affected; they are identical to round 13h (round13i C2).
+  98`, -6107.73), and `c(80, 120)`, `c(70, 130)` and `c(90, 110)` warn.
+  The default fits of `sim_evzinb`, `sim_evinb`, `genevzinb2` and `hks`
+  are identical to round 13h. Other fits can change where a step used to
+  lower the log-likelihood: on plain negative-binomial data with no extreme
+  tail, the ascent used to step the dispersion below zero and keep its
+  starting values (log-likelihood -1463.3, flagged); it now converges
+  (-910.0), and the default profile fit, warm-started from it, ends at the
+  same `C_EV` with log-likelihood -907.31 instead of -907.26 (round13i C2).
 
 * **`plot(type = "prediction")` no longer warns "Removed N rows ...
   geom_ribbon()"** (round 13h). Its ribbon was mapped over the quantile
