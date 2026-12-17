@@ -150,8 +150,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
     simulate = function() simulate(m),
     classify_states = function() classify_states(m),
     state_table = function() state_table(m),
-    evinf_pmf = function() evinf:::evinf_pmf(m, y = 0:3),
-    evinf_cdf = function() evinf:::evinf_cdf(m, y = 0:3),
     marginal_effects = function() marginal_effects(m),
     lr_test = function() lr_test(m, "x1"),
     compare_models = function() compare_models(m),

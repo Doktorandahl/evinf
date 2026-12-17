@@ -53,9 +53,14 @@ dgpd_disc <- function(x, u, kappa, alpha, log = FALSE) {
   n <- max(length(x), length(u), length(kappa), length(alpha))
   x <- rep_len(x, n); u <- rep_len(u, n)
   kappa <- rep_len(kappa, n); alpha <- rep_len(alpha, n)
-  a <- x + (kappa - u)
-  out <- -alpha * log1p((x - u) / kappa) + evinf_log1mexp(alpha * log1p(1 / a))
-  out[x < u] <- -Inf
+  # round15 E1: evaluated on the support only (below u, log1p() of less
+  # than -1 would warn "NaNs produced" before being overwritten).
+  out <- rep(-Inf, n)
+  s <- !(x < u)
+  s[is.na(s)] <- TRUE
+  a <- x[s] + (kappa[s] - u[s])
+  out[s] <- -alpha[s] * log1p((x[s] - u[s]) / kappa[s]) +
+    evinf_log1mexp(alpha[s] * log1p(1 / a))
   out
 }
 

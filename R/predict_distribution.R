@@ -205,7 +205,7 @@ evinf_predict_distribution <- function(object, newdata, support = NULL,
     p <- evinf_dist_params(object, newdata = newdata, is_zinb = evzinb)
     q999 <- mixture_quantile(
       0.999, p$pl_alpha, p$C, p$nb_mu, p$nb_alpha, p$probabilities,
-      family_count = p$family$count, family_zero = p$family$zero
+      family_count = p$family$count, family_zero = p$family$zero, kappa = p$kappa
     )
     K <- max(q999[is.finite(q999)])
     if (K > max_support) {
@@ -317,7 +317,7 @@ evinf_quantile_fn <- function(quantile) {
   function(dp) {
     mixture_quantile(quantile, dp$pl_alpha, dp$C, dp$nb_mu, dp$nb_alpha,
                      dp$probabilities, family_count = dp$family$count,
-                     family_zero = dp$family$zero)
+                     family_zero = dp$family$zero, kappa = dp$kappa)
   }
 }
 
@@ -356,7 +356,7 @@ evinf_exceedance_one <- function(k, dp) {
   }
   Fkm1 <- mixture_p(k - 1, dp$pl_alpha, dp$C, dp$nb_mu, dp$nb_alpha,
                     dp$probabilities, family_count = dp$family$count,
-                    family_zero = dp$family$zero)
+                    family_zero = dp$family$zero, kappa = dp$kappa)
   1 - Fkm1
 }
 

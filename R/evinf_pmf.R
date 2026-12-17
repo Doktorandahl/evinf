@@ -22,15 +22,24 @@
 # "poisson"); alpha_nb is unused for a Poisson count state.
 # round9 E.2: family$zero == "hurdle" zero-truncates the count-state density
 # for y > 0 and forces y = 0 to the zero state entirely.
+# round15 E1: `kappa`, the per-row GPD scale of an ev = "gpd" fit, selects
+# the discretised GPD (dgpd_disc()); NULL (ev = "pareto") the discretised
+# Pareto, exactly as before.
 evinf_state_densities <- function(y, mu_nb, alpha_nb, pl_alpha, C, prior,
-                                  family = evinf_family()) {
+                                  family = evinf_family(), kappa = NULL) {
   d_zero <- (y == 0) * 1
   d_count <- if (family$count == "poisson") {
     stats::dpois(y, lambda = mu_nb)
   } else {
     stats::dnbinom(y, mu = mu_nb, size = 1 / alpha_nb)
   }
-  d_evi <- dpareto_disc(y, C, pl_alpha)
+  # The GPD pmf goes through its log-space form (the one the C++ E-step and
+  # likelihood use), not S(y) - S(y + 1), which cancels for large C_EV.
+  d_evi <- if (is.null(kappa)) {
+    dpareto_disc(y, C, pl_alpha)
+  } else {
+    evinf_keep_dim(exp(dgpd_disc(y, C, kappa, pl_alpha, log = TRUE)), y)
+  }
 
   if (identical(family$zero, "hurdle")) {
     f0 <- if (family$count == "poisson") {
@@ -47,8 +56,9 @@ evinf_state_densities <- function(y, mu_nb, alpha_nb, pl_alpha, C, prior,
 # The mixture pmf itself: P(Y = y) row-wise (or an n x K matrix, for a
 # support matrix y) -- the sum of the three (prior-weighted) state densities.
 evinf_dmix <- function(y, mu_nb, alpha_nb, pl_alpha, C, prior,
-                       family = evinf_family()) {
-  d <- evinf_state_densities(y, mu_nb, alpha_nb, pl_alpha, C, prior, family = family)
+                       family = evinf_family(), kappa = NULL) {
+  d <- evinf_state_densities(y, mu_nb, alpha_nb, pl_alpha, C, prior, family = family,
+                             kappa = kappa)
   d$zero + d$count + d$evi
 }
 
@@ -90,8 +100,17 @@ evinf_dist_params <- function(object, newdata = NULL,
     pl_alpha = alphs$pareto_alpha,
     C = object$coef$C,
     probabilities = cbind(if (is_zinb) prbs$pr_zc else 0, prbs$pr_count, prbs$pr_pareto),
-    family = object$family %||% evinf_family()
+    family = object$family %||% evinf_family(),
+    # round15 E1: the per-row GPD scale (NULL for ev = "pareto").
+    kappa = fitted_kappa_from_evzinb(object, newdata = newdata)
   )
+}
+
+# round15 E1: the GPD functions recycle their arguments with rep_len() (the
+# log-pmf) and so can drop a matrix `y`'s dimensions; restore them.
+evinf_keep_dim <- function(x, like) {
+  if (!is.null(dim(like)) && is.null(dim(x))) dim(x) <- dim(like)
+  x
 }
 
 # Broadcast a shared support vector into an n x K matrix, one row per
@@ -128,25 +147,24 @@ evinf_support_matrix <- function(support, n) {
 #' @keywords internal
 evinf_pmf <- function(object, newdata = NULL, y = NULL, support = NULL,
                       is_zinb = inherits(object, "evzinb")) {
-  evinf_require_pareto(object, "evinf_pmf()")  # round14: until round 15
   if (is.null(y) == is.null(support)) {
     stop("evinf_pmf(): exactly one of `y` or `support` must be given.", call. = FALSE)
   }
   p <- evinf_dist_params(object, newdata = newdata, is_zinb = is_zinb)
   yy <- y %||% evinf_support_matrix(support, length(p$nb_mu))
-  evinf_dmix(yy, p$nb_mu, p$nb_alpha, p$pl_alpha, p$C, p$probabilities, family = p$family)
+  evinf_dmix(yy, p$nb_mu, p$nb_alpha, p$pl_alpha, p$C, p$probabilities, family = p$family,
+             kappa = p$kappa)
 }
 
 #' @rdname evinf_pmf
 #' @keywords internal
 evinf_cdf <- function(object, newdata = NULL, y = NULL, support = NULL,
                       is_zinb = inherits(object, "evzinb")) {
-  evinf_require_pareto(object, "evinf_cdf()")  # round14: until round 15
   if (is.null(y) == is.null(support)) {
     stop("evinf_cdf(): exactly one of `y` or `support` must be given.", call. = FALSE)
   }
   p <- evinf_dist_params(object, newdata = newdata, is_zinb = is_zinb)
   yy <- y %||% evinf_support_matrix(support, length(p$nb_mu))
   mixture_p(yy, p$pl_alpha, p$C, p$nb_mu, p$nb_alpha, p$probabilities,
-           family_count = p$family$count, family_zero = p$family$zero)
+           family_count = p$family$count, family_zero = p$family$zero, kappa = p$kappa)
 }
