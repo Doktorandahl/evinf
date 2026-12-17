@@ -11,7 +11,8 @@ em_fit_search(
   control,
   model = c("evzinb", "evinb"),
   full_sample = TRUE,
-  family = evinf_family()
+  family = evinf_family(),
+  announce = NULL
 )
 }
 \arguments{
