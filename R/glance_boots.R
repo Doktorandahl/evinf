@@ -75,9 +75,9 @@ glance.nbboot <- function(x, ...) {
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, family = "poisson",
 #'                 n_bootstraps = 5, boot_seed = 1,
 #'                 control = evinf_control(c_search = "ascent"))
-#' # init_theta starts glm.nb() near its estimate (about 0.29) rather than
-#' # from a Poisson fit, which need not converge on every resample.
-#' zip_comp <- compare_models(model, init_theta = 0.3)
+#' # Fit only the competitors shown here.
+#' zip_comp <- compare_models(model, nb_comparison = FALSE,
+#'                            zinb_comparison = FALSE)
 #' glance(zip_comp$zip)
 #' glance(zip_comp$poisson)
 #' }
@@ -136,9 +136,9 @@ glance.poissonboot <- function(x, ...) {
 #' model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
 #'                 family = evinf_family(zero = "hurdle"), n_bootstraps = 5,
 #'                 boot_seed = 1, control = evinf_control(c_search = "ascent"))
-#' # init_theta starts glm.nb() near its estimate (about 0.29) rather than
-#' # from a Poisson fit, which need not converge on every resample.
-#' hurdle_comp <- compare_models(model, init_theta = 0.3)
+#' # Fit only the competitor shown here.
+#' hurdle_comp <- compare_models(model, nb_comparison = FALSE,
+#'                               zinb_comparison = FALSE)
 #' glance(hurdle_comp$hurdle)
 #' }
 glance.hurdleboot <- function(x, ...) {
