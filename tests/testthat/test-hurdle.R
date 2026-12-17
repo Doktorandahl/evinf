@@ -331,7 +331,8 @@ test_that("an intercept-only hurdle zero probability equals the observed zero sh
   # equation is sum(r_i0 - pi_i0) = 0; a hurdle's zero-state responsibility
   # r_i0 is exactly 1 for y = 0 rows (forced in the E-step) and 0 otherwise,
   # so mean(pi_i0) must equal the observed zero share exactly. The default
-  # max.diff.par = 0.01, scaled_every = 0 stops early enough that this only holds to ~1e-4
+  # before round 13j, max.diff.par = 0.01, stopped early enough that this
+  # only held to ~1e-4
   # (review's own reproduction: 0.392159 fitted vs 0.3925 observed); a tight
   # max.diff.par makes it a free, exact test of the hurdle E/M-step algebra.
   # fit_evzinb_hurdle() already hard-codes `control =`, so this can't reuse
