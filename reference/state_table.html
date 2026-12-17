@@ -59,24 +59,23 @@
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 1 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="fu">state_table</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Prior x posterior state classification (counts)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        posterior</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> prior   zero count evi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zero    55    19   4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   count    6     9   7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   evi      0     0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zero    10     0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   count  190   745  52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   evi      1     0   0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Row percentages</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        posterior</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> prior   zero count  evi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   zero  70.5  24.4  5.1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   count 27.3  40.9 31.8</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   evi                  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> prior    zero count   evi</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zero   83.3   0.0  16.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   count  19.3  75.5   5.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   evi   100.0   0.0   0.0</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

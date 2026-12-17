@@ -75,133 +75,22 @@ A tidy function for a bootstrapped zinb model
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 zinb_comp <- compare_models(model)
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
 #> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: glm.fit: algorithm did not converge
-#> Warning: alternation limit reached
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
 tidy(zinb_comp$zinb)
 #> # A tibble: 8 × 6
 #>   y.level term        estimate std.error statistic p.value
 #>   <chr>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#> 1 zero    (Intercept)   0.288      0.347     0.829     0.4
-#> 2 zero    x1           -0.835      0.365    -2.29      0.2
-#> 3 zero    x2            0.603      0.219     2.75      0.2
-#> 4 zero    x3           -0.493      0.325    -1.52      0.2
-#> 5 count   (Intercept)   4.07       0.400    10.2       0.2
-#> 6 count   x1            0.767      0.551     1.39      0.2
-#> 7 count   x2           -0.151      0.285    -0.528     1  
-#> 8 count   x3            0.0373     0.127     0.294     1  
+#> 1 zero    (Intercept) -166.     238.        -0.699     0.2
+#> 2 zero    x1            37.5     23.9        1.57      0.4
+#> 3 zero    x2            64.3    112.         0.576     0.2
+#> 4 zero    x3          -104.     102.        -1.03      0.8
+#> 5 count   (Intercept)    1.70     0.290      5.85      0.2
+#> 6 count   x1             0.720    0.0842     8.55      0.2
+#> 7 count   x2            -0.254    0.123     -2.07      0.2
+#> 8 count   x3             0.391    0.234      1.67      0.2
 # }
 ```

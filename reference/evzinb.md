@@ -260,7 +260,7 @@ top of a future plan. Set the plan once for your session and leave
 
     future::plan(future::multisession, workers = 8)
     progressr::handlers(global = TRUE)   # opt in to progress bars
-    model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+    model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 
 Any `future` backend works (`multisession`, `cluster`, `callr`, a HPC
 batchtools plan, ...). As a convenience `multicore = TRUE` sets a
@@ -300,10 +300,26 @@ a single fixed plan.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 3 of 5 bootstrap replicates; consider widening c.lim.
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+
+# sim_evzinb was drawn with the exposure as an offset in the count state
+# (see ?sim_evzinb); this is the model it was drawn from.
+model_exp <- evzinb(y ~ x1 + x2 + x3 + offset(log(exposure)),
+                    data = sim_evzinb, bootstrap = FALSE)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+coef(model_exp)
+#>  count_(Intercept)           count_x1           count_x2           count_x3 
+#>          1.0166494          0.5045439         -0.3357213          0.1770077 
+#>   zero_(Intercept)            zero_x1            zero_x2            zero_x3 
+#>         -1.1884755          0.1013949          0.5498345         -0.1723457 
+#>    evi_(Intercept)             evi_x1             evi_x2             evi_x3 
+#>         -3.1279647          0.7280104          0.2937412          0.5046237 
+#> pareto_(Intercept)          pareto_x1          pareto_x2          pareto_x3 
+#>          1.0136432         -0.2519315          0.4114309         -0.2369054 
+#>           alpha_nb               c_ev 
+#>          0.5690663         50.0000000 
 # }
 
 # Peacekeeping and one-sided violence, with an in-formula log1p() transform
@@ -319,7 +335,7 @@ hks_mod <- evzinb(
   osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
     lntpop + brv_AllLag_log + osvAllLagDum + incomp,
   formula_pareto = ~ log1p(troopLag),
-  data = hks, n_bootstraps = 2, multicore = FALSE,
+  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
   control = evinf_control(c_search = "ascent", c.lim = c(180, 215))
 )
 summary(hks_mod)
@@ -327,45 +343,45 @@ summary(hks_mod)
 #> ====================
 #> 
 #> Count component (negative binomial)
-#>                        Estimate Std. Error approx t Pr(boot)
-#> (Intercept)           3.0952788  1.1872221    2.607     <0.5
-#> troopLag             -0.1386398  0.0374352   -3.703     <0.5
-#> policeLag            -2.8598147  0.5693235   -5.023     <0.5
-#> militaryobserversLag  5.7730548  1.6026078    3.602     <0.5
-#> epduration           -0.0023022  0.0002538   -9.069     <0.5
-#> lntpop               -0.1527774  0.0906395   -1.686        1
-#> brv_AllLag_log        0.0145721  0.0049219    2.961     <0.5
-#> osvAllLagDum          0.4617787  0.3287177    1.405     <0.5
-#> incomp                0.8542882  0.2160964    3.953     <0.5
+#>                       Estimate Std. Error approx t Pr(boot)
+#> (Intercept)           3.095279   2.115106    1.463     <0.5
+#> troopLag             -0.138640   0.010915  -12.701     <0.5
+#> policeLag            -2.859815   0.379117   -7.543     <0.5
+#> militaryobserversLag  5.773055   0.300102   19.237     <0.5
+#> epduration           -0.002302   0.001382   -1.665     <0.5
+#> lntpop               -0.152777   0.193433   -0.790        1
+#> brv_AllLag_log        0.014572   0.028758    0.507     <0.5
+#> osvAllLagDum          0.461779   0.197137    2.342     <0.5
+#> incomp                0.854288   0.087238    9.793     <0.5
 #> 
 #> Zero-inflation component
 #>                        Estimate Std. Error approx t Pr(boot)
-#> (Intercept)           9.2083660  0.7905562   11.648     <0.5
-#> troopLag              0.1691521  0.0221138    7.649     <0.5
-#> policeLag            -0.1006295  0.2396373   -0.420        1
-#> militaryobserversLag -3.8958819  0.7286504   -5.347     <0.5
-#> epduration           -0.0057604  0.0008259   -6.975     <0.5
-#> lntpop               -0.5202892  0.0454348  -11.451     <0.5
-#> brv_AllLag_log       -0.3720624  0.0324767  -11.456     <0.5
-#> osvAllLagDum         -3.2203267  0.4439341   -7.254     <0.5
-#> incomp               -0.9172878  0.2537851   -3.614     <0.5
+#> (Intercept)           9.208e+00  1.410e+00    6.532     <0.5
+#> troopLag              1.692e-01  4.282e-02    3.950     <0.5
+#> policeLag            -1.006e-01  1.546e+00   -0.065        1
+#> militaryobserversLag -3.896e+00  7.913e-01   -4.924     <0.5
+#> epduration           -5.760e-03  4.065e-05 -141.723     <0.5
+#> lntpop               -5.203e-01  9.131e-02   -5.698     <0.5
+#> brv_AllLag_log       -3.721e-01  9.187e-04 -404.969     <0.5
+#> osvAllLagDum         -3.220e+00  1.854e-01  -17.371     <0.5
+#> incomp               -9.173e-01  3.319e-01   -2.764     <0.5
 #> 
 #> Extreme-value inflation component
 #>                        Estimate Std. Error approx t Pr(boot)
-#> (Intercept)          -2.197e+01  8.808e+00   -2.494     <0.5
-#> troopLag              1.860e-01  1.447e-01    1.285        1
-#> policeLag            -4.152e+00  2.895e+00   -1.435     <0.5
-#> militaryobserversLag -6.160e+00  1.110e+00   -5.548     <0.5
-#> epduration           -5.912e-03  3.024e-04  -19.551     <0.5
-#> lntpop                1.298e+00  7.258e-01    1.788     <0.5
-#> brv_AllLag_log        6.069e-02  1.172e-02    5.179     <0.5
-#> osvAllLagDum         -1.176e-01  2.025e-02   -5.809     <0.5
-#> incomp                3.661e+00  7.290e-01    5.022     <0.5
+#> (Intercept)          -21.968554   1.220264  -18.003     <0.5
+#> troopLag               0.185993   0.069842    2.663     <0.5
+#> policeLag             -4.152476   1.552212   -2.675     <0.5
+#> militaryobserversLag  -6.159548   1.296132   -4.752     <0.5
+#> epduration            -0.005912   0.001828   -3.235     <0.5
+#> lntpop                 1.297878   0.004791  270.914     <0.5
+#> brv_AllLag_log         0.060689   0.050282    1.207     <0.5
+#> osvAllLagDum          -0.117622   0.317137   -0.371     <0.5
+#> incomp                 3.660532   0.322498   11.351     <0.5
 #> 
 #> Pareto (extreme value) component
 #>                 Estimate Std. Error approx t Pr(boot)
-#> (Intercept)      0.01823    0.12920    0.141        1
-#> log1p(troopLag) -0.94915    0.81503   -1.165     <0.5
+#> (Intercept)      0.01823    0.12406    0.147        1
+#> log1p(troopLag) -0.94915    0.08519  -11.141     <0.5
 #> 
 #> ----------------------------------------
 #> alpha_NB: 2.537   C_EV: 195

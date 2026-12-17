@@ -45,8 +45,8 @@ Round 13e changed two defaults at once: the \\C\_{EV}\\ search
 reproduce an earlier default fit, restore both:
 
 
-    y <- model.response(model.frame(y ~ x1 + x2 + x3, genevzinb2))
-    evzinb(y ~ x1 + x2 + x3, data = genevzinb2,
+    y <- model.response(model.frame(y ~ x1 + x2 + x3, sim_evzinb))
+    evzinb(y ~ x1 + x2 + x3, data = sim_evzinb,
            control = evinf_control(c_search = "ascent",
                                    c.lim = evinf_c_lim_legacy(y)))
 
@@ -62,9 +62,9 @@ Bootstrap replicates are reproduced as well, with the same `boot_seed`.
 ## Examples
 
 ``` r
-data(genevzinb2)
-evinf_c_lim_default(genevzinb2$y)
-#> [1]  30 173
-evinf_c_lim_legacy(genevzinb2$y)
-#> [1] 173 263
+data(sim_evzinb)
+evinf_c_lim_default(sim_evzinb$y)
+#> [1]   4 141
+evinf_c_lim_legacy(sim_evzinb$y)
+#> [1]  25 262
 ```

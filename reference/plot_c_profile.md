@@ -22,10 +22,9 @@ A `ggplot` object.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
+data(sim_evzinb)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 plot_c_profile(model)
 
 # }

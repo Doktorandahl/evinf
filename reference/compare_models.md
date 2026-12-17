@@ -113,10 +113,22 @@ compare_models(
 ## Value
 
 An object of class `evzinbcomp`: a list whose first element `model` is
-the original evzinb/evinb model (also available as `evzinb` for
-backwards compatibility), followed by the compared `nb` / `zinb` /
-`hurdle` models (and their winsorized/razorized variants when
-requested).
+the original evzinb/evinb model (also returned for `cmp$evzinb`, its
+name before 0.9.4, though stored only once), followed by the compared
+`nb` / `zinb` / `hurdle` models (and their winsorized/razorized variants
+when requested).
+
+Each competitor's `full_run` and bootstrap fits are the objects
+[`MASS::glm.nb()`](https://rdrr.io/pkg/MASS/man/glm.nb.html),
+[`pscl::zeroinfl()`](https://rdrr.io/pkg/pscl/man/zeroinfl.html) etc.
+return, slimmed: a fit's `call` names the function and the data the
+model was fitted to (`object$call$data`), so
+[`update()`](https://rdrr.io/r/stats/update.html) on a competitor refits
+on that data, where it is called. A bootstrap fit was fitted to a
+resample of it (rows `model$bootstraps[[i]]$boot_id`). The calls of
+winsorized/razorized competitors name `data_winsor` / `data_razor`: pass
+`data = cmp$nb_winsor$data` (say) to
+[`update()`](https://rdrr.io/r/stats/update.html).
 
 ## Parallel processing
 
@@ -130,7 +142,7 @@ top of a future plan. Set the plan once for your session and leave
 
     future::plan(future::multisession, workers = 8)
     progressr::handlers(global = TRUE)   # opt in to progress bars
-    model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+    model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 
 Any `future` backend works (`multisession`, `cluster`, `callr`, a HPC
 batchtools plan, ...). As a convenience `multicore = TRUE` sets a
@@ -170,63 +182,10 @@ a single fixed plan.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evzinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+data(sim_evzinb)
+model <- evzinb(y~x1+x2+x3,data=sim_evzinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 compare_models(model)
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: iteration limit reached
-#> Warning: NaNs produced
-#> Warning: alternation limit reached
 #> 
 #> Model comparison of evzinb
 #>  Compared models: nb, zinb
@@ -234,23 +193,23 @@ compare_models(model)
 #>  Number of bootstraps:5
 #> 
 #> Fit summary
-#>  model nobs npar logLik   aic   bic
-#>  model  100   18 -251.3 538.5 585.4
-#>     nb  100    4 -273.2 556.4 569.4
-#>   zinb  100    9 -266.1 550.3 573.7
+#>  model nobs npar  logLik    aic    bic
+#>  model 1000   18 -2430.7 4897.4 4985.8
+#>     nb 1000    4 -2607.6 5225.3 5249.8
+#>   zinb 1000    9 -2598.8 5215.6 5259.8
 #> 
 #> Paired bootstrap fit comparison (evinf - compared)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic          -23.0900              1.00       4
-#>     nb    bic           10.7700              0.25       4
-#>     nb   rmse          106.8000              0.25       4
-#>     nb  rmsle            0.1457              0.25       4
-#>   zinb    aic          -17.6600              1.00       4
-#>   zinb    bic            5.7860              0.25       4
-#>   zinb   rmse          119.0000              0.00       4
-#>   zinb  rmsle            0.2074              0.00       4
+#>     nb    aic        -288.70000               1.0       5
+#>     nb    bic        -224.90000               1.0       5
+#>     nb   rmse          -0.66260               0.8       5
+#>     nb  rmsle          -0.09898               1.0       5
+#>   zinb    aic        -276.70000               1.0       5
+#>   zinb    bic        -232.60000               1.0       5
+#>   zinb   rmse          -0.85950               0.8       5
+#>   zinb  rmsle          -0.11700               1.0       5
 # }
 
 # \donttest{
@@ -259,7 +218,7 @@ data(hks)
 # without a parallel plan (see ?evinf_control); the ascent keeps this fast.
 hks_mod <- evzinb(osvAll ~ troopLag + lntpop + brv_AllLag_log + osvAllLagDum,
                   formula_pareto = ~ log1p(troopLag),
-                  data = hks, n_bootstraps = 2, multicore = FALSE,
+                  data = hks, n_bootstraps = 2, boot_seed = 1, multicore = FALSE,
                   control = evinf_control(c_search = "ascent"))
 #> evinf: using a data-driven candidate range for C_EV: [20, 1802]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 #> Warning: The c.range contains more than 100 values. If the estimation is slow consider reducing the c-range with the c.lim argument of the function, or pruning the c-range using the prune.c.range argument.
@@ -276,6 +235,8 @@ cmp <- compare_models(hks_mod)
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
+#> Warning: glm.fit: algorithm did not converge
 #> Warning: alternation limit reached
 #> Warning: glm.fit: algorithm did not converge
 #> Warning: glm.fit: algorithm did not converge
@@ -288,13 +249,13 @@ compare_fit(cmp)
 #>   negative median favours the extreme-value model
 #> 
 #>  model metric median_difference prop_evinf_better n_pairs
-#>     nb    aic        -1.620e+03                 1       2
-#>     nb    bic        -1.539e+03                 1       2
-#>     nb   rmse        -7.930e+10                 1       2
-#>     nb  rmsle        -2.345e+00                 1       2
-#>   zinb    aic        -4.460e+02                 1       2
-#>   zinb    bic        -3.962e+02                 1       2
-#>   zinb   rmse        -3.654e+04                 1       2
-#>   zinb  rmsle        -1.752e+00                 1       2
+#>     nb    aic        -1.616e+03                 1       2
+#>     nb    bic        -1.535e+03                 1       2
+#>     nb   rmse        -3.874e+15                 1       2
+#>     nb  rmsle        -2.636e+00                 1       2
+#>   zinb    aic        -4.947e+02                 1       2
+#>   zinb    bic        -4.448e+02                 1       2
+#>   zinb   rmse        -4.586e+01                 1       2
+#>   zinb  rmsle        -2.072e+00                 1       2
 # }
 ```

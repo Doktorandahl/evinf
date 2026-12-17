@@ -107,24 +107,24 @@ each component becomes its own block of rows.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+data(sim_evinb)
+model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 tidy(model)
 #> # A tibble: 12 × 6
 #>    y.level term        estimate std.error statistic p.value
 #>    <fct>   <chr>          <dbl>     <dbl>     <dbl>   <dbl>
-#>  1 evi     (Intercept)   -2.60      0.557   -4.67      0.25
-#>  2 evi     x1             1.25      0.580    2.16      0.25
-#>  3 evi     x2            -0.699     0.574   -1.22      0.5 
-#>  4 evi     x3             0.285     0.240    1.19      0.5 
-#>  5 count   (Intercept)    2.03      0.437    4.65      0.25
-#>  6 count   x1             1.22      0.444    2.74      0.25
-#>  7 count   x2             0.197     0.224    0.879     0.5 
-#>  8 count   x3             0.903     0.482    1.87      0.5 
-#>  9 pareto  (Intercept)    1.60      0.523    3.06      0.25
-#> 10 pareto  x1             0.108     1.56     0.0693    1   
-#> 11 pareto  x2             0.130     1.07     0.122     0.5 
-#> 12 pareto  x3            -0.527     0.457   -1.15      1   
+#>  1 evi     (Intercept)   -3.29     0.0818    -40.2      0.2
+#>  2 evi     x1             0.762    0.0877      8.69     0.2
+#>  3 evi     x2             0.152    0.0695      2.19     0.2
+#>  4 evi     x3             0.592    0.247       2.40     0.2
+#>  5 count   (Intercept)    1.12     0.0668     16.7      0.2
+#>  6 count   x1             0.505    0.0243     20.8      0.2
+#>  7 count   x2            -0.333    0.0167    -19.9      0.2
+#>  8 count   x3             0.239    0.0832      2.87     0.2
+#>  9 pareto  (Intercept)    1.11     0.233       4.76     0.2
+#> 10 pareto  x1            -0.238    0.133      -1.79     0.2
+#> 11 pareto  x2             0.425    0.0830      5.12     0.2
+#> 12 pareto  x3            -0.265    0.258      -1.03     0.4
 # }
 ```

@@ -55,7 +55,8 @@ element.</p>
 <span>  <span class="va">seed</span>,</span>
 <span>  label <span class="op">=</span> <span class="st">"bootstrap"</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  chunk_size <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  chunk_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sequential <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -102,6 +103,13 @@ This only changes how elements are grouped for dispatch, never each
 element's L'Ecuyer stream (verified empirically: derived from the
 element's position in <code>.x</code>, not the chunk it lands in), so results
 are identical across chunk sizes for the same <code>seed</code>.</p></dd>
+
+
+<dt id="arg-sequential">sequential<a class="anchor" aria-label="anchor" href="#arg-sequential"></a></dt>
+<dd><p>If <code>TRUE</code>, map with <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply()</a></code> in this
+process, whatever the plan, with no futures and no progress bar (round13g
+C1). Only for a <code>.f</code> that draws no random numbers: the per-element
+streams of <code>seed</code> are not set up.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -44,7 +44,8 @@ evinf_control(
   c_profile_maxit = 100L,
   c_profile_abandon = 10,
   c_profile_window = 3L,
-  c_boot_search = c("ascent", "window")
+  c_boot_search = c("ascent", "window"),
+  c_profile_parallel_min = 0.05
 )
 ```
 
@@ -239,7 +240,8 @@ evinf_control(
   `max.diff.par / 10`, each from its own fit, so that a near-tie between
   them is not decided by where each EM happened to stop. The full fit
   starts from the best point found. The candidates run in parallel
-  through the active future plan. The exact profile is stored on the
+  through the active future plan, unless the ascent took less than
+  `c_profile_parallel_min` seconds. The exact profile is stored on the
   model (see [`c_profile()`](c_profile.md)). Bootstrap replicates run
   the ascent from the full-sample estimates by default, not the whole
   search, to keep their cost bounded (see `c_boot_search`). With
@@ -301,6 +303,16 @@ evinf_control(
   (147 to 209) was as wide as a window of 5 candidates or wider. Under
   `c_search = "ascent"` every replicate uses the ascent and this
   argument is unused.
+
+- c_profile_parallel_min:
+
+  Under `c_search = "profile"`, the full-sample search runs
+  sequentially, whatever the future plan, when its warm-start ascent fit
+  took less than this many seconds (default 0.05; round 13g). Its fits
+  are then too cheap for parallel workers to pay off: on a 100-row data
+  set, 10 workers were slower than one. The fits use no random numbers,
+  so the result is the same either way. `0` always uses the plan; `Inf`
+  never does.
 
 ## Value
 

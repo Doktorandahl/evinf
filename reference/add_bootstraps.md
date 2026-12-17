@@ -71,7 +71,7 @@ top of a future plan. Set the plan once for your session and leave
 
     future::plan(future::multisession, workers = 8)
     progressr::handlers(global = TRUE)   # opt in to progress bars
-    model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 1000)
+    model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 1000)
 
 Any `future` backend works (`multisession`, `cluster`, `callr`, a HPC
 batchtools plan, ...). As a convenience `multicore = TRUE` sets a
@@ -111,11 +111,9 @@ a single fixed plan.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.
+data(sim_evzinb)
+model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 model <- add_bootstraps(model, 5)
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 3 of 10 bootstrap replicates; consider widening c.lim.
 # }
 ```

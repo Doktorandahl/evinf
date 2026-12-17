@@ -16,7 +16,8 @@ evinf_pmap(
   seed,
   label = "bootstrap",
   verbose = FALSE,
-  chunk_size = NULL
+  chunk_size = NULL,
+  sequential = FALSE
 )
 ```
 
@@ -62,6 +63,13 @@ evinf_pmap(
   L'Ecuyer stream (verified empirically: derived from the element's
   position in `.x`, not the chunk it lands in), so results are identical
   across chunk sizes for the same `seed`.
+
+- sequential:
+
+  If `TRUE`, map with [`lapply()`](https://rdrr.io/r/base/lapply.html)
+  in this process, whatever the plan, with no futures and no progress
+  bar (round13g C1). Only for a `.f` that draws no random numbers: the
+  per-element streams of `seed` are not set up.
 
 ## Value
 

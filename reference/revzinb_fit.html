@@ -79,17 +79,66 @@ instead of a bare vector/list.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">genevzinb2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>, data<span class="op">=</span><span class="va">genevzinb2</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>C_EV equalled the upper candidate endpoint (173) in 2 of 5 bootstrap replicates; consider widening c.lim.</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span><span class="op">~</span><span class="va">x1</span><span class="op">+</span><span class="va">x2</span><span class="op">+</span><span class="va">x3</span>, data<span class="op">=</span><span class="va">sim_evzinb</span>, n_bootstraps <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="fu">revzinb_fit</span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1] 179   0 182   0  90   8 187   0  41   0   0   0  88   3 170   0   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [19] 171   0   0  15   0   0   0  29   0   0   0   6   0   0   0   0   0 190</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [37]   0   0   0   0 215   0   0   0   0   0 180   0   0   0  53  37   0 220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [55]   0   3   0 182   0   0   0 287   0   7 217   0   0  26 119   0   0  52</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [73]   0   0   0   0   0   0   0  12   0   0   0  49   0   0   5   0   0   0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [91]   0 220 207 553  56   0   0   0 187   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    [1]   0   2   0   0   4   9   4   6  11   0  31  11   2   2   0   2   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [19]  10  52  10   2   0   2   0   4   0   0   2   0  10   4   1   5   0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [37]  15   0   0   0   0   4   5  13   1   1   0   3   4   6   6   9   3   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [55]   1 237   0   0   4   1   2   2   0  67   1   0   0  33   6  12   9   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [73]   0   2   0   3   7  74   3   7   4   1 201   0   2   3   0   4  10   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [91]   0   9   8   5  79  11   0   0   0   0   0   1   1   5   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [109]   0  11   0   3   0   0   0   9  54   1   2   0   1  25   1   9   1   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [127]   4   2   7   0  53   1  12   1   0   0  68   4   4   0   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [145]   3   0   5   0   0   0   9  14  79   0   3   1  14   2   0  10   1   4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [163]   0   7   0 255   1   0   2  10   1   3   0   0   3   1   0   4   0   6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [181]   0   0   2   0   1   5   6   1   0   1   1   0   0   0   4  10  23   5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [199]   2   0  36   0   0  12   0   0   2   2   0   0   1   3   0   4   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [217]  54   3   0   0   0   3   1   7   0  67   3   0  52   0   0   0   1  12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [235]   6   4   2   0   4   0   0   0   0   4  17   1   0   2  11   0   5   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [253]   1   1   0  16   0   0   1   0   2   0   0   0  10   5   2   0   2   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [271]   0   0   0   5   1   0   1   3   0   5   2   0  56   0   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [289]   0   0   1   1   0   0  10   6  13   5   1   0   3   0   3   0   0  11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [307]  12   1   1  13   2   0   2   0   4   8   0   3   0   0   1   4   3   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [325]   3   3   0   2  11   0   1   1   1   4   0   5   4   7   0   0   0   7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [343]   4   2   0   0   0   1   0   8   8   0   1   3  18  17   0   1   0 128</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [361]   0   6   0  13   0   5  14  55   0   0   2   1   3   7  52   2   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [379]   1   0  19  12   6   3   2   0   4   5   0   6  12  10   0   0   3   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [397]   9   2   0   3   0   3   3   0   5   0   0   7  91   0   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [415]   0   4   1   0   0   1   1   0   4   0   4   1   0   2   1   4   1  84</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [433]   0   0   0  13   1   4   1   0   0  18   0   0   2   0   1   1   4   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [451]   4   1   0   0   1   0   0   0   1   6   3  35   0   2   2   0 153   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [469]   1   0   3   4   3   0   0   3   2   0 115  16   1   0   0   1 155   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [487]   0   3   1   9  88   0   1   0  70   1   2   1   1   1   0   7   0   4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [505]   0   7   1   2 300   0   2   2  54   0   4   2   2   2   2   0   2   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [523]   0  11   0   0   3   0   6   0   4  15   7   0  55   0   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [541]   0   0   3   3   7   0   5   3   5   0   0   0   0   2   2   3   0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [559]   5   2  56   0 217  11   0   5   0   0   0  13   5  11   0   0   0 748</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [577]   0   0   0   0   3   0   0   0   1   4  17   8   4   3   1   4  11   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [595]   1   0   0   5   3   0   0  11  11   6  71   1   0   1   2   1   0  22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [613]   2   6   3   0   9   1   1   0   2   1  51  25  18   5  63   0   1   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [631]   5   9   0  10   0   0   0   3   2   3   1   3   5   0   0   3   0   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [649]   3   0   2   0   3   5   0   1   4   3   3   5   3   9   5   0   2   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [667]   0   0   5   2   0   0   0   6  12   0   0   0   2   0   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [685]   3   0   3   4   0   0 124   0   5   0  11   2   1 108   0   2   0   9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [703]  13   0   0   0   0   1   1   3   2   0   1   0   1   0   8   2   2   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [721]  15   1   1  14   0   0   0 339   0   2   7  12   0   0   0   0   7   7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [739]   5   0   0   3   7   0   1   3 130  55  11   9   3   3   0   0   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [757]  51   1   5   3   4   0  16   1   2   6   7   8   0   2   9   0   0  15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [775]   0 154  52   4   4  10   2  12   0   0  27   0   0   3   2   2   0  51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [793]   4   3   3   2   2   2   0   8   0   0   0   0   0   1   1   0   6   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [811]   0   5  19   1   0   0   0   2   0   0   0   0   0   0   3   1   0   5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [829]   0   2   4 319  10   1   0   4  61   8   2   5  60   1   0   0   0   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [847]   2  19   5   3  12   0   0   5   1   5   2   4   3   0   4   6   0   3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [865]   9 144   2   0   3   1  14   3  16   0   0  12   8   2   2   0   1   5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [883]   0   3   9   1   2   1   1   5   0   5   5   0   5  10   1   3   2   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [901]   0   2   1   1   2   2   2   0   5   1   0   4   0   9  98   0   2   8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [919]  15   2   0  26   1   0   0   0   7   3   2   8   0   2   5   1   2  18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [937]   0   0   0   0   2   2   0   2   4   0  12 125   0   3   6   2  14   0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [955]   0   1   0   0   0   0   0   3   1   0   0  12  21   1  16   3   3  14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [973]   1   1   0   5   0   3  20   4   3  17   2  25   0  86   4   6   0   1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [991]   0   1  55   7   2   2   3   0   0   1</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

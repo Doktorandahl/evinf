@@ -85,6 +85,25 @@ for submission.
 
 ### Bug fixes
 
+- **[`compare_models()`](../reference/compare_models.md) results are
+  30-50 times smaller** (round 13g). Each competitor replicate carried
+  its fitting function and resampled data in `$call`, and (for `pscl`
+  fits) `zeroinfl()`’s whole frame with its model frame in `$terms`; the
+  model was also stored twice (`$evzinb`). On `genevzinb2` with 1000
+  bootstraps a default comparison took 874 MB (138 MB as `.rds`) and one
+  with all five families 7.4 GB; it now takes 26.5 MB (7 MB) and 157 MB
+  (32 MB), and [`compare_models()`](../reference/compare_models.md) runs
+  5-17 times faster on 10 workers. A competitor’s `$call` now names the
+  function
+  ([`pscl::zeroinfl`](https://rdrr.io/pkg/pscl/man/zeroinfl.html), …)
+  and the data the model was fitted with, so
+  [`update()`](https://rdrr.io/r/stats/update.html) on it refits on that
+  data (on a winsorised or razorised competitor, pass
+  `data = cmp$<name>$data`); its terms enclose the model formula’s
+  environment; `cmp$evzinb` still returns the model. Coefficients,
+  log-likelihoods and out-of-bag statistics are unchanged (round13g
+  B1-B4).
+
 - `c_search = "ascent"` no longer stops with “log-likelihood is NaN or
   infinite for all tested values of c” on data with no extreme tail
   (such as plain negative-binomial data under the wide default `c.lim`).
@@ -261,6 +280,53 @@ for submission.
   fix unhid it (round11 B1 follow-up).
 
 ### New features
+
+- **New example data, `sim_evzinb` and `sim_evinb`** (round 13g). 1000
+  draws each from an EVZINB and an EVINB model with known true
+  parameters, documented in their help pages: covariates `x1`, `x2`
+  (normal), `x3` (binary), a factor `g` with no effect, and an
+  `exposure` for `offset(log(exposure))` in the count component. The
+  data-generating process lives in code,
+  `evinf_bench_data(scenario = "example")`, and `data-raw/` reproduces
+  both data sets. Every example, the README and the pkgdown reference
+  use them instead of `genevzinb2` (round13g A1-A5).
+
+- [`evinf_bench_data()`](../reference/evinf_bench_data.md) gains
+  `model = c("evzinb", "evinb")`, `scenario = c("bench", "example")`,
+  `params` (overrides any true parameter) and `latent` (adds the true
+  state). Its default `seed` is now `1`, so a call without a seed is
+  reproducible; `seed = NULL` keeps the old behaviour.
+  `evinf_bench_data(n, seed)` returns exactly what it did (round13g A1).
+
+- **`genevzinb` and `genevzinb2` are superseded** by `sim_evzinb` and
+  `sim_evinb` (round 13g). They stay in 1.0.0, documented as superseded,
+  and will be removed in 1.1.0. Unlike the new data, they come with no
+  record of how they were generated (round13g A6).
+
+- When the runtime probe of a bootstrap run projects more than 10
+  minutes for the remaining replicates,
+  [`evzinb()`](../reference/evzinb.md) /
+  [`evinb()`](../reference/evinb.md) give one message, even with
+  `verbose = FALSE`: the projected time, the number of workers, the
+  replicates’ `C_EV` search, and the ways to shorten the run (more
+  workers through
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html),
+  fewer bootstraps, and, when `c_boot_search = "window"` is in use,
+  `c_boot_search = "ascent"`, with the speed-up measured on one
+  replicate of this run). The projection under a parallel plan was about
+  `min(4, workers)` times too short: the four probe replicates run at
+  the same time there, and their wall time was divided by four before
+  the projection divided by the workers (round13g D1).
+
+- [`evinf_control()`](../reference/evinf_control.md) gains
+  `c_profile_parallel_min` (default 0.05 s). When the warm-start ascent
+  of `c_search = "profile"` took less than that, the search runs in the
+  calling process whatever the
+  [`future::plan()`](https://future.futureverse.org/reference/plan.html):
+  its fits are then too cheap for workers to pay off (on `genevzinb2`,
+  10 workers were slower than one). The fits draw no random numbers, so
+  the result is [`identical()`](https://rdrr.io/r/base/identical.html)
+  either way (round13g C1).
 
 - [`evinf_control()`](../reference/evinf_control.md) gains `c_search`.
   The default, `"ascent"`, is the existing algorithm, unchanged: EM

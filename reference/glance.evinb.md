@@ -58,15 +58,14 @@ phase.
 
 ``` r
 # \donttest{
-data(genevzinb2)
-model <- evinb(y~x1+x2+x3,data=genevzinb2, n_bootstraps = 5)
-#> evinf: using a data-driven candidate range for C_EV: [30, 173]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
-#> Warning: C_EV equalled the upper candidate endpoint (173) in 3 of 5 bootstrap replicates; consider widening c.lim.
+data(sim_evinb)
+model <- evinb(y~x1+x2+x3,data=sim_evinb, n_bootstraps = 5)
+#> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 glance(model)
 #> # A tibble: 1 × 25
 #>    nobs sum_weights  npar family    alpha parameter   aic   bic logLik converged
 #>   <int>       <dbl> <int> <chr>     <dbl>     <dbl> <dbl> <dbl>  <dbl> <lgl>    
-#> 1   100         100    14 nbinom/m…  10.3       170  547.  584.  -260. TRUE     
+#> 1  1000        1000    14 nbinom/m… 0.741        50 5458. 5527. -2715. TRUE     
 #> # ℹ 15 more variables: c_converged <lgl>, n_above_c <int>, n_em_steps <int>,
 #> #   min_alpha_pl <dbl>, n_bootstraps <int>, n_failed_bootstraps <int>,
 #> #   n_degenerate_bootstraps <int>, n_c_on_boundary <int>,

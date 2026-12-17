@@ -138,15 +138,24 @@ Compare against negative-binomial and ZINB alternatives.
 
 ## Data
 
+- [`sim_evzinb`](sim_evzinb.md) : Simulated example data from an EVZINB
+  model
+- [`sim_evinb`](sim_evinb.md) : Simulated example data from an EVINB
+  model
 - [`hks`](hks.md) : Replication data for Hultman, Kathman, and
   Shannon (2013) United Nations Peacekeeping and Civilian Protection in
   Civil War
+- [`evinf_bench_data()`](evinf_bench_data.md) : Simulate data from an
+  EVZINB or EVINB model with known true parameters
+
+## Superseded
+
+Kept in 1.0.0 and removed in 1.1.0; use sim_evzinb / sim_evinb.
+
 - [`genevzinb`](genevzinb.md) : Simulated data from the EVZINB
-  distribution
+  distribution (superseded)
 - [`genevzinb2`](genevzinb2.md) : Simulated data from the EVZINB
-  distribution
-- [`evinf_bench_data()`](evinf_bench_data.md) : Synthetic data from an
-  EVZINB model with known true parameters
+  distribution (superseded)
 
 ## Estimation internals
 
