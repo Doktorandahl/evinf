@@ -83,7 +83,7 @@ rgpd_disc <- function(n, u, kappa, alpha) {
   floor((u - kappa) + kappa * stats::runif(n)^(-1 / alpha))
 }
 
-# --- tail summaries (round15 E4) -------------------------------------------
+# --- tail summaries (round15 E3) -------------------------------------------
 #
 # The point predictions use summaries of the continuous EV-state law. For
 # the Pareto (kappa = u) they are closed form: E[1/Y] = alpha / (u (alpha +

@@ -15,7 +15,7 @@
 #'   offset) enters \eqn{\mu_{NB}}.
 #' @param par List of estimated parameters with elements \code{Beta.NB} and
 #'   \code{Beta.PL}, and \code{Beta.Scale} for an \code{ev = "gpd"} fit
-#'   (whose tail summaries are then those of the GPD; round 15 E4).
+#'   (whose tail summaries are then those of the GPD; round 15 E3).
 #' @param props Numeric matrix \eqn{n \times 3} of prior state probabilities
 #'   (zero, count, extreme-value), as returned in \code{par.mat$Props}.
 #' @param c_ev The estimated extreme-value threshold \eqn{C_{EV}}.
@@ -57,7 +57,7 @@ em_fitted_values <- function(x_obj, par, props, c_ev,
     )
     median.pl.vec <- c_ev * 2^(1 / alpha.pl.clamped)
   } else {
-    # round15 E4: the continuous GPD EV state, Y = C_EV + kappa (e^T - 1),
+    # round15 E3: the continuous GPD EV state, Y = C_EV + kappa (e^T - 1),
     # T ~ Exp(alpha): mean C_EV + kappa / (alpha - 1), median C_EV + kappa
     # (2^(1/alpha) - 1), and the harmonic / geometric means by quadrature
     # (evinf_gpd_tail_correction()). Each is the Pareto's at kappa = C_EV.

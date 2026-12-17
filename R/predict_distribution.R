@@ -17,12 +17,12 @@
 .evinf_predict_types_evzinb <- c(
   'harmonic', 'explog', 'counts', 'pareto_alpha', 'zi', 'evinf',
   'count_state', 'states', 'all', 'quantile',
-  'distribution', 'exceedance', 'draws'
+  'distribution', 'exceedance', 'draws', 'ev_params'
 )
 .evinf_predict_types_evinb <- c(
   'harmonic', 'explog', 'counts', 'pareto_alpha', 'evinf',
   'count_state', 'states', 'all', 'quantile',
-  'distribution', 'exceedance', 'draws'
+  'distribution', 'exceedance', 'draws', 'ev_params'
 )
 
 # round11 A5: which of predict()'s type-specific formals are meaningful for
@@ -45,7 +45,8 @@
   quantile     = c("quantile", "keep"),
   distribution = c("support", "max_support", "format", "keep"),
   exceedance   = c("threshold", "keep"),
-  draws        = c("n_draws", "parameter_uncertainty", "seed", "keep")
+  draws        = c("n_draws", "parameter_uncertainty", "seed", "keep"),
+  ev_params    = "keep"
 )
 
 .evinf_predict_universal_args <- c(
@@ -130,6 +131,14 @@ evinf_predict_dispatch <- function(object, newdata, type, pred, quantile,
     return(evinf_predict_exceedance(
       object, newdata = newdata, threshold = threshold, confint = confint,
       conf_level = conf_level, multicore = multicore, ncores = ncores,
+      return_bootstraps = return_bootstraps, exclude_degenerate = exclude_degenerate,
+      keep = keep, evzinb = evzinb, ci_type = ci_type
+    ))
+  }
+  if (identical(type, 'ev_params')) {
+    return(evinf_predict_ev_params(
+      object, newdata = newdata, confint = confint, conf_level = conf_level,
+      multicore = multicore, ncores = ncores,
       return_bootstraps = return_bootstraps, exclude_degenerate = exclude_degenerate,
       keep = keep, evzinb = evzinb, ci_type = ci_type
     ))
@@ -245,11 +254,14 @@ evinf_predict_distribution <- function(object, newdata, support = NULL,
 # column) of point estimates from one evinf_dist_params() result; this runs
 # it once on `object` for the point estimate and, if `confint`, once per
 # usable bootstrap replicate for the interval.
+# round15 E4: `params` builds fn's argument from a fit (evinf_dist_params(),
+# or evinf_ev_params() for type = "ev_params").
 evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
                                  conf_level, multicore, ncores,
                                  return_bootstraps, exclude_degenerate, evzinb,
-                                 ci_type = "percentile") {
-  p <- evinf_dist_params(object, newdata = newdata, is_zinb = evzinb)
+                                 ci_type = "percentile",
+                                 params = evinf_dist_params) {
+  p <- params(object, newdata = newdata, is_zinb = evzinb)
   est <- fn(p)
   if (!is.matrix(est)) {
     est <- matrix(est, ncol = 1)
@@ -270,6 +282,7 @@ evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
       boots,
       evinf_boot_ci_one,
       newdata = newdata, fn = fn, col_names = col_names, evzinb = evzinb,
+      params = params,
       seed = object$boot_seeds[[1]] %||% 1L, label = "predict bootstrap"
     )
   })
@@ -295,8 +308,9 @@ evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
 # so the mapped function encloses nothing but the evinf namespace. `fn`
 # arrives through `...`, so it must not enclose large objects either -- see
 # evinf_quantile_fn() / evinf_exceedance_fn().
-evinf_boot_ci_one <- function(b, newdata, fn, col_names, evzinb) {
-  pb <- evinf_dist_params(b, newdata = newdata, is_zinb = evzinb)
+evinf_boot_ci_one <- function(b, newdata, fn, col_names, evzinb,
+                              params = evinf_dist_params) {
+  pb <- params(b, newdata = newdata, is_zinb = evzinb)
   eb <- fn(pb)
   if (!is.matrix(eb)) {
     eb <- matrix(eb, ncol = 1)
@@ -429,4 +443,38 @@ evinf_predict_draws <- function(object, newdata, n_draws, parameter_uncertainty,
   out <- evinf_bind_keep(out, newdata, keep, idx = idx)
   attr(out, "seed") <- rng_state
   out
+}
+
+# round15 E4 (D8): the EV state's parameters per row -- the tail index
+# alpha (unclamped, as fitted), the GPD scale kappa (C_EV for ev =
+# "pareto"), kappa / C_EV, and the EVT shape xi = 1 / alpha and scale
+# sigma = kappa / alpha of the exceedances Y - C_EV. summary()'s derived
+# block (round15 F4) uses the same function.
+evinf_ev_params <- function(object, newdata = NULL, is_zinb = NULL) {
+  alpha <- fitted_alpha_from_evzinb(object, newdata = newdata)$pareto_alpha
+  kappa <- fitted_kappa_from_evzinb(object, newdata = newdata) %||%
+    rep(object$coef$C, length(alpha))
+  cbind(alpha = alpha, kappa = kappa, kappa_ratio = kappa / object$coef$C,
+        xi = 1 / alpha, sigma = kappa / alpha)
+}
+
+evinf_ev_params_fn <- function(dp) dp
+
+#' The EV state's parameters per row, with optional bootstrap CI (round15 E4)
+#' @noRd
+evinf_predict_ev_params <- function(object, newdata, confint, conf_level,
+                                    multicore, ncores, return_bootstraps,
+                                    exclude_degenerate, keep, evzinb,
+                                    ci_type = "percentile") {
+  if (is.null(newdata)) {
+    newdata <- object$data$data
+  }
+  res <- evinf_boot_ci_matrix(
+    object, newdata, evinf_ev_params_fn,
+    c("alpha", "kappa", "kappa_ratio", "xi", "sigma"), confint, conf_level,
+    multicore, ncores, return_bootstraps, exclude_degenerate, evzinb, ci_type,
+    params = evinf_ev_params
+  )
+  out <- evinf_bind_keep(res$out, newdata, keep)
+  if (return_bootstraps) list(ci = out, bootstraps = res$bootstraps) else out
 }

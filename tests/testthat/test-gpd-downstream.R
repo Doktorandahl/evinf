@@ -137,7 +137,7 @@ cpp_resp <- function(m) {
   if (evinb) r[, -1] else r
 }
 
-test_that("the R E-step's GPD branch equals the C++ E-step (round15 E2)", {
+test_that("the R E-step's GPD branch equals the C++ E-step (round15 E1)", {
   fits <- gpd_family_fits()
   fits$at_floor <- gpd_ds_fit(formula_scale = ~ 1)
   for (nm in names(fits)) {
@@ -154,7 +154,7 @@ test_that("the R E-step's GPD branch equals the C++ E-step (round15 E2)", {
   expect_lt(max(abs(as.matrix(m$resp) - cpp_resp(m))), 1e-12)
 })
 
-test_that("classify_states()/state_table() take a gpd fit (round15 E2)", {
+test_that("classify_states()/state_table() take a gpd fit (round15 E1)", {
   for (m in gpd_family_fits()) {
     cs <- classify_states(m)
     post <- as.matrix(m$resp)
@@ -180,7 +180,7 @@ test_that("classify_states()/state_table() take a gpd fit (round15 E2)", {
                tolerance = 1e-12)
 })
 
-test_that("simulate()/revzinb_fit()/revinb_fit() draw the GPD EV state (round15 E3)", {
+test_that("simulate()/revzinb_fit()/revinb_fit() draw the GPD EV state (round15 E2)", {
   fits <- gpd_family_fits()
   for (nm in names(fits)) {
     m <- fits[[nm]]
@@ -232,7 +232,7 @@ gpd_tail_ref <- function(u, kappa, alpha) {
     explog = exp(num(function(t) t + log(kappa + (u - kappa) * exp(-t)))))
 }
 
-test_that("the GPD harmonic and geometric means match integrate() (round15 E4)", {
+test_that("the GPD harmonic and geometric means match integrate() (round15 E3)", {
   grid <- expand.grid(u = c(1, 50, 1000), r = c(0.1, 0.5, 3, 100, 1000),
                       alpha = c(0.01, 0.3, 1, 5, 500))
   for (i in seq_len(nrow(grid))) {
@@ -252,7 +252,7 @@ test_that("the GPD harmonic and geometric means match integrate() (round15 E4)",
   expect_equal(evinf:::evinf_gpd_explog(50, 50, a), 50 * exp(1 / a), tolerance = 1e-14)
 })
 
-test_that("predict()/fitted()/residuals() take a gpd fit (round15 E4)", {
+test_that("predict()/fitted()/residuals() take a gpd fit (round15 E3)", {
   fits <- gpd_family_fits()
   fits$boot <- gpd_ds_fit(bootstrap = TRUE)
   types <- c("harmonic", "explog", "counts", "pareto_alpha", "evinf", "states", "all")
@@ -316,4 +316,45 @@ test_that("predict()/fitted()/residuals() take a gpd fit (round15 E4)", {
       expect_no_error(predict(m, type = "harmonic", confint = TRUE, pred = "bootstrap_median"))
     }
   }
+})
+
+test_that("predict(type = 'ev_params') gives alpha, kappa, kappa/C, xi, sigma (round15 E4)", {
+  cols <- c("alpha", "kappa", "kappa_ratio", "xi", "sigma")
+  m <- gpd_ds_fit(bootstrap = TRUE)
+  ep <- predict(m, type = "ev_params")
+  expect_named(ep, cols)
+  a <- exp(drop(cbind(1, m$data$x.pl) %*% m$coef$Beta.PL))
+  k <- m$coef$C * exp(drop(cbind(1, m$data$x.sc) %*% m$coef$Beta.Scale))
+  expect_equal(ep$alpha, a, ignore_attr = TRUE)
+  expect_equal(ep$kappa, k, ignore_attr = TRUE)
+  expect_equal(ep$kappa_ratio, k / m$coef$C, ignore_attr = TRUE)
+  expect_equal(ep$xi, 1 / a, ignore_attr = TRUE)
+  expect_equal(ep$sigma, k / a, ignore_attr = TRUE)
+  # newdata, keep =, and bootstrap intervals that bracket the estimate.
+  nd <- m$data$data[c(4, 8), ]
+  nd$id <- c("a", "b")
+  epn <- predict(m, newdata = nd, type = "ev_params", keep = "id")
+  expect_identical(epn$id, c("a", "b"))
+  expect_equal(epn$kappa, ep$kappa[c(4, 8)])
+  ci <- predict(m, type = "ev_params", confint = TRUE)
+  expect_named(ci, c(cols, paste0(rep(cols, each = 2), c("_lo", "_hi"))), ignore.order = TRUE)
+  expect_true(all(ci$kappa_lo <= ci$kappa_hi))
+  boots <- evinf:::evinf_usable_bootstraps(m)
+  kb <- vapply(boots, function(b) b$coef$C * exp(sum(c(1, m$data$x.sc[1, ]) * b$coef$Beta.Scale)),
+               numeric(1))
+  expect_equal(ci$kappa_lo[1], unname(stats::quantile(kb, 0.025)))
+  expect_equal(ci$kappa_hi[1], unname(stats::quantile(kb, 0.975)))
+  # A Pareto fit: the same columns, kappa = C_EV.
+  p <- fit_evzinb_fast(bootstrap = FALSE)
+  pp <- predict(p, type = "ev_params")
+  expect_named(pp, cols)
+  expect_identical(pp$kappa, rep(p$coef$C, nrow(pp)))
+  expect_identical(pp$kappa_ratio, rep(1, nrow(pp)))
+  expect_equal(pp$alpha, predict(p, type = "pareto_alpha"), ignore_attr = TRUE)
+  # evinb
+  mi <- gpd_ds_fit(fn = evinf::evinb, data = evinf::sim_evinb)
+  expect_equal(predict(mi, type = "ev_params")$kappa,
+               evinf:::evinf_dist_params(mi)$kappa)
+  # The argument check knows the type.
+  expect_warning(predict(m, type = "ev_params", threshold = 3), "ignored")
 })

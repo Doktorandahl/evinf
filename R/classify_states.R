@@ -17,7 +17,7 @@
 # distribution) and forces y=0 rows to the zero state -- the count state
 # cannot produce a zero at all under a hurdle, mirroring the E-step override
 # in update_bfgs_fun() (src/evinf.cpp) exactly.
-# round15 E2: `kappa` (the per-row scale of an ev = "gpd" fit; NULL for
+# round15 E1: `kappa` (the per-row scale of an ev = "gpd" fit; NULL for
 # ev = "pareto") makes the evi density the discretised GPD.
 evinf_responsibilities <- function(y, mu_nb, alpha_nb, pl_alpha, C, prior,
                                    family = evinf_family(), kappa = NULL) {

@@ -291,7 +291,7 @@ em_fit <- function(y, x.obj, ini.val, control,
   fv <- em_fitted_values(x.obj, final.val, final.val$Props, c.pl.new,
                         model = model, floor = control$alpha_pl_floor %||% 0.01)
 
-  # round15 E2: the R E-step has a GPD branch (equal to the C++ E-step,
+  # round15 E1: the R E-step has a GPD branch (equal to the C++ E-step,
   # evinf_gpd_responsibilities(), to 1e-12), so both EV states share it.
   final.resp <- evinf_responsibilities(
     y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,

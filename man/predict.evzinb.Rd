@@ -8,7 +8,7 @@
   object,
   newdata = NULL,
   type = c("harmonic", "explog", "counts", "pareto_alpha", "zi", "evinf", "count_state",
-    "states", "all", "quantile", "distribution", "exceedance", "draws"),
+    "states", "all", "quantile", "distribution", "exceedance", "draws", "ev_params"),
   pred = c("original", "bootstrap_median", "bootstrap_mean"),
   quantile = NULL,
   confint = FALSE,
@@ -35,7 +35,7 @@
 
 \item{newdata}{Optional new data (tibble) to produce predicted values from}
 
-\item{type}{Character string, 'harmonic' for the harmonic mean and 'explog' for exponentiated expected log, 'counts' for predicted count of the negative binomial component, 'pareto_alpha' for the predicted pareto alpha value, 'states' for the predicted component states (prior), 'count_state' for predicted probability of the count state, 'evinf' for predicted probability of the pareto state,'zi' for the predicted probability of the zero state, 'all' for all predicted values, 'quantile' for quantile prediction (scalar or vector, see `quantile`), 'distribution' for the full predictive distribution, 'exceedance' for exceedance probabilities (see `threshold`), and 'draws' for predictive draws (see `n_draws`).}
+\item{type}{Character string, 'harmonic' for the harmonic mean and 'explog' for exponentiated expected log, 'counts' for predicted count of the negative binomial component, 'pareto_alpha' for the predicted pareto alpha value, 'states' for the predicted component states (prior), 'count_state' for predicted probability of the count state, 'evinf' for predicted probability of the pareto state,'zi' for the predicted probability of the zero state, 'all' for all predicted values, 'quantile' for quantile prediction (scalar or vector, see `quantile`), 'distribution' for the full predictive distribution, 'exceedance' for exceedance probabilities (see `threshold`), 'draws' for predictive draws (see `n_draws`), and 'ev_params' for the EV state's parameters per row: the tail index `alpha`, the GPD scale `kappa` (`C_EV` for an `ev = "pareto"` fit), `kappa_ratio` (`kappa / C_EV`), and the shape `xi = 1/alpha` and scale `sigma = kappa/alpha` of the exceedances `Y - C_EV` in the usual EVT parametrisation.}
 
 \item{pred}{Type of prediction to be used, defaults to the original prediction from the fitted model, with alternatives being the bootstrapped median or mean. Note that bootstrap mean may yield infinite values, especially when doing quantile prediction}
 
@@ -76,14 +76,14 @@ restored on exit.}
 
 \item{seed}{(round10 H.5) `type = 'draws'` only: optional seed; the caller's `.Random.seed` is left untouched either way (same convention as `simulate()`).}
 
-\item{keep}{(round10 H.6) Optional character vector of `newdata` column names to carry into the result (a join key for panel data); supported for `type` in `'quantile'` (vector), `'distribution'` (`format = 'long'`), `'exceedance'` and `'draws'`.}
+\item{keep}{(round10 H.6) Optional character vector of `newdata` column names to carry into the result (a join key for panel data); supported for `type` in `'quantile'` (vector), `'distribution'` (`format = 'long'`), `'exceedance'`, `'draws'` and `'ev_params'`.}
 
 \item{clamp_alpha_pl}{(round11 A4) `type = 'explog'` (and `'all'`) only: `FALSE` (default) uses the fitted `alpha_pl` as-is and warns below 0.1; `TRUE` clamps at 0.1; a positive number clamps there instead. Exempt from the global `alpha_pl_floor` (which stays in force for `'harmonic'`/`'quantile'`). The clamp used is recorded as a `"clamp_alpha_pl"` attribute on the result.}
 
 \item{...}{Not used; any name here is an unknown argument and errors (round11 A5), naming the valid arguments for the requested `type`. A known argument supplied for a `type` it does nothing for (e.g. `threshold` with `type = "harmonic"`) warns instead, since it has a named formal below and never reaches here.}
 }
 \value{
-A vector of predicted values for type 'harmonic', 'explog', 'counts', 'pareto_alpha','zi','evinf', 'count_state', and 'quantile' (scalar), or a tibble for type 'states', 'all', 'quantile' (vector), 'distribution' (`format = 'long'`), 'exceedance', 'draws', or if confint=T; a matrix for 'distribution' with `format = 'matrix'`.
+A vector of predicted values for type 'harmonic', 'explog', 'counts', 'pareto_alpha','zi','evinf', 'count_state', and 'quantile' (scalar), or a tibble for type 'states', 'all', 'quantile' (vector), 'distribution' (`format = 'long'`), 'exceedance', 'draws', 'ev_params', or if confint=T; a matrix for 'distribution' with `format = 'matrix'`.
 }
 \description{
 Predictions from evzinb object
