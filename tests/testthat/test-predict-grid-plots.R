@@ -105,14 +105,14 @@ test_that("predict_grid(confint = TRUE) is finite and brackets the estimate on s
   skip_on_cran()
   data(sim_evzinb, package = "evinf", envir = environment())
   ctrl <- evinf_control(c_search = "ascent")
-  fits <- list(
+  fits <- suppressMessages(list(
     offset = evzinb(y ~ x1 + x2 + x3 + g + offset(log(exposure)),
                     data = sim_evzinb, n_bootstraps = 30, boot_seed = 1,
                     multicore = FALSE, control = ctrl),
     plain = evzinb(y ~ x1 + x2 + x3 + g, data = sim_evzinb,
                    n_bootstraps = 30, boot_seed = 1, multicore = FALSE,
                    control = ctrl)
-  )
+  ))
   for (nm in names(fits)) {
     for (v in c("x1", "g")) {
       g <- predict_grid(fits[[nm]], v, type = "harmonic", n = 10, confint = TRUE)
