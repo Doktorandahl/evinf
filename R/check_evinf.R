@@ -11,6 +11,24 @@
 #' \code{\link{evinf_control}}), and, for the block bootstrap schemes, the
 #' out-of-bag row fraction.
 #'
+#' For an \code{evinf_family(ev = "gpd")} fit (round 15) four more rows follow:
+#' \itemize{
+#'   \item the scale \eqn{\kappa_i} at its floor (\code{kappa_floor} in
+#'     \code{\link{evinf_control}}; a warning, saying whether the rows at the
+#'     floor include exceedances \eqn{y \ge C_{EV}} or only rows below
+#'     \eqn{C_{EV}}, which never enter the EV likelihood but share the floor);
+#'   \item the scale at its ceiling (\code{kappa_ceiling}; a note: the EV tail
+#'     is then close to geometric);
+#'   \item an EV-state mass at \eqn{C_{EV}},
+#'     \eqn{P(Y = C_{EV} \mid EV) = 1 - (\kappa_i/(\kappa_i + 1))^{\alpha_i}},
+#'     above 0.25 for any row (a note);
+#'   \item a flat \eqn{C_{EV}} profile (a note): the candidates of the stored
+#'     exact profile within 1.92 log-likelihood units of its maximum (the 95\%
+#'     profile-likelihood interval, \eqn{\chi^2_1(0.95)/2}) span more than a
+#'     factor of 1.5 in \eqn{C_{EV}}. Checked only when an exact profile is
+#'     stored (\code{c_search = "profile"}, the default).
+#' }
+#'
 #' @param object A fitted \code{evzinb} / \code{evinb} model.
 #' @return A classed tibble (\code{"evinf_check"}) with columns \code{check},
 #'   \code{status} (\code{"ok"}, \code{"note"} or \code{"warning"}) and
@@ -31,7 +49,6 @@
 #' check_evinf(model)
 #' }
 check_evinf <- function(object) {
-  evinf_require_pareto(object, "check_evinf()")  # round14: until round 15
   if (!inherits(object, c("evzinb", "evinb"))) {
     stop("`object` must be a fitted evzinb / evinb model.", call. = FALSE)
   }
@@ -193,9 +210,114 @@ check_evinf <- function(object) {
         })
   }
 
+  # --- The GPD EV state (round15 G1) ----------------------------------------
+  # Only for an ev = "gpd" fit, so a Pareto fit's report is unchanged.
+  if (evinf_is_gpd(object)) {
+    for (r in evinf_check_gpd_rows(object)) add(r$check, r$status, r$detail)
+  }
+
   out <- dplyr::bind_rows(rows)
   class(out) <- c("evinf_check", class(out))
   out
+}
+
+# round15 G1: check_evinf()'s rows for an ev = "gpd" fit -- the scale at its
+# floor or ceiling, the EV mass at C_EV, and a flat C_EV profile.
+evinf_check_gpd_rows <- function(object) {
+  out <- list()
+  add <- function(check, status, detail) {
+    out[[length(out) + 1L]] <<- list(check = check, status = status, detail = detail)
+  }
+  ep <- evinf_ev_params(object)
+  kr <- ep[, "kappa_ratio"]
+  C <- object$coef$C
+  y <- object$data$y
+  kf <- object$control$kappa_floor %||% 0.1
+  kc <- object$control$kappa_ceiling %||% 1e3
+
+  # The floor (the same 1% tolerance as the fit's kappa_at_floor flag). It
+  # binds on every row, so covariate values of rows below C_EV, which never
+  # enter the EV likelihood, can reach it.
+  at_floor <- kr <= kf * 1.01
+  if (any(at_floor)) {
+    n_exc <- sum(at_floor & y >= C)
+    add("GPD scale (kappa) above its floor", "warning", paste0(
+      sum(at_floor), " row", if (sum(at_floor) != 1) "s have" else " has",
+      " kappa / C_EV at the floor (kappa_floor = ", kf, "); ",
+      if (n_exc > 0) {
+        paste0(n_exc, " of them ", if (n_exc != 1) "are exceedances" else "is an exceedance",
+               " (y >= C_EV), so the floor binds in the EV likelihood itself")
+      } else {
+        paste0("none of them is an exceedance (y >= C_EV): the floor is reached ",
+               "through the covariate values of rows that never enter the EV ",
+               "likelihood")
+      },
+      ". Consider a larger lower limit for C_EV (c.lim in evinf_control()) or ",
+      "a smaller kappa_floor."))
+  } else {
+    add("GPD scale (kappa) above its floor", "ok", paste0(
+      "min kappa / C_EV = ", signif(min(kr), 3), ", above kappa_floor = ", kf, "."))
+  }
+
+  at_ceiling <- kr >= kc / 1.01
+  if (any(at_ceiling)) {
+    add("GPD scale (kappa) below its ceiling", "note", paste0(
+      "The EV tail is close to geometric (exponential); the scale is at ",
+      "kappa_ceiling (kappa / C_EV = ", kc, ") for ", sum(at_ceiling), " row",
+      if (sum(at_ceiling) != 1) "s", ". Compare with the Pareto fit ",
+      "(lr_test(restrict = \"pure_pareto\")) and with a count-only model ",
+      "(compare_models())."))
+  } else {
+    add("GPD scale (kappa) below its ceiling", "ok", paste0(
+      "max kappa / C_EV = ", signif(max(kr), 3), ", below kappa_ceiling = ", kc, "."))
+  }
+
+  # P(Y = C_EV | EV state) = 1 - (kappa / (kappa + 1))^alpha: the spike at
+  # the threshold.
+  mass <- -expm1(ep[, "alpha"] * log(ep[, "kappa"] / (ep[, "kappa"] + 1)))
+  add("EV-state mass at C_EV", if (any(mass > 0.25)) "note" else "ok", paste0(
+    "P(Y = C_EV | EV state) is at most ", signif(max(mass), 3),
+    if (any(mass > 0.25)) {
+      paste0(" (above 0.25 for ", sum(mass > 0.25), " row",
+             if (sum(mass > 0.25) != 1) "s", "): the EV state puts much of its ",
+             "mass on the threshold itself, which a heaped C_EV value can drive.")
+    } else {
+      ", at or below 0.25 for every row."
+    }))
+
+  fl <- evinf_flat_profile(object$c_profile, object$c_profile_type)
+  if (is.null(fl)) {
+    add("C_EV profile not flat", "note",
+        "No exact C_EV profile is stored (c_search = \"ascent\"); not checked.")
+  } else {
+    add("C_EV profile not flat", if (fl$flat) "note" else "ok", paste0(
+      "The C_EV candidates within 1.92 log-likelihood units of the maximum (a ",
+      "95% profile interval) span [", fl$lo, ", ", fl$hi, "], a factor of ",
+      signif(fl$ratio, 3),
+      if (fl$flat) {
+        paste0(" (> 1.5): the data barely identify C_EV, and the GPD scale and ",
+               "C_EV trade off against each other along this ridge.")
+      } else {
+        " (<= 1.5)."
+      }))
+  }
+  out
+}
+
+# The flat-profile rule (round15 G1): the stored exact-profile candidates
+# within qchisq(0.95, 1) / 2 = 1.92 log-likelihood units of the maximum span
+# more than a factor of 1.5 in C_EV. NULL without an exact profile.
+evinf_flat_profile <- function(profile, type = "exact", width = 1.92, factor = 1.5) {
+  if (is.null(profile) || !identical(type, "exact")) {
+    return(NULL)
+  }
+  p <- profile[is.finite(profile$loglik), , drop = FALSE]
+  if (!nrow(p)) {
+    return(NULL)
+  }
+  near <- p$c[p$loglik >= max(p$loglik) - width]
+  ratio <- max(near) / min(near)
+  list(flat = ratio > factor, lo = min(near), hi = max(near), ratio = ratio)
 }
 
 #' @export

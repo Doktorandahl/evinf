@@ -144,7 +144,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   m <- gpd_fit(bootstrap = TRUE)
   msg <- "not yet supported for ev = \"gpd\" fits \\(evinf 1.1.0 development\\)"
   calls <- list(
-    check_evinf = function() check_evinf(m),
     plot = function() plot(m),
     plot_c_profile = function() plot_c_profile(m)
   )

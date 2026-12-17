@@ -25,6 +25,25 @@ degenerate bootstrap replicates, start agreement (see \code{n_starts} in
 \code{\link{evinf_control}}), and, for the block bootstrap schemes, the
 out-of-bag row fraction.
 }
+\details{
+For an \code{evinf_family(ev = "gpd")} fit (round 15) four more rows follow:
+\itemize{
+  \item the scale \eqn{\kappa_i} at its floor (\code{kappa_floor} in
+    \code{\link{evinf_control}}; a warning, saying whether the rows at the
+    floor include exceedances \eqn{y \ge C_{EV}} or only rows below
+    \eqn{C_{EV}}, which never enter the EV likelihood but share the floor);
+  \item the scale at its ceiling (\code{kappa_ceiling}; a note: the EV tail
+    is then close to geometric);
+  \item an EV-state mass at \eqn{C_{EV}},
+    \eqn{P(Y = C_{EV} \mid EV) = 1 - (\kappa_i/(\kappa_i + 1))^{\alpha_i}},
+    above 0.25 for any row (a note);
+  \item a flat \eqn{C_{EV}} profile (a note): the candidates of the stored
+    exact profile within 1.92 log-likelihood units of its maximum (the 95\%
+    profile-likelihood interval, \eqn{\chi^2_1(0.95)/2}) span more than a
+    factor of 1.5 in \eqn{C_{EV}}. Checked only when an exact profile is
+    stored (\code{c_search = "profile"}, the default).
+}
+}
 \examples{
 \donttest{
 data(sim_evzinb)
