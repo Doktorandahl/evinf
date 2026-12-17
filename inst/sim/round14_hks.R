@@ -9,15 +9,18 @@
 # range, and B bootstrap replicates on a multisession plan of `workers`.
 #
 # Usage: Rscript inst/sim/round14_hks.R <B> <workers> <out.rds> [LIB]
+#        Rscript inst/sim/round14_hks.R summary <out.rds> [LIB]   (print only)
 
 a <- commandArgs(trailingOnly = TRUE)
+summary_only <- identical(a[1], "summary")
+if (summary_only) a <- c("0", "1", a[2], a[-(1:2)])
 B <- as.integer(a[1])
 workers <- as.integer(a[2])
 out <- a[3]
 if (length(a) >= 4) .libPaths(c(a[4], .libPaths()))
 suppressPackageStartupMessages(library(evinf))
 data(hks, package = "evinf")
-future::plan(future::multisession, workers = workers)
+if (!summary_only) future::plan(future::multisession, workers = workers)
 
 f <- osvAll ~ troopLag + policeLag + militaryobserversLag + epduration +
   lntpop + brv_AllLag_log + osvAllLagDum + incomp
@@ -28,6 +31,9 @@ specs <- list(
   gpdx = list(family = evinf_family(ev = "gpd"), formula_scale = fp)
 )
 
+if (summary_only) {
+  fits <- readRDS(out)
+} else {
 fits <- lapply(names(specs), function(nm) {
   s <- specs[[nm]]
   warn <- character(0)
@@ -63,6 +69,7 @@ fits <- lapply(names(specs), function(nm) {
 })
 names(fits) <- names(specs)
 saveRDS(fits, out)
+}
 
 cat("\nlog-likelihoods:", vapply(fits, `[[`, numeric(1), "ll"), "\n")
 lr <- function(a, b) 2 * (fits[[b]]$ll - fits[[a]]$ll)
@@ -75,7 +82,8 @@ cat("MAP changes (i) vs (ii):", mean(map(fits$pareto$resp) != map(fits$gpd1$resp
 for (x in fits) {
   cat("\n--", x$name, "-- C_EV", x$C, " boot C_EV quantiles",
       stats::quantile(x$boot_C, c(0.05, 0.25, 0.5, 0.75, 0.95)), " usable", x$n_usable, "/", B, "\n")
-  cat("Beta.PL", round(x$coef_pl, 4), " Beta.Scale", round(x$coef_sc, 4), "\n")
+  cat("Beta.PL", round(x$coef_pl, 4), " Beta.Scale",
+      if (is.null(x$coef_sc)) "-" else round(x$coef_sc, 4), "\n")
   if (!is.null(x$coef_sc)) {
     cat("kappa/u min/median/max", signif(c(x$kappa_range[1], x$kappa_median, x$kappa_range[2]), 4),
         " at floor", x$kappa_at_floor, " boot floor share", x$boot_floor, "\n")
