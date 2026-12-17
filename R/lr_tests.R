@@ -24,6 +24,10 @@
 # fit's restricted log-likelihood came from an *unweighted* refit (statistic
 # silently wrong, occasionally negative), and a Poisson or hurdle fit's
 # restricted refit errored or compared against the wrong nested model.
+#
+# round15 F1: `reduced$scale` is the restricted formula_scale of an ev = "gpd"
+# fit (NULL otherwise, and for the pure-Pareto refit, whose `obj$family` is
+# then ev = "pareto").
 lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
                                  weights = NULL) {
   ctrl <- restricted_control(obj, reduced, md)
@@ -31,11 +35,11 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
   if (inherits(obj, "evzinb")) {
     evinf::evzinb(reduced$nb, reduced$zi, reduced$evinf, reduced$pareto,
                  data = data, control = ctrl, bootstrap = FALSE, verbose = verbose,
-                 weights = weights, family = fam)
+                 weights = weights, family = fam, formula_scale = reduced$scale)
   } else {
     evinf::evinb(reduced$nb, reduced$evinf, reduced$pareto,
                 data = data, control = ctrl, bootstrap = FALSE, verbose = verbose,
-                weights = weights, family = fam)
+                weights = weights, family = fam, formula_scale = reduced$scale)
   }
 }
 
@@ -50,16 +54,45 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
 #'   bootstrap replicates flagged degenerate (see \code{\link{failed_bootstraps}}),
 #'   not just those that errored. Default \code{TRUE}.
 #' @param verbose Logical. Should the function be verbose?
+#' @param restrict \code{"pure_pareto"} (round 15 F1, for an
+#'   \code{evinf_family(ev = "gpd")} fit) tests the generalized Pareto EV
+#'   state against the Pareto (\eqn{\kappa_i = C_{EV}}, i.e. every
+#'   \code{Beta.Scale} coefficient 0) by refitting the model with
+#'   \code{ev = "pareto"}; its degrees of freedom are the columns of the scale
+#'   design. With \code{vars} too, both are reported, one row each.
 #'
 #' @details The likelihood ratio statistic is \eqn{2(\ell_{full} - \ell_{restricted})}
 #'   and is compared to a chi-square distribution with degrees of freedom equal to
 #'   the number of design-matrix columns removed across all model components (so a
 #'   restricted four-level factor contributes three degrees of freedom).
+#'   Variables of an \code{ev = "gpd"} fit's \code{formula_scale} are restricted
+#'   like any component's.
+#'
+#'   \strong{The pure-Pareto test} (\code{restrict = "pure_pareto"}). Both fits
+#'   search \eqn{C_{EV}} over the same candidate grid, each at its own optimum,
+#'   so the \eqn{\chi^2} reference is conditional on that grid (and on the
+#'   threshold being estimated at all), not exact. In the null simulation of
+#'   round 15 (data from the Pareto model, n = 2000, 200 replicates; see
+#'   \code{inst/sim/round15_gpd_sim.R}) the empirical size at the nominal 5\%
+#'   was \code{EVINF_NULL_SIZE}. The scale's upper bound
+#'   (\code{evinf_control(kappa_ceiling = )}) binds in some null fits, which
+#'   puts the estimate on a boundary and makes the statistic's null
+#'   distribution a mixture rather than a \eqn{\chi^2}; the size without the
+#'   fits at the ceiling was \code{EVINF_NULL_SIZE_NOCEIL}. The statistic is
+#'   never negative: the Pareto model is nested in the gpd one at the same
+#'   \eqn{C_{EV}}, so if the gpd fit's log-likelihood is below the Pareto
+#'   refit's (a local optimum of the gpd fit), the gpd model is refitted at the
+#'   Pareto fit's \eqn{C_{EV}}, started from its estimates with
+#'   \code{Beta.Scale = 0}, and that fit is used; the result's
+#'   \code{gpd_refit} column says when this happened (with a message). A
+#'   parametric bootstrap of the statistic is not implemented.
 #'
 #' @inheritSection evzinb Parallel processing
 #' @inheritSection evzinb Reproducibility
 #'
-#' @return A tibble with one row per performed LR test, or, when \code{bootstrap = TRUE},
+#' @return A tibble with one row per performed LR test (with
+#'   \code{restrict = "pure_pareto"}, a row \code{vars = "pure_pareto"} and a
+#'   column \code{gpd_refit}), or, when \code{bootstrap = TRUE},
 #'   a list with the summary tibble (\code{results}) and the per-bootstrap statistics
 #'   (\code{boot_results}).
 #' @export
@@ -76,9 +109,33 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
 #'                                                        max.diff.par = 0.01))
 #' lr_test(model,'x1')
 #' }
-lr_test <- function(object, vars, single = TRUE, bootstrap = FALSE, multicore = NULL, ncores = NULL,
-                     exclude_degenerate = TRUE, verbose = FALSE){
-  evinf_require_pareto(object, "lr_test()")  # round14: until round 15
+lr_test <- function(object, vars = NULL, single = TRUE, bootstrap = FALSE, multicore = NULL, ncores = NULL,
+                     exclude_degenerate = TRUE, verbose = FALSE, restrict = NULL){
+  if (!is.null(restrict)) {
+    restrict <- match.arg(restrict, "pure_pareto")
+    if (!evinf_is_gpd(object)) {
+      stop("lr_test(restrict = \"pure_pareto\") needs an evinf_family(ev = \"gpd\") ",
+           "fit.", call. = FALSE)
+    }
+    pp <- evinf_lr_pure_pareto(object, bootstrap = bootstrap, multicore = multicore,
+                               ncores = ncores, exclude_degenerate = exclude_degenerate,
+                               verbose = verbose)
+    if (is.null(vars)) {
+      return(pp)
+    }
+    vv <- lr_test(object, vars, single = single, bootstrap = bootstrap,
+                  multicore = multicore, ncores = ncores,
+                  exclude_degenerate = exclude_degenerate, verbose = verbose)
+    if (!bootstrap) {
+      return(dplyr::bind_rows(vv, pp))
+    }
+    return(list(results = dplyr::bind_rows(vv$results, pp$results),
+                boot_results = c(vv$boot_results, pp$boot_results)))
+  }
+  if (is.null(vars)) {
+    stop("lr_test(): give `vars` (or restrict = \"pure_pareto\" for a gpd fit).",
+         call. = FALSE)
+  }
 
   model_data <- object$data$data
 
@@ -269,11 +326,14 @@ formula_var_remover <- function(formulas, vars, data){
   new_zi <- drop_terms(formulas$formula_zi)
   new_evi <- drop_terms(formulas$formula_evi)
   new_pareto <- drop_terms(formulas$formula_pareto)
+  # round15 F1: the scale formula of an ev = "gpd" fit (NULL otherwise).
+  new_scale <- drop_terms(formulas$formula_scale)
 
   df <- (ncol_mm(formulas$formula_nb) - ncol_mm(new_nb)) +
     (ncol_mm(formulas$formula_zi) - ncol_mm(new_zi)) +
     (ncol_mm(formulas$formula_evi) - ncol_mm(new_evi)) +
-    (ncol_mm(formulas$formula_pareto) - ncol_mm(new_pareto))
+    (ncol_mm(formulas$formula_pareto) - ncol_mm(new_pareto)) +
+    (ncol_mm(formulas$formula_scale) - ncol_mm(new_scale))
 
   out <- list()
   out$df <- df
@@ -288,6 +348,7 @@ formula_var_remover <- function(formulas, vars, data){
                          evinf = new_evi,
                          pareto = new_pareto)
   }
+  out$formulas$scale <- new_scale
   return(out)
 }
 
@@ -336,6 +397,11 @@ restricted_control <- function(object, reduced, data) {
   if (inherits(object, 'evzinb')) {
     ctrl$init.Beta.multinom.ZC <- beta_start(object$coef$Beta.multinom.ZC, reduced$zi)
   }
+  # round15 F1: the scale block of an ev = "gpd" fit (absent for a Pareto fit
+  # and for the pure-Pareto refit, which has no scale formula).
+  if (!is.null(reduced$scale)) {
+    ctrl$init.Beta.Scale <- beta_start(object$coef$Beta.Scale, reduced$scale)
+  }
   ctrl
 }
 
@@ -355,4 +421,133 @@ evinf_lr_boot_one <- function(k, grid, formulas_dfs, boot_ids, model_data,
   try(lr_refit_restricted(formulas_dfs[[fi]]$formulas,
                           model_data[boot_ids[[bj]], ],
                           lr_obj, model_data, FALSE, weights = w))
+}
+
+
+# --- the pure-Pareto test (round15 F1) -------------------------------------
+
+# The fit's formulas without the scale formula, as lr_refit_restricted()'s
+# `reduced` list.
+evinf_lr_pareto_formulas <- function(object) {
+  f <- object$formulas
+  out <- list(nb = f$formula_nb, zi = f$formula_zi, evinf = f$formula_evi,
+              pareto = f$formula_pareto)
+  if (is.null(out$zi)) out$zi <- NULL
+  out
+}
+
+# The log-likelihood of the gpd model on (y, x_obj) at the Pareto fit's
+# C_EV, started from the Pareto estimates with Beta.Scale = 0: at least the
+# Pareto's, since the start is the Pareto optimum and EM does not lower the
+# likelihood.
+evinf_lr_gpd_at_pareto_c <- function(y, x_obj, gpd, pareto) {
+  ini <- evinf_object_ini_val(pareto)
+  ini$Beta.Scale <- rep(0, length(gpd$coef$Beta.Scale))
+  evinb <- inherits(gpd, "evinb")
+  if (evinb) {
+    ini$Beta.multinom.ZC <- c(-100, rep(0, NCOL(x_obj$X.multinom.ZC)))
+  }
+  evinf_fit_at_c(pareto$coef$C, y, x_obj, ini, gpd$control, fixed_zc = evinb,
+                 family = gpd$family)$loglik
+}
+
+# One pure-Pareto comparison: the gpd log-likelihood `ll_gpd` (of the fit on
+# these rows) against the Pareto refit on them; if the gpd one is below, the
+# gpd refit at the Pareto C_EV replaces it.
+evinf_lr_pure_pareto_one <- function(rows, ll_gpd, model_data, lr_obj, x_obj_full,
+                                     verbose = FALSE) {
+  data <- if (is.null(rows)) model_data else model_data[rows, ]
+  w <- if (is.null(lr_obj$weights)) NULL else
+    if (is.null(rows)) lr_obj$weights else lr_obj$weights[rows]
+  par_obj <- lr_obj
+  par_obj$family$ev <- "pareto"
+  par_obj$control$init.Beta.Scale <- NULL
+  pareto <- lr_refit_restricted(lr_obj$reduced, data, par_obj, model_data, verbose,
+                                weights = w)
+  refit <- FALSE
+  if (is.finite(ll_gpd) && ll_gpd < pareto$log.lik) {
+    x_obj <- x_obj_full
+    if (!is.null(rows)) {
+      x_obj <- lapply(x_obj, function(x) {
+        if (is.matrix(x)) x[rows, , drop = FALSE] else if (length(x) > 1L) x[rows] else x
+      })
+    }
+    y <- pareto$data$y
+    ll_gpd <- max(ll_gpd, evinf_lr_gpd_at_pareto_c(y, x_obj, lr_obj, pareto))
+    refit <- TRUE
+  }
+  list(ll_gpd = ll_gpd, ll_pareto = pareto$log.lik, refit = refit)
+}
+
+# Top-level for evinf_pmap() (round13b B2): one bootstrap replicate.
+evinf_lr_pure_pareto_boot_one <- function(j, boot_ids, ll_boot, model_data, lr_obj,
+                                          x_obj_full) {
+  try(evinf_lr_pure_pareto_one(boot_ids[[j]], ll_boot[j], model_data, lr_obj,
+                               x_obj_full))
+}
+
+evinf_lr_pure_pareto <- function(object, bootstrap = FALSE, multicore = NULL,
+                                 ncores = NULL, exclude_degenerate = TRUE,
+                                 verbose = FALSE) {
+  model_data <- object$data$data
+  df <- length(object$coef$Beta.Scale)
+  # The stand-in lr_refit_restricted() gets (as in lr_test()), with the gpd
+  # coefficients for the warm start, and what the gpd refit at the Pareto
+  # C_EV needs.
+  lr_obj <- structure(list(control = object$control, coef = object$coef,
+                           family = object$family, weights = object$weights,
+                           reduced = evinf_lr_pareto_formulas(object)),
+                      class = class(object))
+  x_obj_full <- evinf_object_xobj(object)
+  one <- evinf_lr_pure_pareto_one(NULL, object$log.lik, model_data, lr_obj,
+                                  x_obj_full, verbose)
+  if (one$refit) {
+    message(
+      "lr_test(restrict = \"pure_pareto\"): the gpd fit's log-likelihood (",
+      format(object$log.lik, digits = 10), ") is below the Pareto refit's (",
+      format(one$ll_pareto, digits = 10), "), so the gpd model was refitted at ",
+      "the Pareto fit's C_EV from its estimates with Beta.Scale = 0; the test ",
+      "uses that fit (log-likelihood ", format(one$ll_gpd, digits = 10), ")."
+    )
+  }
+  res <- tibble::tibble(
+    vars = "pure_pareto", loglik_full = one$ll_gpd,
+    loglik_restricted = one$ll_pareto, df = df
+  ) %>%
+    dplyr::mutate(statistic = 2 * (.data$loglik_full - .data$loglik_restricted),
+                  prob = stats::pchisq(.data$statistic, .data$df, lower.tail = FALSE),
+                  gpd_refit = one$refit)
+  if (!bootstrap) {
+    return(res)
+  }
+  boots <- evinf_usable_bootstraps(object, exclude_degenerate)
+  boot_ids <- purrr::map(boots, "boot_id")
+  ll_boot <- vapply(boots, function(b) b$log.lik, numeric(1))
+  per <- evinf_with_plan(multicore, ncores, {
+    evinf_pmap(
+      seq_along(boots), evinf_lr_pure_pareto_boot_one,
+      boot_ids = boot_ids, ll_boot = ll_boot, model_data = model_data,
+      lr_obj = lr_obj, x_obj_full = x_obj_full,
+      seed = object$boot_seeds[[1]], label = "LR refit", verbose = verbose
+    )
+  })
+  get <- function(field, na) vapply(per, function(r)
+    if (inherits(r, "try-error")) na else r[[field]], na)
+  ll_full_b <- get("ll_gpd", NA_real_)
+  ll_red_b <- get("ll_pareto", NA_real_)
+  stat_b <- 2 * (ll_full_b - ll_red_b)
+  ok <- stats::na.omit(stat_b)
+  res <- dplyr::mutate(
+    res,
+    ks_p = stats::ks.test(ok, stats::pchisq, df)$p.value,
+    chisq_mean = stats::pchisq(mean(ok), df, lower.tail = FALSE),
+    chisq_median = stats::pchisq(stats::median(ok), df, lower.tail = FALSE),
+    prop_sig = mean(ok > stats::qchisq(0.95, df)),
+    n_failed_bootstraps = sum(is.na(stat_b)),
+    n_bootstraps_used = length(boots) - sum(is.na(stat_b)),
+    n_gpd_refit = sum(get("refit", NA), na.rm = TRUE)
+  )
+  list(results = res,
+       boot_results = list(pure_pareto = tibble::tibble(
+         ll_reduced = ll_red_b, ll_full = ll_full_b, statistic = stat_b)))
 }
