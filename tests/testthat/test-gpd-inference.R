@@ -143,3 +143,26 @@ test_that("marginaleffects methods take a gpd fit; set_coef() round-trips Beta.S
   s <- suppressWarnings(marginaleffects::avg_slopes(mb, variables = "x2", type = "harmonic"))
   expect_true(all(s$estimate != 0))
 })
+
+test_that("emmeans()'s count basis works unchanged on gpd fits (round15 F3)", {
+  skip_if_not_installed("emmeans")
+  at <- list(x1 = c(0, 1))
+  nd <- data.frame(x1 = c(0, 1), x2 = 0)
+  for (fn in list(evinf::evzinb, evinf::evinb)) {
+    m <- gpd_inf_fit(fn = fn, bootstrap = TRUE, control = .fast_control())
+    # (data = : the helper's call names a local `data` recover_data() can't
+    # re-evaluate)
+    d <- m$data$data
+    em <- summary(emmeans::emmeans(m, ~ x1, at = at, type = "response", data = d))
+    nm <- intersect(c("rate", "response", "count"), names(em))[1]
+    expect_equal(em[[nm]], as.numeric(predict(m, newdata = nd, type = "counts")),
+                 tolerance = 1e-8)
+    em_link <- summary(emmeans::emmeans(m, ~ x1, at = at, data = d))
+    nm_v <- paste0("count_", names(coef(m, component = "count")))
+    expect_equal(em_link$SE[1], sqrt(vcov(m)[nm_v[1], nm_v[1]]), tolerance = 1e-8)
+  }
+  expect_error(
+    suppressMessages(emmeans::emmeans(m, ~ x1, at = at, component = "states", data = d)),
+    "not implemented|count component only"
+  )
+})

@@ -157,13 +157,6 @@ test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)"
   for (nm in names(calls)) {
     expect_error(calls[[nm]](), msg, info = nm)
   }
-  # emmeans calls recover_data() inside try() and raises its own error, so
-  # test the methods themselves (and that emmeans() fails at all).
-  expect_error(evinf:::recover_data.evzinb(m), msg)
-  expect_error(evinf:::emm_basis.evzinb(m), msg)
-  skip_if_not_installed("emmeans")
-  expect_error(suppressMessages(utils::capture.output(emmeans::emmeans(m, ~ x3),
-                                                      type = "message")))
 })
 
 test_that("data stays the 5th argument of evzinb()/evinb(), as in 0.8.10 (round15 0.1, D15)", {
