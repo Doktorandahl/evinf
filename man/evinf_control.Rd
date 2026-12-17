@@ -17,7 +17,7 @@ evinf_control(
   no.m.bfgs.steps.multinomial = 3,
   no.m.bfgs.steps.nb = 3,
   no.m.bfgs.steps.pl = 3,
-  pdf.pl.type = c("approx", "exact"),
+  pdf.pl.type = c("exact", "approx"),
   eta.int = c(-1, 1),
   init.Beta.multinom.ZC = NULL,
   init.Beta.multinom.PL = NULL,
@@ -82,13 +82,16 @@ inflation, count and Pareto components.}
 \item{no.m.bfgs.steps.multinomial, no.m.bfgs.steps.nb, no.m.bfgs.steps.pl}{Number of BFGS steps per M-step for the multinomial, count and Pareto blocks.}
 
 \item{pdf.pl.type}{Which Pareto-block derivatives the M-step uses for
-\eqn{\beta_{PL}}: \code{"approx"} (the default) uses the gradient/Hessian
-of the \emph{continuous} Pareto log-density; \code{"exact"} uses the
-gradient/Hessian of the \emph{discretised} Pareto log-pmf that the
-likelihood itself always uses (this only changes the Newton step taken
-each M-step, not what is being maximised). The two typically converge to
-nearly the same estimates; \code{"exact"} can help when \code{"approx"}'s
-steps are poorly scaled for a heavy-tailed fit.}
+\eqn{\beta_{PL}}: \code{"exact"} (the default since evinf 1.0.0.9000)
+uses the gradient/Hessian of the \emph{discretised} Pareto log-pmf that
+the likelihood itself always uses; \code{"approx"} (the default before)
+uses the gradient/Hessian of the \emph{continuous} Pareto log-density.
+This only changes the Newton step taken each M-step, not what is being
+maximised, but \code{"approx"}'s steps aim at the continuous MLE, so its
+fits stop short of the discrete one: in simulation they reach a slightly
+lower log-likelihood and add about +0.02 to the upward small-sample bias
+of the Pareto intercept (round 13j, Part D). \code{"approx"} is kept to
+reproduce earlier fits.}
 
 \item{eta.int}{Interval for the eta line search, a numeric vector of length 2.}
 

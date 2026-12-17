@@ -35,7 +35,9 @@ test_that("the default rule stops where it should (round13j B)", {
   data(sim_evzinb, package = "evinf", envir = environment())
   h <- conv_design()
   # The optimum at C_EV = 50, from the default start, at max.diff.par = 1e-8
-  # (638 EM steps; fixture).
+  # (fixture). Since round14 0.2 it is the optimum the default exact Pareto
+  # derivatives reach (420 EM steps, log-likelihood -2430.6968); the
+  # "approx" derivatives stopped at -2430.7080, short of the discrete MLE.
   opt <- readRDS(test_path("fixtures", "em_optimum_sim_c50.rds"))
   diffs <- numeric(0)
   ns <- asNamespace("evinf")
@@ -59,7 +61,7 @@ test_that("the default rule stops where it should (round13j B)", {
   expect_true(all(diffs[-n] > 1e-3))
   # ... which is close to the optimum. Under the old default (0.01) the
   # fit stopped after 26 steps, 0.23 from it and 0.56 below it in
-  # log-likelihood; now after 84, 0.03 and 0.008.
+  # log-likelihood; now after 84, 0.03 and 0.007.
   expect_lt(max(abs(conv_flat(f$par.mat) - opt$par)), 0.05)
   expect_lt(opt$ll - f$log.lik, 0.02)
   expect_gte(opt$ll - f$log.lik, -1e-6)
