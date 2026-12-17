@@ -12,6 +12,7 @@
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.9,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   ...
 )
 }
@@ -29,6 +30,8 @@
 \item{confint}{Should confidence intervals be created?}
 
 \item{conf_level}{Confidence level when predicting with CIs}
+
+\item{ci_type}{The bootstrap interval: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}. All but the percentile are centred on the original fit's prediction.}
 
 \item{...}{Not used}
 }

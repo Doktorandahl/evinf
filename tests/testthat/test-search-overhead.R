@@ -117,6 +117,9 @@ test_that("the overhead probe is quick, finite and draws no random numbers (roun
   seed_before <- .Random.seed
   secs <- system.time(o <- evinf_measure_future_overhead(2L))[["elapsed"]]
   expect_identical(.Random.seed, seed_before)
-  expect_true(is.finite(o) && o > 0 && o < 0.5)
+  # o can be exactly 0 where two empty futures finish within one tick of
+  # proc.time() (the Windows CI runner, round 13i).
+  expect_true(is.finite(o) && o >= 0 && o < 0.5,
+              info = sprintf("overhead %s s per future, probe %.2f s", format(o), secs))
   expect_lt(secs, 5)
 })

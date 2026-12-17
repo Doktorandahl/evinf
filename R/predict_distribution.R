@@ -49,7 +49,7 @@
 )
 
 .evinf_predict_universal_args <- c(
-  "pred", "confint", "conf_level", "multicore", "ncores",
+  "pred", "confint", "conf_level", "ci_type", "multicore", "ncores",
   "return_bootstraps", "exclude_degenerate"
 )
 
@@ -99,7 +99,8 @@ evinf_predict_dispatch <- function(object, newdata, type, pred, quantile,
                                    return_bootstraps, exclude_degenerate,
                                    support, max_support, format, threshold,
                                    n_draws, parameter_uncertainty, seed, keep,
-                                   evzinb, clamp_alpha_pl = FALSE) {
+                                   evzinb, clamp_alpha_pl = FALSE,
+                                   ci_type = "percentile") {
   choices <- if (evzinb) .evinf_predict_types_evzinb else .evinf_predict_types_evinb
   type <- normalize_predict_type(type, choices)
 
@@ -108,7 +109,7 @@ evinf_predict_dispatch <- function(object, newdata, type, pred, quantile,
       object, newdata = newdata, quantile = quantile, confint = confint,
       conf_level = conf_level, multicore = multicore, ncores = ncores,
       return_bootstraps = return_bootstraps, exclude_degenerate = exclude_degenerate,
-      keep = keep, evzinb = evzinb
+      keep = keep, evzinb = evzinb, ci_type = ci_type
     ))
   }
   if (identical(type, 'distribution')) {
@@ -130,7 +131,7 @@ evinf_predict_dispatch <- function(object, newdata, type, pred, quantile,
       object, newdata = newdata, threshold = threshold, confint = confint,
       conf_level = conf_level, multicore = multicore, ncores = ncores,
       return_bootstraps = return_bootstraps, exclude_degenerate = exclude_degenerate,
-      keep = keep, evzinb = evzinb
+      keep = keep, evzinb = evzinb, ci_type = ci_type
     ))
   }
   if (identical(type, 'draws')) {
@@ -146,7 +147,7 @@ evinf_predict_dispatch <- function(object, newdata, type, pred, quantile,
     confint = confint, conf_level = conf_level, multicore = multicore,
     ncores = ncores, return_bootstraps = return_bootstraps,
     exclude_degenerate = exclude_degenerate, evzinb = evzinb,
-    clamp_alpha_pl = clamp_alpha_pl
+    clamp_alpha_pl = clamp_alpha_pl, ci_type = ci_type
   )
 }
 
@@ -246,7 +247,8 @@ evinf_predict_distribution <- function(object, newdata, support = NULL,
 # usable bootstrap replicate for the interval.
 evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
                                  conf_level, multicore, ncores,
-                                 return_bootstraps, exclude_degenerate, evzinb) {
+                                 return_bootstraps, exclude_degenerate, evzinb,
+                                 ci_type = "percentile") {
   p <- evinf_dist_params(object, newdata = newdata, is_zinb = evzinb)
   est <- fn(p)
   if (!is.matrix(est)) {
@@ -275,8 +277,15 @@ evinf_boot_ci_matrix <- function(object, newdata, fn, col_names, confint,
   qs <- c((1 - conf_level) / 2, 1 - (1 - conf_level) / 2)
   for (j in seq_along(col_names)) {
     col_boot <- vapply(per_boot, function(m) m[, j], numeric(nrow(newdata)))
-    out[[paste0(col_names[j], "_lo")]] <- apply(col_boot, 1, stats::quantile, probs = qs[1])
-    out[[paste0(col_names[j], "_hi")]] <- apply(col_boot, 1, stats::quantile, probs = qs[2])
+    if (identical(ci_type, "percentile")) {
+      out[[paste0(col_names[j], "_lo")]] <- apply(col_boot, 1, stats::quantile, probs = qs[1])
+      out[[paste0(col_names[j], "_hi")]] <- apply(col_boot, 1, stats::quantile, probs = qs[2])
+    } else {
+      # round13i B1: the row's draws about its original-fit estimate.
+      ci <- evinf_boot_interval(est[, j], t(col_boot), conf_level, ci_type)
+      out[[paste0(col_names[j], "_lo")]] <- unname(ci[, 1])
+      out[[paste0(col_names[j], "_hi")]] <- unname(ci[, 2])
+    }
   }
   list(out = out, bootstraps = if (return_bootstraps) per_boot else NULL)
 }
@@ -324,7 +333,7 @@ evinf_exceedance_fn <- function(threshold) {
 evinf_predict_quantile_vec <- function(object, newdata, quantile, confint,
                                        conf_level, multicore, ncores,
                                        return_bootstraps, exclude_degenerate,
-                                       keep, evzinb) {
+                                       keep, evzinb, ci_type = "percentile") {
   if (is.null(newdata)) {
     newdata <- object$data$data
   }
@@ -332,7 +341,7 @@ evinf_predict_quantile_vec <- function(object, newdata, quantile, confint,
   fn <- evinf_quantile_fn(quantile)
   res <- evinf_boot_ci_matrix(
     object, newdata, fn, col_names, confint, conf_level, multicore, ncores,
-    return_bootstraps, exclude_degenerate, evzinb
+    return_bootstraps, exclude_degenerate, evzinb, ci_type
   )
   out <- evinf_bind_keep(res$out, newdata, keep)
   if (return_bootstraps) list(ci = out, bootstraps = res$bootstraps) else out
@@ -357,7 +366,7 @@ evinf_exceedance_one <- function(k, dp) {
 evinf_predict_exceedance <- function(object, newdata, threshold, confint,
                                      conf_level, multicore, ncores,
                                      return_bootstraps, exclude_degenerate,
-                                     keep, evzinb) {
+                                     keep, evzinb, ci_type = "percentile") {
   if (is.null(newdata)) {
     newdata <- object$data$data
   }
@@ -368,7 +377,7 @@ evinf_predict_exceedance <- function(object, newdata, threshold, confint,
   fn <- evinf_exceedance_fn(threshold)
   res <- evinf_boot_ci_matrix(
     object, newdata, fn, col_names, confint, conf_level, multicore, ncores,
-    return_bootstraps, exclude_degenerate, evzinb
+    return_bootstraps, exclude_degenerate, evzinb, ci_type
   )
   out <- evinf_bind_keep(res$out, newdata, keep)
   if (return_bootstraps) list(ci = out, bootstraps = res$bootstraps) else out

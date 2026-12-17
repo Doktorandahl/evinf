@@ -12,6 +12,7 @@
   p_value = c("bootstrapped", "approx", "none"),
   confint = c("none", "bootstrapped", "approx"),
   conf_level = 0.95,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   approx_t_value = TRUE,
   symmetric_bootstrap_p = TRUE,
   exclude_degenerate = TRUE,
@@ -35,6 +36,8 @@
 \code{"approx"} (\code{estimate +/- qt() * std.error}).}
 
 \item{conf_level}{Confidence level for the confidence interval}
+
+\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.}
 
 \item{approx_t_value}{Should approximate t-values be returned}
 

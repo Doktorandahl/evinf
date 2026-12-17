@@ -7,6 +7,7 @@
 #' @param p_value What type of p-value should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param confint What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param conf_level Confidence level for confidence intervals
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param approx_t_value Should approximate t_values be reported
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param ... Other arguments to be passed to tidy
@@ -27,11 +28,12 @@
 #' zinb_comp <- compare_models(model, nb_comparison = FALSE)
 #' tidy(zinb_comp$zinb)
 #' }
-tidy.zinbboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
+tidy.zinbboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,ci_type = c('percentile','basic','normal','bc'),approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
 
   coef_type <- match.arg(coef_type, c('original','bootstrap_mean','bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped','approx','none'))
   confint <- match.arg(confint, c('none','bootstrapped','approx'))
+  ci_type <- match.arg(ci_type)
   component <- normalize_component(component, c('all','count','zero'))
   if (confint == 'approx') standard_error <- TRUE
 
@@ -96,8 +98,11 @@ tidy.zinbboot <- function(x, component = c('all','count','zero'),coef_type = c('
 
   }
 
-  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar)
-  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar)
+  # round13i B1: the full-sample estimates the interval types need.
+  est_nb <- x$full_run$coefficients$count
+  est_zi <- x$full_run$coefficients$zero
+  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar, ci_type, est_nb)
+  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar, ci_type, est_zi)
 
   if(component == 'count'){
     return(nb)
@@ -111,14 +116,15 @@ tidy.zinbboot <- function(x, component = c('all','count','zero'),coef_type = c('
 
 }
 
-# Add conf.low / conf.high to a tidy table (audit 2.9), shared by the *boot methods.
-evinf_boot_confint <- function(tab, boot_long, confint, conf_level, err_df) {
+# Add conf.low / conf.high to a tidy table (audit 2.9), shared by the *boot
+# methods and tidy.evzinb() / tidy.evinb(). round13i B1: `ci_type` picks the
+# bootstrap interval (evinf_boot_interval()); `est` holds the full-sample
+# estimates by term, which every type but "percentile" needs.
+evinf_boot_confint <- function(tab, boot_long, confint, conf_level, err_df,
+                               ci_type = "percentile", est = NULL) {
   if (confint == 'bootstrapped') {
-    qs <- c((1 - conf_level) / 2, 1 - (1 - conf_level) / 2)
-    ci <- boot_long %>%
-      dplyr::group_by(.data$term) %>%
-      dplyr::summarize(conf.low = stats::quantile(.data$value, qs[1], names = FALSE),
-                       conf.high = stats::quantile(.data$value, qs[2], names = FALSE))
+    ci <- evinf_boot_interval_long(boot_long, "term", "value", est,
+                                   conf_level, ci_type)
     tab <- dplyr::left_join(tab, ci, by = 'term')
   } else if (confint == 'approx') {
     crit <- stats::qt(1 - (1 - conf_level) / 2, df = err_df)
@@ -137,6 +143,7 @@ evinf_boot_confint <- function(tab, boot_long, confint, conf_level, err_df) {
 #' @param p_value What type of p-value should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param confint What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param conf_level Confidence level for confidence intervals
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param approx_t_value Should approximate t_values be reported
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param ... Other arguments to be passed to tidy
@@ -168,11 +175,12 @@ evinf_boot_confint <- function(tab, boot_long, confint, conf_level, err_df) {
 #'                               zinb_comparison = FALSE)
 #' tidy(hurdle_comp$hurdle)
 #' }
-tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
+tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,ci_type = c('percentile','basic','normal','bc'),approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
 
   coef_type <- match.arg(coef_type, c('original','bootstrap_mean','bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped','approx','none'))
   confint <- match.arg(confint, c('none','bootstrapped','approx'))
+  ci_type <- match.arg(ci_type)
   component <- normalize_component(component, c('all','count','zero'))
   if (confint == 'approx') standard_error <- TRUE
 
@@ -249,8 +257,11 @@ tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c
 
   }
 
-  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar)
-  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar)
+  # round13i B1: the full-sample estimates the interval types need.
+  est_nb <- x$full_run$coefficients$count
+  est_zi <- -x$full_run$coefficients$zero  # the negated scale of zi_boot
+  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar, ci_type, est_nb)
+  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar, ci_type, est_zi)
 
   if(component == 'count'){
     return(nb)
@@ -272,6 +283,7 @@ tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c
 #' @param p_value What type of p-value should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param confint What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param conf_level Confidence level for confidence intervals
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param approx_t_value Should approximate t_values be reported
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param ... Other arguments to be passed to tidy
@@ -295,11 +307,12 @@ tidy.hurdleboot <- function(x, component = c('all','count','zero'),coef_type = c
 #'                           init_theta = 0.3)
 #' tidy(nb_comp$nb)
 #' }
-tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,include_ylev = FALSE,...){
+tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,ci_type = c('percentile','basic','normal','bc'),approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,include_ylev = FALSE,...){
   
   coef_type <- match.arg(coef_type, c('original','bootstrap_mean','bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped','approx','none'))
   confint <- match.arg(confint, c('none','bootstrapped','approx'))
+  ci_type <- match.arg(ci_type)
   if (confint == 'approx') standard_error <- TRUE
 
   inv_leftjoin <- invisible(dplyr::left_join)
@@ -354,7 +367,9 @@ tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_
     
   }
   
-  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar)
+  # round13i B1: the full-sample estimates the interval types need.
+  est_nb <- x$full_run$coefficients
+  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar, ci_type, est_nb)
 
   if(include_ylev){
     nb <- nb %>% dplyr::mutate(y.level = 'count')
@@ -371,6 +386,7 @@ tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_
 #' @param p_value What type of p-value should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param confint What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param conf_level Confidence level for confidence intervals
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param approx_t_value Should approximate t_values be reported
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param ... Other arguments to be passed to tidy
@@ -394,11 +410,12 @@ tidy.nbboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_
 #'                            poisson_comparison = FALSE)
 #' tidy(zip_comp$zip)
 #' }
-tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
+tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,ci_type = c('percentile','basic','normal','bc'),approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,...){
 
   coef_type <- match.arg(coef_type, c('original','bootstrap_mean','bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped','approx','none'))
   confint <- match.arg(confint, c('none','bootstrapped','approx'))
+  ci_type <- match.arg(ci_type)
   component <- normalize_component(component, c('all','count','zero'))
   if (confint == 'approx') standard_error <- TRUE
 
@@ -465,8 +482,11 @@ tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('o
 
   }
 
-  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar)
-  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar)
+  # round13i B1: the full-sample estimates the interval types need.
+  est_nb <- x$full_run$coefficients$count
+  est_zi <- x$full_run$coefficients$zero
+  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar, ci_type, est_nb)
+  zi <- evinf_boot_confint(zi, zi_boot, confint, conf_level, nobs - npar, ci_type, est_zi)
 
   if(component == 'count'){
     return(nb)
@@ -488,6 +508,7 @@ tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('o
 #' @param p_value What type of p-value should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param confint What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?
 #' @param conf_level Confidence level for confidence intervals
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.
 #' @param approx_t_value Should approximate t_values be reported
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param ... Other arguments to be passed to tidy
@@ -511,11 +532,12 @@ tidy.zipboot <- function(x, component = c('all','count','zero'),coef_type = c('o
 #'                             zip_comparison = FALSE)
 #' tidy(pois_comp$poisson)
 #' }
-tidy.poissonboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,include_ylev = FALSE,...){
+tidy.poissonboot <- function(x, coef_type = c('original','bootstrap_mean','bootstrap_median'), standard_error=TRUE, p_value = c('bootstrapped','approx','none'), confint = c('none','bootstrapped','approx'),conf_level = 0.95,ci_type = c('percentile','basic','normal','bc'),approx_t_value = TRUE,symmetric_bootstrap_p = TRUE,include_ylev = FALSE,...){
 
   coef_type <- match.arg(coef_type, c('original','bootstrap_mean','bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped','approx','none'))
   confint <- match.arg(confint, c('none','bootstrapped','approx'))
+  ci_type <- match.arg(ci_type)
   if (confint == 'approx') standard_error <- TRUE
 
   inv_leftjoin <- invisible(dplyr::left_join)
@@ -570,7 +592,9 @@ tidy.poissonboot <- function(x, coef_type = c('original','bootstrap_mean','boots
 
   }
 
-  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar)
+  # round13i B1: the full-sample estimates the interval types need.
+  est_nb <- x$full_run$coefficients
+  nb <- evinf_boot_confint(nb, nb_boot, confint, conf_level, nobs - npar, ci_type, est_nb)
 
   if(include_ylev){
     nb <- nb %>% dplyr::mutate(y.level = 'count')

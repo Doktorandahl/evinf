@@ -184,20 +184,51 @@ test_that("a control from an older evinf (no alpha_floor / coef_limit) still val
   expect_equal(ctl$coef_limit, 50)
 })
 
-test_that("the ascent keeps its starting values and flags the fit when every C_EV is non-finite (round13f C1)", {
-  # test-hurdle's plain NB data: no extreme tail. The ascent's warm-up steps
-  # the NB dispersion below zero, after which the log-likelihood is NaN at
-  # every candidate; it used to stop with an error.
+.nonfinite_data <- function() {
+  # test-hurdle's plain NB data: no extreme tail.
   set.seed(99)
   n <- 400
   x1 <- rnorm(n)
   y <- rnbinom(n, mu = exp(1.2 + 0.3 * x1), size = 1 / 0.5)
-  d <- data.frame(y = y, x1 = x1)
+  data.frame(y = y, x1 = x1)
+}
+
+test_that("on data with no extreme tail the ascent no longer steps the dispersion below zero (round13i C2)", {
+  # Until round 13i the warm-up stepped the NB dispersion below zero here, the
+  # log-likelihood was NaN at every candidate, and the fit kept its starting
+  # values (log-likelihood -1463.3). A step that makes the log-likelihood NaN
+  # lowers it, and em_step() no longer takes one.
+  d <- .nonfinite_data()
   f <- y ~ x1
   environment(f) <- globalenv()
+  m <- suppressMessages(evzinb(f, data = d, n_bootstraps = 6, boot_seed = 1,
+                               verbose = FALSE,
+                               control = .ascent_control(c_boot_search = "ascent")))
+  expect_false(isTRUE(m$c_profile_nonfinite))
+  expect_false(isTRUE(m$degenerate))
+  expect_true(m$converge)
+  expect_gt(m$coef$Alpha.NB, 0)
+  expect_gt(m$log.lik, -1000)
+  expect_false(any(vapply(m$bootstraps, function(b) isTRUE(b$degenerate), logical(1))))
+})
+
+test_that("the ascent keeps its starting values and flags the fit when every C_EV is non-finite (round13f C1)", {
+  # Since round 13i no EM step makes the log-likelihood non-finite, so the
+  # path is forced: every fixed-C fit returns a negative NB dispersion, as
+  # the warm-up used to on these data, and the log-likelihood is NaN at
+  # every candidate. It used to stop with an error.
+  d <- .nonfinite_data()
+  f <- y ~ x1
+  environment(f) <- globalenv()
+  real_fixed_c <- em_fit_fixed_c
+  local_mocked_bindings(em_fit_fixed_c = function(...) {
+    est <- real_fixed_c(...)
+    est$par.mat$Alpha.NB <- -0.5
+    est
+  })
   expect_warning(
     m <- suppressMessages(evzinb(f, data = d, n_bootstraps = 6, boot_seed = 1,
-                                 verbose = FALSE,
+                                 verbose = FALSE, multicore = FALSE,
                                  control = .ascent_control(c_boot_search = "ascent"))),
     "NaN or infinite at every C_EV candidate"
   )
@@ -218,7 +249,12 @@ test_that("the ascent keeps its starting values and flags the fit when every C_E
     expect_true(b$degenerate)
     expect_match(b$degenerate_reason, "starting values kept")
   }
-  # The default profile search fits these data.
+})
+
+test_that("the default profile search fits data with no extreme tail (round13f C1)", {
+  d <- .nonfinite_data()
+  f <- y ~ x1
+  environment(f) <- globalenv()
   m_pro <- suppressMessages(suppressWarnings(evzinb(f, data = d, bootstrap = FALSE,
                                                     verbose = FALSE)))
   expect_true(is.finite(m_pro$log.lik))

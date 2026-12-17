@@ -11,6 +11,7 @@
   p_value = c("bootstrapped", "approx", "none"),
   confint = c("none", "bootstrapped", "approx"),
   conf_level = 0.95,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   approx_t_value = TRUE,
   symmetric_bootstrap_p = TRUE,
   include_ylev = FALSE,
@@ -29,6 +30,8 @@
 \item{confint}{What type of confidence intervals should be reported? Bootstrapped p_values, approximate p-values, or none?}
 
 \item{conf_level}{Confidence level for confidence intervals}
+
+\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}}.}
 
 \item{approx_t_value}{Should approximate t_values be reported}
 

@@ -13,6 +13,7 @@
   quantile = NULL,
   confint = FALSE,
   conf_level = 0.95,
+  ci_type = c("percentile", "basic", "normal", "bc"),
   multicore = NULL,
   ncores = NULL,
   return_bootstraps = FALSE,
@@ -43,6 +44,8 @@
 \item{confint}{Should confidence intervals be made for the predictions? Note: only available for vector type predictions and not 'states', 'all' or 'distribution'.}
 
 \item{conf_level}{What confidence level should be used for confidence intervals}
+
+\item{ci_type}{The bootstrap interval for `confint = TRUE`: `"percentile"` (the default), `"basic"`, `"normal"` or `"bc"`; see [confint.evzinb()] for what each assumes. All but the percentile are centred on the original fit's prediction (also with `pred = "bootstrap_median"`).}
 
 \item{multicore}{Bootstrap parallelisation shortcut. The default
 (\code{NULL}) respects whatever \code{future} plan is currently set (see

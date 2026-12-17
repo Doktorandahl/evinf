@@ -136,12 +136,56 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' @param object A fitted model with bootstraps.
 #' @param parm Which parameters (names as in \code{coef(object)}); default all.
 #' @param level Confidence level.
-#' @param type \code{"percentile"} (bootstrap percentile intervals, the default)
-#'   or \code{"approx"} (\code{estimate +/- qnorm() * sqrt(diag(vcov))}).
+#' @param type The interval, from the bootstrap draws \eqn{\theta^*} and the
+#'   estimate \eqn{\hat\theta}; \eqn{q_p} is the \eqn{p} quantile of the
+#'   draws and \eqn{a = (1 - level)/2}:
+#'   \describe{
+#'     \item{\code{"percentile"} (the default)}{\eqn{[q_a, q_{1-a}]}. Assumes
+#'       a transformation exists that makes the estimator's distribution
+#'       symmetric about the truth, with no bias.}
+#'     \item{\code{"basic"}}{\eqn{[2\hat\theta - q_{1-a}, 2\hat\theta - q_a]}.
+#'       Assumes \eqn{\hat\theta - \theta} is distributed as
+#'       \eqn{\theta^* - \hat\theta}; corrects a bias the draws reproduce,
+#'       and doubles one the replicates add.}
+#'     \item{\code{"normal"}}{\eqn{\hat\theta \pm z_{1-a} \cdot sd(\theta^*)}.
+#'       Assumes a normal, unbiased estimator; uses only the draws' spread.
+#'       \code{"approx"}, the earlier name, is accepted as a synonym.}
+#'     \item{\code{"bc"}}{Bias-corrected percentile: \eqn{[q_{p_1}, q_{p_2}]},
+#'       \eqn{p_{1,2} = \Phi(2 z_0 \pm z_{1-a})}, \eqn{z_0 = \Phi^{-1}} of the
+#'       share of draws below \eqn{\hat\theta} (a tie counts one half).
+#'       Assumes a normalising transformation with a constant bias; no
+#'       acceleration (BCa) term.}
+#'   }
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate
 #'   (default \code{TRUE}); see \code{\link{evinf_control}}.
 #' @param ... Unused.
 #' @return A two-column matrix.
+#' @section Coverage:
+#' In a simulation on the \code{sim_evzinb} design (100 data sets of
+#' \eqn{n = 1000}, 100 replicates, the true model, 90\% intervals; round
+#' 13i, \code{dev/round13i}), the percentile intervals covered 0.84 on
+#' average over the 13 coefficients: about nominal for the count component,
+#' 0.76--0.82 for the zero and extreme-value intercepts and slopes. The cause
+#' is mostly the replicates, not the interval: each starts at the full-sample
+#' estimate and stops at \code{max.diff.par}, which in the mixing directions
+#' is before it has moved far enough, so the bootstrap spread is 75--82\% of
+#' the estimator's. The shortfall grows with \eqn{n}: at \eqn{n = 3000} the
+#' spread was 65--75\% and mean coverage 0.82. More replicates (500) changed
+#' nothing, and neither did a tighter full-sample fit or a fresh
+#' \eqn{C_{EV}} search in each replicate beyond what converging the
+#' replicates does. Replicates run to \code{max.diff.par / 10} restored the
+#' spread (ratio 0.91--1.02) and raised mean coverage to 0.86 (percentile)
+#' and 0.89 (normal), 0.87 and 0.90 at \eqn{n = 3000}, at about three times
+#' the bootstrap time; \code{max.diff.par / 100} gained nothing more. To
+#' get them, pass \code{control = evinf_control(max.diff.par = ...)} to
+#' \code{evzinb()} (the default is \code{1e-2}); this also tightens the
+#' full-sample fit. The Pareto intercept's remaining shortfall is a
+#' finite-sample bias of the estimator (+0.08, 0.4 standard errors), which no
+#' interval type removes. \code{"normal"} covered best, with default and
+#' with tightly converged replicates; \code{"basic"} and \code{"bc"} did
+#' not improve on \code{"percentile"}. With a thin extreme-value component
+#' (about 50 rows in that state here), read the zero and extreme-value
+#' intervals as somewhat too narrow.
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
@@ -154,8 +198,12 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' }
 #' @export
 confint.evzinb <- function(object, parm, level = 0.95,
-                           type = c("percentile", "approx"),
+                           type = c("percentile", "basic", "normal", "bc"),
                            exclude_degenerate = TRUE, ...) {
+  # round13i B1: "approx", the earlier name, is "normal".
+  if (identical(type, "approx")) {
+    type <- "normal"
+  }
   type <- match.arg(type)
   est <- coef(object, "all")
   m <- evinf_boot_coef_matrix(object, exclude_degenerate)
@@ -165,14 +213,7 @@ confint.evzinb <- function(object, parm, level = 0.95,
   a <- (1 - level) / 2
   labs <- paste0(format(100 * c(a, 1 - a), trim = TRUE), " %")
 
-  if (type == "percentile") {
-    ci <- t(apply(m[, parm, drop = FALSE], 2L, stats::quantile,
-                  probs = c(a, 1 - a), names = FALSE))
-  } else {
-    se <- sqrt(diag(stats::cov(m)))[parm]
-    z <- stats::qnorm(1 - a)
-    ci <- cbind(est[parm] - z * se, est[parm] + z * se)
-  }
+  ci <- evinf_boot_interval(est[parm], m[, parm, drop = FALSE], level, type)
   colnames(ci) <- labs
   rownames(ci) <- parm
   ci
@@ -181,9 +222,9 @@ confint.evzinb <- function(object, parm, level = 0.95,
 #' @rdname confint.evzinb
 #' @export
 confint.evinb <- function(object, parm, level = 0.95,
-                          type = c("percentile", "approx"),
+                          type = c("percentile", "basic", "normal", "bc"),
                           exclude_degenerate = TRUE, ...) {
-  confint.evzinb(object, parm = parm, level = level, type = match.arg(type),
+  confint.evzinb(object, parm = parm, level = level, type = type,
                  exclude_degenerate = exclude_degenerate, ...)
 }
 
@@ -392,6 +433,12 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #'   \code{NULL} so they are re-resolved from the new data (with the usual
 #'   message) instead of silently reusing the range chosen for the old data. A
 #'   \code{c.lim} the user pinned explicitly is always kept as-is.
+#'
+#'   Weights are kept. A weights column is reused by name. Weights passed as
+#'   a numeric vector (\code{weights = w}) are re-evaluated as the expression
+#'   \code{w} where \code{update()} is called, as \code{data} is; if
+#'   \code{w} cannot be found there, \code{update()} stops and names it
+#'   (pass \code{weights =} explicitly). It never refits unweighted.
 #' @return The updated fit, or the call.
 #' @export
 update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
@@ -455,14 +502,20 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
   cl$time <- object$time
   cl$bootstrap_scheme <- object$bootstrap_scheme
   cl$block_length <- object$block_length
-  # round9 D.2: reuse the weights column name, same as block -- but only when
-  # it names a real column of the data (a raw weights = <numeric vector> was
-  # injected into the *original* data under a reserved name that does not
-  # survive a fresh evaluation of `data`, so update() would error on that
-  # column rather than silently reuse stale weight values; the user must
-  # re-pass weights = explicitly in that case).
+  # round9 D.2: reuse the weights column name, same as block.
   if (!is.null(object$weights_col) && !identical(object$weights_col, ".evinf_weights")) {
     cl$weights <- object$weights_col
+  }
+  # round13i C1: a raw weights = <numeric vector> was injected under the
+  # reserved column `.evinf_weights`, which a fresh evaluation of `data`
+  # does not have, and update() refitted unweighted, silently (genevzinb2:
+  # log-likelihood -400.39 -> -255.65). Re-evaluate the user's expression
+  # ($weights_expr, round13h A2) where update() is called, as for `data`;
+  # with the embedded data (the fallback above) the column is there. If the
+  # expression cannot be evaluated, stop and name it.
+  if (identical(object$weights_col, ".evinf_weights") && !"weights" %in% names(extras)) {
+    cl$weights <- evinf_update_weights(object, cl, env,
+                                       new_data = "data" %in% names(extras))
   }
 
   chg <- function(component, change) {
@@ -480,4 +533,33 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
     cl[[nm]] <- extras[[nm]]
   }
   if (evaluate) eval(cl, eval_env) else cl
+}
+
+# round13i C1: the `weights` of update()'s call for a model fitted with a raw
+# numeric weights vector. With the model's embedded data (its `data`
+# expression no longer resolves, and no new `data`), the reserved column
+# carries the weights; otherwise the user's expression ($weights_expr), which
+# must evaluate where update() is called.
+evinf_update_weights <- function(object, cl, env, new_data = FALSE) {
+  if (!new_data && identical(cl$data, quote(.evinf_data))) {
+    return(".evinf_weights")
+  }
+  expr <- object$weights_expr
+  if (is.null(expr)) {
+    stop("update(): this model was fitted with `weights =` a numeric vector, ",
+         "and does not record the expression (it was fitted before evinf ",
+         "1.0.0). Pass `weights =` to update() explicitly.", call. = FALSE)
+  }
+  ok <- tryCatch({
+    eval(expr, env)
+    TRUE
+  }, error = function(e) conditionMessage(e))
+  if (!isTRUE(ok)) {
+    stop("update(): the model was fitted with `weights = ",
+         paste(deparse(expr), collapse = " "), "`, which cannot be evaluated ",
+         "where update() is called (", ok, "). Pass `weights =` to update() ",
+         "explicitly, or call update() where `",
+         paste(deparse(expr), collapse = " "), "` exists.", call. = FALSE)
+  }
+  expr
 }

@@ -37,9 +37,15 @@ check_evinf <- function(object) {
   }
 
   # --- EM / C_EV-profile convergence ----------------------------------------
-  add("EM converged", if (isTRUE(object$converge)) "ok" else "warning",
-      if (isTRUE(object$converge)) {
+  # round13i C2: a full-sample fit em_fit() flagged degenerate (stopped on
+  # max.no.em.steps, or ended below its starting log-likelihood) says why.
+  em_ok <- isTRUE(object$converge) && !isTRUE(object$degenerate)
+  add("EM converged", if (em_ok) "ok" else "warning",
+      if (em_ok) {
         "The EM algorithm converged."
+      } else if (!is.null(object$degenerate_reason)) {
+        paste0("The fit is flagged degenerate: ", object$degenerate_reason,
+               ". Try c_search = \"profile\" (the default), a wider c.lim, or a larger max.no.em.steps in evinf_control().")
       } else {
         "The EM algorithm did not converge -- see $converge, $c_converged and raise max.diff.par/max.no.em.steps/max.c.iter in evinf_control() if needed."
       })

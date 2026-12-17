@@ -213,6 +213,42 @@ em_fit <- function(y, x.obj, ini.val, control,
 
   final.val <- prel.val
 
+  # round13i C2: a fit that stopped on max.no.em.steps, or ended below the
+  # log-likelihood of its own starting values, is not returned as if fine.
+  # On hks with a narrow c.lim (c(80, 120)) the ascent from the default
+  # starting values climbs a ridge (count_troopLag near 6, against 0.01 at
+  # the maximum) at the step cap and stops on the iteration cap at a
+  # log-likelihood near -17900, against -6108 at the profile's maximum in
+  # that range, with nothing but $converge = FALSE to say so. Bootstrap
+  # replicates already count a capped fit as degenerate
+  # (evinf_flag_degenerate()); the full-sample fit now says so too.
+  stop_reason <- NULL
+  ll_below_start <- FALSE
+  if (!c_profile_nonfinite) {
+    ll_start <- evinf_loglik_at(y, x.obj, ini.val, family)
+    ll_end <- evinf_loglik_at(y, x.obj, final.val, family)
+    ll_below_start <- evinf_step_lowers(ll_start, ll_end)
+    if (ll_below_start) {
+      stop_reason <- sprintf(
+        "log-likelihood %.2f at the end is below %.2f at the starting values",
+        ll_end, ll_start)
+    } else if (!isTRUE(est.obj$converge)) {
+      stop_reason <- sprintf(
+        "EM did not converge within max.no.em.steps (%d) at C_EV = %g",
+        as.integer(control$max.no.em.steps), prel.val$C)
+    }
+    if (!is.null(stop_reason) && full_sample) {
+      warning(
+        "em_fit(): ", stop_reason, ", so the fit is flagged degenerate ",
+        "($degenerate_reason). From the default starting values the ",
+        "C_EV ascent can stall far from the maximum when c.lim is narrow: ",
+        "try c_search = \"profile\" (the default), a wider c.lim, or a ",
+        "larger max.no.em.steps.",
+        call. = FALSE
+      )
+    }
+  }
+
   # par.mat$Props / resp came from step$upd_obj at the START of the last EM
   # step (em_fit_fixed_c()), i.e. one step behind the returned parameters
   # (par <- step$par happens after upd_obj is computed). Recompute both at
@@ -309,6 +345,13 @@ em_fit <- function(y, x.obj, ini.val, control,
     out$c_profile_nonfinite <- TRUE
     out$degenerate <- TRUE
     out$degenerate_reason <- evinf_nonfinite_reason
+  }
+  if (!is.null(stop_reason)) {
+    if (ll_below_start) {
+      out$ll_below_start <- TRUE
+    }
+    out$degenerate <- TRUE
+    out$degenerate_reason <- stop_reason
   }
   out
 }
