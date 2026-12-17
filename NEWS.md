@@ -5,6 +5,23 @@ Pareto extreme-value state (`evinf_family(ev = "gpd")`). 1.0.0 stays a
 GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
 `# evinf 1.0.0` section below remains the record of everything since 0.8.10.
 
+## Bug fixes
+
+* **A fit that runs to the EM step cap says why** (round 14 0.3). On data
+  with no extreme tail or no excess zeros, a state the data do not support
+  can drift slowly toward a boundary (the zero-state intercept toward
+  `-Inf` on plain negative binomial data, the log-likelihood still rising
+  by about 0.001 a step). The log-likelihood's Hessian is then not negative
+  definite, so the scaled stopping rule of round 13j cannot stop the fit,
+  and it runs to `max.no.em.steps`. Such fits were already flagged
+  degenerate, as "EM did not converge within max.no.em.steps"; the reason
+  (`$degenerate_reason`, `failed_bootstraps()`) now names the
+  non-identified direction and the parameter still moving, e.g. "... and
+  the zero-state coefficient x1 was still moving (-0.284 over the last 100
+  steps, now -0.615)". On 400 rows of plain NB data, 2 of 20 mixture
+  bootstrap replicates do this (9 of 20 without the scaled rule; 0 of 20
+  hurdle replicates either way).
+
 # evinf 1.0.0
 
 This is the first CRAN release since 0.8.10 (2024). 0.9.x, 0.10.0 and 0.11.0
@@ -16,6 +33,25 @@ change since 0.8.10 -- see `cran-comments.md` for that framing. This round
 readiness review and prepares the package for submission.
 
 ## Breaking changes
+
+* **The M-step's Pareto derivatives are exact by default** (round 14 0.2).
+  `evinf_control(pdf.pl.type)` defaults to `"exact"`, no longer `"approx"`.
+  The likelihood was always the discretised Pareto pmf, but `"approx"` took
+  the Pareto block's Newton step from the continuous Pareto density, so the
+  fit stopped short of the discrete MLE and added about +0.02 to the upward
+  small-sample bias of the Pareto intercept (round 13j Part D). With
+  `"exact"` default fits reach a higher log-likelihood: `sim_evzinb`
+  (offset) -2351.6999 -> -2351.6878, `sim_evinb` -2715.1892 -> -2715.1723,
+  `genevzinb2` -251.2637 -> -251.2628, `hks` (three covariates) unchanged
+  at -6107.6868, every one at the same `C_EV`; the Pareto intercept moves
+  by -0.024 / -0.025 / -0.015 / +0.001. In the round-13j simulation (100
+  data sets of n = 1000, the `sim_evzinb` design) the Pareto intercept's
+  bias falls from +0.080 to +0.060, and coverage of its 90% interval rises
+  from 0.81 to 0.83 (percentile) and 0.85 to 0.87 (normal); the slopes are
+  unchanged within Monte Carlo error. Bootstrap replicates are also faster
+  (16.2 s -> 10.4 s per 100 in that design; 20 replicates of `sim_evzinb`
+  3.8 s -> 2.7 s). `pdf.pl.type = "approx"` reproduces earlier fits.
+  (See `dev/round14`.)
 
 * **Default results change again: the EM converges further** (round 13j).
   The default `evinf_control(max.diff.par)` is `1e-3`, no longer `0.01`.
