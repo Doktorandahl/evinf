@@ -410,6 +410,9 @@ evinf_flag_degenerate <- function(boot, X.PL, control) {
       Beta.multinom.ZC = boot$coef$Beta.multinom.ZC,   # NULL for evinb
       Beta.multinom.PL = boot$coef$Beta.multinom.PL,
       Beta.PL          = boot$coef$Beta.PL,
+      # round15 0.4: the scale block of an ev = "gpd" fit (NULL, skipped,
+      # for ev = "pareto").
+      Beta.Scale       = boot$coef$Beta.Scale,
       Alpha.NB         = boot$coef$Alpha.NB
     )
     for (nm in names(comps)) {

@@ -313,3 +313,30 @@ test_that("bootstrap replicates at the ceiling are usable, not degenerate (round
     expect_lte(b$max_kappa_ratio, 1e3 * (1 + 1e-12))
   }
 })
+
+test_that("the degenerate flag checks the scale block (round15 0.4)", {
+  coef <- list(Beta.multinom.ZC = c(-1, 0.2), Beta.multinom.PL = c(-2, 0.1),
+               Beta.NB = c(1, 0.3), Alpha.NB = 0.5, Beta.PL = c(0.5, 0.1),
+               Beta.Scale = c(`(Intercept)` = 0.2, x1 = 0.3), C = 50)
+  x_pl <- matrix(c(-1, 0, 1), ncol = 1)
+  flag <- function(cf) evinf:::evinf_flag_degenerate(
+    list(coef = cf, converge = TRUE, c_converged = TRUE), x_pl, evinf_control()
+  )
+  ok <- flag(coef)
+  expect_false(ok$degenerate)
+  big <- coef
+  big$Beta.Scale[["x1"]] <- 75
+  b <- flag(big)
+  expect_true(b$degenerate)
+  expect_match(b$degenerate_reason, "coefficient x1 = 75 in Beta.Scale exceeds coef_limit (50)",
+               fixed = TRUE)
+  nf <- coef
+  nf$Beta.Scale[["(Intercept)"]] <- NaN
+  b <- flag(nf)
+  expect_true(b$degenerate)
+  expect_identical(b$degenerate_reason, "non-finite coefficient in Beta.Scale")
+  # A Pareto replicate has no scale block and is flagged as before.
+  par <- coef
+  par$Beta.Scale <- NULL
+  expect_false(flag(par)$degenerate)
+})
