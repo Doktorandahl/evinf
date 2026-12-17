@@ -23,6 +23,7 @@ evinf_control(
   init.Beta.multinom.PL = NULL,
   init.Beta.NB = NULL,
   init.Beta.PL = NULL,
+  init.Beta.Scale = NULL,
   init.Alpha.NB = 0.01,
   init.C = NULL,
   alpha_floor = 0.001,
@@ -43,7 +44,8 @@ evinf_control(
   convergence = c("param_abs", "loglik_rel"),
   loglik_rel_tol = 1e-08,
   scaled_every = 100L,
-  scaled_tol = 0.01
+  scaled_tol = 0.01,
+  kappa_floor = 0.1
 )
 }
 \arguments{
@@ -95,8 +97,10 @@ reproduce earlier fits.}
 
 \item{eta.int}{Interval for the eta line search, a numeric vector of length 2.}
 
-\item{init.Beta.multinom.ZC, init.Beta.multinom.PL, init.Beta.NB, init.Beta.PL}{Optional starting values for the component coefficient vectors (\code{NULL}
-starts at zero).}
+\item{init.Beta.multinom.ZC, init.Beta.multinom.PL, init.Beta.NB, init.Beta.PL, init.Beta.Scale}{Optional starting values for the component coefficient vectors (\code{NULL}
+starts at zero). \code{init.Beta.Scale} is the scale block of an
+\code{evinf_family(ev = "gpd")} fit (round 14), whose zero start is the
+Pareto model; it is ignored for \code{ev = "pareto"}.}
 
 \item{init.Alpha.NB}{Starting value for the negative-binomial dispersion.}
 
@@ -307,6 +311,19 @@ bootstrap replicates reach \code{max.no.em.steps} and are dropped as
 degenerate (5 of 6 on that model). Such a stop counts as converged.
 \code{scaled_every = 0} turns the fallback off; with
 \code{max.diff.par = 0.01} that is the rule before round 13j.}
+
+\item{kappa_floor}{For \code{evinf_family(ev = "gpd")} fits (round 14): the
+smallest scale the extreme-value state may take, as a share of
+\eqn{C_{EV}}: every observation's \eqn{\kappa_i \ge}
+\code{kappa_floor} \eqn{\times C_{EV}}. A number in \eqn{(0, 1]},
+default 0.1. As \eqn{\kappa \to 0} the generalized Pareto puts all its
+mass at \eqn{C_{EV}}, so on data with a spike (heaping) at one value the
+likelihood can be raised without bound by letting \eqn{\kappa} collapse
+there; the floor rules that out. At \eqn{C_{EV} = 50} and
+\eqn{\alpha = 1} it caps the EV state's mass at \eqn{C_{EV}} at about
+0.17. The M-step never steps below it, and a fit that ends within 1\% of
+it records \code{$kappa_at_floor = TRUE}. Ignored for
+\code{ev = "pareto"}.}
 }
 \value{
 A list of class \code{"evinf_control"}.

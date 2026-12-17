@@ -70,9 +70,23 @@
 #'   of the Pareto intercept (round 13j, Part D). \code{"approx"} is kept to
 #'   reproduce earlier fits.
 #' @param eta.int Interval for the eta line search, a numeric vector of length 2.
-#' @param init.Beta.multinom.ZC,init.Beta.multinom.PL,init.Beta.NB,init.Beta.PL
+#' @param init.Beta.multinom.ZC,init.Beta.multinom.PL,init.Beta.NB,init.Beta.PL,init.Beta.Scale
 #'   Optional starting values for the component coefficient vectors (\code{NULL}
-#'   starts at zero).
+#'   starts at zero). \code{init.Beta.Scale} is the scale block of an
+#'   \code{evinf_family(ev = "gpd")} fit (round 14), whose zero start is the
+#'   Pareto model; it is ignored for \code{ev = "pareto"}.
+#' @param kappa_floor For \code{evinf_family(ev = "gpd")} fits (round 14): the
+#'   smallest scale the extreme-value state may take, as a share of
+#'   \eqn{C_{EV}}: every observation's \eqn{\kappa_i \ge}
+#'   \code{kappa_floor} \eqn{\times C_{EV}}. A number in \eqn{(0, 1]},
+#'   default 0.1. As \eqn{\kappa \to 0} the generalized Pareto puts all its
+#'   mass at \eqn{C_{EV}}, so on data with a spike (heaping) at one value the
+#'   likelihood can be raised without bound by letting \eqn{\kappa} collapse
+#'   there; the floor rules that out. At \eqn{C_{EV} = 50} and
+#'   \eqn{\alpha = 1} it caps the EV state's mass at \eqn{C_{EV}} at about
+#'   0.17. The M-step never steps below it, and a fit that ends within 1\% of
+#'   it records \code{$kappa_at_floor = TRUE}. Ignored for
+#'   \code{ev = "pareto"}.
 #' @param init.Alpha.NB Starting value for the negative-binomial dispersion.
 #' @param init.C \code{NULL} or a starting value for \eqn{C_{EV}} within
 #'   \code{c.lim}. \code{NULL} uses the median of the candidate set.
@@ -274,6 +288,7 @@ evinf_control <- function(
   init.Beta.multinom.PL = NULL,
   init.Beta.NB = NULL,
   init.Beta.PL = NULL,
+  init.Beta.Scale = NULL,
   init.Alpha.NB = 0.01,
   init.C = NULL,
   alpha_floor = 0.001,
@@ -294,7 +309,8 @@ evinf_control <- function(
   convergence = c("param_abs", "loglik_rel"),
   loglik_rel_tol = 1e-8,
   scaled_every = 100L,
-  scaled_tol = 0.01
+  scaled_tol = 0.01,
+  kappa_floor = 0.1
 ) {
   pdf.pl.type <- match.arg(pdf.pl.type, c("exact", "approx"))
   convergence <- match.arg(convergence)
@@ -319,6 +335,7 @@ evinf_control <- function(
     init.Beta.multinom.PL = init.Beta.multinom.PL,
     init.Beta.NB = init.Beta.NB,
     init.Beta.PL = init.Beta.PL,
+    init.Beta.Scale = init.Beta.Scale,
     init.Alpha.NB = init.Alpha.NB,
     init.C = init.C,
     alpha_floor = alpha_floor,
@@ -339,7 +356,8 @@ evinf_control <- function(
     convergence = convergence,
     loglik_rel_tol = loglik_rel_tol,
     scaled_every = scaled_every,
-    scaled_tol = scaled_tol
+    scaled_tol = scaled_tol,
+    kappa_floor = kappa_floor
   )
   validate_evinf_control(control)
 }
@@ -528,8 +546,18 @@ validate_evinf_control <- function(control) {
          call. = FALSE)
   }
 
+  # round14 A4: a control object saved before 1.1.0 gets the default floor.
+  if (is.null(control$kappa_floor)) {
+    control$kappa_floor <- 0.1
+  }
+  kf <- control$kappa_floor
+  if (!is.numeric(kf) || length(kf) != 1L || is.na(kf) || kf <= 0 || kf > 1) {
+    stop("evinf_control(): `kappa_floor` must be a single number in (0, 1].",
+         call. = FALSE)
+  }
+
   for (nm in c("init.Beta.multinom.ZC", "init.Beta.multinom.PL",
-               "init.Beta.NB", "init.Beta.PL")) {
+               "init.Beta.NB", "init.Beta.PL", "init.Beta.Scale")) {
     v <- control[[nm]]
     if (!is.null(v) && (!is.numeric(v) || anyNA(v))) {
       stop("evinf_control(): `", nm, "` must be NULL or a numeric vector.",

@@ -30,3 +30,17 @@ test_that("evinf_family() takes ev = 'pareto' / 'gpd' (round14 A1)", {
   expect_identical(m$family$count, "poisson")
 })
 
+test_that("kappa_floor and init.Beta.Scale are validated and stored (round14 A3, A4)", {
+  expect_identical(evinf_control()$kappa_floor, 0.1)
+  expect_identical(evinf_control(kappa_floor = 1)$kappa_floor, 1)
+  for (bad in list(0, -0.1, 1.5, NA_real_, c(0.1, 0.2), "a")) {
+    expect_error(evinf_control(kappa_floor = bad), "kappa_floor")
+  }
+  expect_error(evinf_control(init.Beta.Scale = "a"), "init.Beta.Scale")
+  expect_null(evinf_control()$init.Beta.Scale)
+  # A control object saved before 1.1.0 gets the default floor.
+  old <- evinf_control()
+  old$kappa_floor <- NULL
+  expect_identical(evinf:::validate_evinf_control(old)$kappa_floor, 0.1)
+})
+
