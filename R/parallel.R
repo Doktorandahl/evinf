@@ -394,6 +394,11 @@ evinf_flag_degenerate <- function(boot, X.PL, control) {
   } else if (isFALSE(boot$converge)) {
     reason <- if (isFALSE(boot$c_converged)) {
       "C_EV profile did not settle within max.c.iter"
+    } else if (is.character(boot$degenerate_reason) &&
+               startsWith(boot$degenerate_reason, "EM did not converge")) {
+      # round14 0.3: em_fit()'s own reason, which says why when it can
+      # (evinf_cap_reason()).
+      boot$degenerate_reason
     } else {
       "EM did not converge within max.no.em.steps"
     }

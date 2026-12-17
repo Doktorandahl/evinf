@@ -62,6 +62,9 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   done <- FALSE
   conv <- evinf_convergence_state(control)
   n_scaled_stop <- 0L
+  # round14 0.3: what the last scaled check saw, to say why a fit that runs
+  # to max.no.em.steps did not converge (evinf_cap_reason()).
+  last_check <- NULL
 
   while (i_em < control$max.no.em.steps && !done) {
     step <- em_step(y, ext, par, control, fixed_zc = fixed_zc, family = family)
@@ -74,8 +77,10 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     # also stopped when no parameter moves by more than scaled_tol of its
     # standard error (evinf_scaled_converged()).
     if (!done && conv$scaled_every > 0L && i_em %% conv$scaled_every == 0L) {
-      done <- evinf_scaled_converged(step, y, ext, fixed_zc, family, conv$sc_tol)
+      sc <- evinf_scaled_converged(step, y, ext, fixed_zc, family, conv$sc_tol)
+      done <- isTRUE(sc)
       if (done) n_scaled_stop <- n_scaled_stop + 1L
+      last_check <- evinf_record_check(last_check, sc, step$par, i_em, x_obj)
     }
 
     cat(
@@ -112,7 +117,66 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   if (!is.null(abandon)) {
     out$abandoned <- abandoned
   }
+  if (!out$converge && !abandoned) {
+    out$cap_reason <- evinf_cap_reason(last_check, control$max.no.em.steps)
+  }
   out
+}
+
+# round14 0.3: the free parameters in em_step()'s par_end order, labelled
+# by block and design column ("zero-state coefficient x1").
+evinf_flat_par <- function(par, x_obj = NULL) {
+  blocks <- list(
+    list("zero-state coefficient", par$Beta.multinom.ZC, x_obj$X.multinom.ZC),
+    list("extreme-value-state coefficient", par$Beta.multinom.PL, x_obj$X.multinom.PL),
+    list("count coefficient", par$Beta.NB, x_obj$X.NB),
+    list("NB dispersion", par$Alpha.NB, NULL),
+    list("Pareto coefficient", par$Beta.PL, x_obj$X.PL)
+  )
+  lab <- unlist(lapply(blocks, function(b) {
+    k <- length(b[[2]])
+    if (is.null(b[[3]]) && k == 1L && b[[1]] == "NB dispersion") return(b[[1]])
+    cols <- c("(Intercept)", colnames(b[[3]]))
+    if (length(cols) != k) cols <- seq_len(k)
+    paste(b[[1]], cols)
+  }))
+  stats::setNames(as.numeric(unlist(lapply(blocks, `[[`, 2))), lab)
+}
+
+# round14 0.3: one scaled check's outcome (sc: TRUE converged, FALSE not yet,
+# NA -H not positive definite), with the parameters' movement since the
+# previous check.
+evinf_record_check <- function(prev, sc, par, i_em, x_obj = NULL) {
+  theta <- evinf_flat_par(par, x_obj)
+  list(nonpd = is.na(sc), theta = theta, i_em = i_em,
+       drift = if (is.null(prev)) NULL else theta - prev$theta,
+       window = if (is.null(prev)) NULL else i_em - prev$i_em)
+}
+
+# round14 0.3: why a fit ran to max.no.em.steps. On data with no extreme tail
+# (or no excess zeros) a state the data do not support drifts slowly toward
+# a boundary: e.g. the zero-state intercept toward -Inf on plain NB data,
+# with the log-likelihood still rising by about 0.001 a step. The
+# log-likelihood's Hessian is then not negative definite, so the scaled
+# fallback cannot stop the fit, and it ran on to the cap. The reason names
+# the parameter that moved most over the last checked window. NULL when the
+# last check found a negative definite Hessian or there was no check.
+evinf_cap_reason <- function(check, max_steps) {
+  if (is.null(check) || !isTRUE(check$nonpd)) {
+    return(NULL)
+  }
+  head <- sprintf(
+    paste0("EM did not converge within max.no.em.steps (%d): the ",
+           "log-likelihood's Hessian is not negative definite (a direction ",
+           "the data do not identify, such as a state they do not support)"),
+    as.integer(max_steps))
+  d <- check$drift
+  if (is.null(d) || !length(d) || !any(is.finite(d))) {
+    return(head)
+  }
+  j <- which.max(abs(replace(d, !is.finite(d), 0)))
+  sprintf("%s, and the %s was still moving (%+.3g over the last %d steps, now %.3g)",
+          head, names(d)[j], d[[j]], as.integer(check$window), check$theta[[j]])
 }
 
 # Early abandonment of a fit inside the profile search (round13f A3). After
@@ -166,11 +230,11 @@ evinf_convergence_check <- function(conv, step) {
 # On a nearly flat ridge (hks with eight covariates, where an EV-state slope
 # is barely identified) the absolute rule keeps going for hundreds of steps
 # while the log-likelihood gains a few hundredths; this stops it there.
-# FALSE when the Hessian is not negative definite.
+# NA (round14 0.3; FALSE before) when the Hessian is not negative definite.
 evinf_scaled_converged <- function(step, y, ext, fixed_zc, family, tol) {
   se <- evinf_numeric_se(y, ext, step$par, fixed_zc, family)
   if (identical(se, FALSE)) {
-    return(FALSE)
+    return(NA)
   }
   all(abs(step$delta_par) / se < tol)
 }

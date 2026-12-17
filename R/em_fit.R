@@ -233,9 +233,13 @@ em_fit <- function(y, x.obj, ini.val, control,
         "log-likelihood %.2f at the end is below %.2f at the starting values",
         ll_end, ll_start)
     } else if (!isTRUE(est.obj$converge)) {
-      stop_reason <- sprintf(
-        "EM did not converge within max.no.em.steps (%d) at C_EV = %g",
-        as.integer(control$max.no.em.steps), prel.val$C)
+      # round14 0.3: with why, when the last scaled check could say.
+      stop_reason <- if (!is.null(est.obj$cap_reason)) {
+        sprintf("%s; at C_EV = %g", est.obj$cap_reason, prel.val$C)
+      } else {
+        sprintf("EM did not converge within max.no.em.steps (%d) at C_EV = %g",
+                as.integer(control$max.no.em.steps), prel.val$C)
+      }
     }
     if (!is.null(stop_reason) && full_sample) {
       warning(
