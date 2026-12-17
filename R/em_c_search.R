@@ -104,6 +104,29 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     asc <- NULL
   }
   ini_asc <- if (is.null(asc)) ini.val else evinf_par_as_ini(asc$par.mat)
+  # round13j A3: an ascent from the default starting values (every
+  # coefficient zero) that failed -- flagged degenerate, or not converged --
+  # is a poor warm start: in a narrow c.lim on hks (c(80, 120)) it was a
+  # ridge far below the maximum, and the search started from it ended at
+  # C_EV = 80, -11814.5, against -6107.7 at C_EV = 98, unflagged. Restart
+  # the ascent from a short GLM start instead (evinf_glm_start()), keep the
+  # better of the two ascents, and, if that one failed too, start the
+  # search's fits from the GLM start itself.
+  search_start <- "ascent"
+  if (evinf_ascent_failed(asc) && evinf_is_default_start(ini.val, model)) {
+    ini_glm <- evinf_glm_start(y, x.obj, ini.val, family, model)
+    asc_glm <- tryCatch(evinf_ascent_quiet(y, x.obj, ini_glm, control, model, family),
+                        error = function(e) NULL)
+    if (isTRUE(asc_glm$c_profile_nonfinite)) {
+      asc_glm <- NULL
+    }
+    if (!is.null(asc_glm) &&
+        (is.null(asc) || isTRUE(asc_glm$log.lik > asc$log.lik))) {
+      asc <- asc_glm
+    }
+    search_start <- "glm"
+    ini_asc <- if (evinf_ascent_failed(asc)) ini_glm else evinf_par_as_ini(asc$par.mat)
+  }
 
   # 2. The coarse grid from the ascent estimates. Each stage abandons fits
   # far below the best value of the stage before it (round13f A3): here the
@@ -170,7 +193,73 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
     verbose = FALSE, chunk_size = 1L, sequential = seq_search
   )
   fits <- evinf_profile_continue(fits, control, refit(control))
-  evinf_profile_polish(fits, refit(evinf_polish_control(control)))
+  fits <- evinf_profile_polish(fits, refit(evinf_polish_control(control)))
+  attr(fits, "start") <- search_start
+  fits
+}
+
+# round13j A3: did the profile search's warm-start ascent fail (flagged
+# degenerate by em_fit(), e.g. capped at max.no.em.steps or ending below its
+# start, or not converged)?
+evinf_ascent_failed <- function(asc) {
+  is.null(asc) || isTRUE(asc$degenerate) || !isTRUE(asc$converge)
+}
+
+# round13j A3: are these the package's default starting values, every
+# coefficient zero (evzinb() / evinb() without init.Beta.*)? Under evinb()
+# the zero block is held at its own fixed value and is not checked.
+evinf_is_default_start <- function(ini.val, model = "evzinb") {
+  blocks <- c("Beta.multinom.PL", "Beta.NB", "Beta.PL")
+  if (!identical(model, "evinb")) blocks <- c("Beta.multinom.ZC", blocks)
+  b <- unlist(ini.val[blocks])
+  length(b) > 0L && all(b == 0)
+}
+
+# round13j A3: a short GLM start for the profile search when the ascent from
+# the default starting values failed. The count block comes from a negative
+# binomial GLM (Poisson for a Poisson count state) of y on the count design,
+# with its offset and weights and at most 10 iterations, fitted to the body
+# of the data: the rows below the starting C_EV and, when the model has a
+# zero state (evzinb(), or a hurdle), above zero. Every other block stays at
+# its start, as does C_EV. Falls back to the starting values if the GLM
+# fails.
+evinf_glm_start <- function(y, x.obj, ini.val, family = evinf_family(),
+                            model = "evzinb") {
+  ext <- em_extend_design(x.obj, length(y))
+  # The body only: the count state models neither the extreme tail nor the
+  # excess zeros, and a GLM fitted to every row lets its dispersion absorb
+  # both (hks, c.lim = c(80, 120): alpha_nb 26, and the ascent from there
+  # ends at C_EV = 100, -6110.2; on the rows below C_EV, alpha_nb 17 and the
+  # same; on the positive rows below C_EV, alpha_nb 1.0 and C_EV = 98,
+  # -6107.7, the maximum).
+  rows <- y < ini.val$C
+  if (!identical(model, "evinb") || identical(family$zero, "hurdle")) {
+    rows <- rows & y > 0
+  }
+  if (sum(rows) <= ncol(ext$nb)) {
+    return(ini.val)
+  }
+  X <- ext$nb[rows, , drop = FALSE]
+  yy <- y[rows]; off <- ext$offset[rows]; w <- ext$weights[rows]
+  ctl <- stats::glm.control(maxit = 10)
+  out <- ini.val
+  fit <- tryCatch(suppressWarnings(
+    if (identical(family$count, "poisson")) {
+      stats::glm.fit(X, yy, weights = w, offset = off, family = stats::poisson(),
+                     control = ctl)
+    } else {
+      MASS::glm.nb(yy ~ X - 1 + offset(off), weights = w, control = ctl)
+    }), error = function(e) NULL)
+  b <- if (is.null(fit)) NULL else as.numeric(stats::coef(fit))
+  if (length(b) == ncol(ext$nb) && all(is.finite(b))) {
+    out$Beta.NB <- b
+    th <- fit$theta
+    if (!identical(family$count, "poisson") && length(th) == 1L &&
+        is.finite(th) && th > 0) {
+      out$Alpha.NB <- 1 / th
+    }
+  }
+  out
 }
 
 # round13h C2: does the full-sample profile search run in this process?
@@ -506,6 +595,7 @@ em_fit_search <- function(y, x.obj, ini.val, control,
                                cand, model)
   }
   window <- attr(fits, "window")
+  search_start <- attr(fits, "start")
   prof <- evinf_profile_tibble(fits)
   best <- which.max(replace(prof$loglik, !is.finite(prof$loglik), -Inf))
   if (!length(best) || !is.finite(prof$loglik[best])) {
@@ -541,5 +631,10 @@ em_fit_search <- function(y, x.obj, ini.val, control,
     abandoned = vapply(fits, function(f) isTRUE(f$abandoned), logical(1))[ord]
   )
   fit$c_profile_type <- "exact"
+  # round13j A3: "glm" when the search restarted from a GLM start because
+  # its ascent from the default starting values failed.
+  if (identical(search_start, "glm")) {
+    fit$c_search_start <- "glm"
+  }
   fit
 }

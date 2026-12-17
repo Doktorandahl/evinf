@@ -174,7 +174,12 @@ observed values the likelihood is monotone in \eqn{C_{EV}}, so every
 local maximum is at an observed value and the profile is a sawtooth
 with its teeth there; searching the observed values is exact.
 \code{"profile"} works as follows. An
-ascent fit runs first, as a warm start. The EM is then run to
+ascent fit runs first, as a warm start. If that ascent started from the
+default starting values and failed (flagged degenerate, or not
+converged), it is run again from a short negative binomial GLM fit of the
+count block to the positive responses below the starting \eqn{C_{EV}},
+the better of the two is kept, and the fit records
+\code{$c_search_start = "glm"} (round 13j). The EM is then run to
 convergence at each of about \code{c_profile_n} quantile-spaced
 candidates, each started from the ascent estimates; those within 5
 log-likelihood units of the best, and their neighbours, are fitted a

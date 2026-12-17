@@ -85,3 +85,76 @@ test_that("the profile search never ends below its own ascent (round13j A2)", {
   at <- cp$loglik[cp$c == coef(asc)[["c_ev"]]]
   expect_gte(max(at), as.numeric(logLik(asc)) - 1e-6)
 })
+
+test_that("a failed ascent from the default start restarts the search from a GLM start (round13j A3)", {
+  skip_on_cran()
+  data(hks, package = "evinf", envir = environment())
+  f3 <- osvAll ~ troopLag + lntpop + brv_AllLag_log
+  # Before round13j A1 the ascent in c(80, 120) climbed a ridge from the
+  # default start and stopped at max.no.em.steps: C_EV = 80, -17947.9
+  # (fixture). The profile search warm-started from it ended at C_EV = 80,
+  # -11814.5, unflagged (13i section 7.2). A1 removed the ridge; this test
+  # hands the search that ridge as its ascent.
+  ridge <- readRDS(test_path("fixtures", "hks_ridge_80_120.rds"))
+  ns <- asNamespace("evinf")
+  orig <- ns$evinf_ascent_quiet
+  starts <- list()
+  local_mocked_bindings(evinf_ascent_quiet = function(y, x.obj, ini.val, ...) {
+    starts[[length(starts) + 1L]] <<- ini.val
+    if (length(starts) == 1L) {
+      return(list(par.mat = ridge$par.mat, log.lik = ridge$log.lik, converge = FALSE,
+                  degenerate = TRUE,
+                  degenerate_reason = "EM did not converge within max.no.em.steps (500) at C_EV = 80"))
+    }
+    orig(y, x.obj, ini.val, ...)
+  })
+  m <- suppressWarnings(suppressMessages(evzinb(
+    f3, data = hks, bootstrap = FALSE, control = evinf_control(c.lim = c(80, 120)))))
+  expect_identical(m$c_search_start, "glm")
+  expect_gte(length(starts), 2L)
+  # The second ascent starts from the NB GLM's count coefficients.
+  expect_false(all(starts[[2]]$Beta.NB == 0))
+  expect_equal(unname(coef(m)["c_ev"]), 98)
+  expect_gt(as.numeric(logLik(m)), -6108)
+  expect_false(isTRUE(m$degenerate))
+})
+
+test_that("hks in c.lim = c(80, 120) reaches C_EV = 98 or is flagged (round13j A3)", {
+  skip_on_cran()
+  data(hks, package = "evinf", envir = environment())
+  m <- suppressWarnings(suppressMessages(evzinb(
+    osvAll ~ troopLag + lntpop + brv_AllLag_log, data = hks, bootstrap = FALSE,
+    control = evinf_control(c.lim = c(80, 120)))))
+  ok <- isTRUE(unname(coef(m)["c_ev"]) == 98) && as.numeric(logLik(m)) > -6108
+  expect_true(ok || isTRUE(m$degenerate))
+  expect_true(ok)
+})
+
+test_that("evinf_glm_start() fits the count block only", {
+  data(sim_evzinb, package = "evinf", envir = environment())
+  X <- as.matrix(sim_evzinb[, c("x1", "x2", "x3")])
+  n <- nrow(X)
+  x.obj <- list(X.multinom.ZC = X, X.multinom.PL = X, X.NB = X, X.PL = X)
+  ini <- list(Beta.multinom.ZC = rep(0, 4), Beta.multinom.PL = rep(0, 4),
+              Beta.NB = rep(0, 4), Alpha.NB = 0.01, Beta.PL = rep(0, 4), C = 50)
+  g <- evinf:::evinf_glm_start(sim_evzinb$y, x.obj, ini)
+  ref <- suppressWarnings(MASS::glm.nb(y ~ x1 + x2 + x3, data = sim_evzinb[sim_evzinb$y > 0 & sim_evzinb$y < 50, ],
+                                       control = glm.control(maxit = 10)))
+  expect_equal(g$Beta.NB, unname(coef(ref)), tolerance = 1e-6)
+  expect_equal(g$Alpha.NB, 1 / ref$theta, tolerance = 1e-6)
+  expect_identical(g[c("Beta.multinom.ZC", "Beta.multinom.PL", "Beta.PL", "C")],
+                   ini[c("Beta.multinom.ZC", "Beta.multinom.PL", "Beta.PL", "C")])
+  gp <- evinf:::evinf_glm_start(sim_evzinb$y, x.obj, ini, evinf_family(count = "poisson"))
+  expect_equal(gp$Alpha.NB, 0.01)
+  # evinb(): no zero state, so the zeros stay in the GLM.
+  gi <- evinf:::evinf_glm_start(sim_evzinb$y, x.obj, ini, model = "evinb")
+  refi <- suppressWarnings(MASS::glm.nb(y ~ x1 + x2 + x3, data = sim_evzinb[sim_evzinb$y < 50, ],
+                                        control = glm.control(maxit = 10)))
+  expect_equal(gi$Beta.NB, unname(coef(refi)), tolerance = 1e-6)
+  expect_true(evinf:::evinf_is_default_start(ini))
+  expect_false(evinf:::evinf_is_default_start(g))
+  ini_evinb <- ini
+  ini_evinb$Beta.multinom.ZC[1] <- -100
+  expect_false(evinf:::evinf_is_default_start(ini_evinb))
+  expect_true(evinf:::evinf_is_default_start(ini_evinb, "evinb"))
+})
