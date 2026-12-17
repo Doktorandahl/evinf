@@ -27,8 +27,19 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   precision for counts up to 1e7, shapes in [0.001, 50] and scales from the
   floor to 1000 times C_EV (checked against 300-bit Rmpfr arithmetic).
 
-  This is a development preview: estimation lands over round 14 B and C,
-  and until round 15 `predict()`, `simulate()`, `residuals()`,
+  Round 14 C estimates it: the M-step takes one exact Newton step over the
+  Pareto shape and scale coefficients together, never lets any
+  observation's scale fall below `kappa_floor` times C_EV, and records on
+  the fit the range of `kappa / C_EV` and whether it ended at the floor
+  (`$kappa_ratio_range`, `$kappa_at_floor`). Every C_EV search, bootstrap
+  replicate and `n_starts` start carries the scale block. Starting from
+  the Pareto model, a gpd fit's log-likelihood is never below the Pareto
+  fit's at the same C_EV. On light-tailed data the scale can drift toward
+  the GPD's exponential-tail limit (`kappa -> Inf`); such fits stop at
+  `max.no.em.steps` and are flagged degenerate with a reason that names the
+  scale coefficient.
+
+  This is a development preview, and until round 15 `predict()`, `simulate()`, `residuals()`,
   `classify_states()`, `evinf_pmf()`, `marginal_effects()`, the
   marginaleffects and emmeans methods, `lr_test()`, `compare_models()`, the
   tidiers, `summary()`, `print()`, `check_evinf()`, plots and `update()`
