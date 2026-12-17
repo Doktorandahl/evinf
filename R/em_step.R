@@ -124,8 +124,28 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     eta_int_nb <- evinf_eta_interval_positive_alpha(
       control$eta.int, alpha_old, upd$change_nb_bfgs[n_beta_nb + 1]
     )
-    eta_nb <- stats::optimise(obj_nb, interval = eta_int_nb)$minimum
-    th <- theta0 + eta_nb * upd$change_nb_bfgs
+    opt_nb <- stats::optimise(obj_nb, interval = eta_int_nb)
+    th <- theta0 + opt_nb$minimum * upd$change_nb_bfgs
+    # round13i C2: when the guard shortened eta.int, the dispersion's bound
+    # also holds back the NB coefficients, which share the step: near
+    # alpha_nb = 0 the whole NB block stopped moving and the EM declared
+    # convergence on a stalled fit (hks, c.lim = c(50, 200), init.C = 98:
+    # log-likelihood -17315 against -6108). Search the coefficients' part of
+    # the step too, the dispersion held, over the full eta.int, and keep the
+    # better. Fits on which the guard never binds are unchanged.
+    if (!identical(eta_int_nb, control$eta.int)) {
+      dir_beta <- upd$change_nb_bfgs
+      dir_beta[n_beta_nb + 1] <- 0
+      obj_beta <- function(eta) {
+        thb <- theta0 + eta * dir_beta
+        -1.0 * ll(zc_old, pl_mult_old, thb[seq_len(n_beta_nb)],
+                  thb[n_beta_nb + 1], pl_old)
+      }
+      opt_beta <- stats::optimise(obj_beta, interval = control$eta.int)
+      if (isTRUE(opt_beta$objective < opt_nb$objective)) {
+        th <- theta0 + opt_beta$minimum * dir_beta
+      }
+    }
     nb_new    <- th[seq_len(n_beta_nb)]
     alpha_new <- th[n_beta_nb + 1]
   }
@@ -161,6 +181,29 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     pl_mult_new <- pl_mult_old + eta_plm * upd$change_mult_pl_bfgs
   }
 
+  # round13i C2: each block's step is searched with the other blocks at their
+  # old values, so the four steps together can lower the log-likelihood
+  # (seen on hks with a narrow c.lim; never on the default fits of
+  # sim_evzinb, genevzinb2 or hks). Such a step is not taken: the step keeps
+  # the single block's update that does best, or no update.
+  ll_new <- ll(zc_new, pl_mult_new, nb_new, alpha_new, pl_new)
+  if (evinf_step_lowers(upd$func_val_before_bfgs, ll_new)) {
+    cands <- list(
+      list(zc_old, pl_mult_old, nb_new, alpha_new, pl_old),
+      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_new),
+      list(zc_new, pl_mult_old, nb_old, alpha_old, pl_old),
+      list(zc_old, pl_mult_new, nb_old, alpha_old, pl_old),
+      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_old)
+    )
+    lls <- vapply(cands, function(p) do.call(ll, p), numeric(1))
+    lls[!is.finite(lls)] <- -Inf
+    best <- which.max(lls)
+    p <- cands[[best]]
+    zc_new <- p[[1]]; pl_mult_new <- p[[2]]; nb_new <- p[[3]]
+    alpha_new <- p[[4]]; pl_new <- p[[5]]
+    ll_new <- if (is.finite(lls[best])) lls[best] else upd$func_val_before_bfgs
+  }
+
   par_end <- c(zc_new, pl_mult_new, nb_new, alpha_new, pl_new)
 
   list(
@@ -174,7 +217,14 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     ),
     par_end          = par_end,
     max_abs_par_diff = max(abs(par_end - par_start)),
-    log_lik          = ll(zc_new, pl_mult_new, nb_new, alpha_new, pl_new),
+    log_lik          = ll_new,
     upd_obj          = upd
   )
+}
+
+# round13i C2: does a step from log-likelihood `before` to `after` lower it,
+# beyond rounding? A non-finite `after` from a finite `before` does.
+evinf_step_lowers <- function(before, after) {
+  is.finite(before) &&
+    !(is.finite(after) && after >= before - 1e-8 * max(1, abs(before)))
 }
