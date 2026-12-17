@@ -96,7 +96,9 @@ An object of class \code{evzinbcomp}: a list whose first element
   resample of it (rows \code{model$bootstraps[[i]]$boot_id}). The calls
   of winsorized/razorized competitors name \code{data_winsor} /
   \code{data_razor}: pass \code{data = cmp$nb_winsor$data} (say) to
-  \code{update()}.
+  \code{update()}. A model fitted with \code{weights =} a numeric vector
+  gives its competitors' calls that same \code{weights} expression, which
+  \code{update()} also re-evaluates where it is called.
 }
 \description{
 Function to compare evzinb or evinb models with zinb and nb models

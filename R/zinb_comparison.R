@@ -63,7 +63,9 @@ inv <- function(x){
 #'   resample of it (rows \code{model$bootstraps[[i]]$boot_id}). The calls
 #'   of winsorized/razorized competitors name \code{data_winsor} /
 #'   \code{data_razor}: pass \code{data = cmp$nb_winsor$data} (say) to
-#'   \code{update()}.
+#'   \code{update()}. A model fitted with \code{weights =} a numeric vector
+#'   gives its competitors' calls that same \code{weights} expression, which
+#'   \code{update()} also re-evaluates where it is called.
 #' @export
 #'
 #' @examples
@@ -138,10 +140,20 @@ compare_models <- function(object, nb_comparison = TRUE, zinb_comparison = TRUE,
   # round13g B1: the fit's $call names the function and the data (see
   # evinf_competitor_fit()); `data_expr` is what the call shows as `data`.
   data_expr_model <- object$call$data %||% quote(data)
-  cmp_fit <- function(fn, args, data_expr = data_expr_model) {
+  # round13h A2: with a raw weights vector, wcol is `.evinf_weights`, which the
+  # user's data lacks; a competitor fitted on the model's data shows the user's
+  # own weights expression in its call instead (NULL for a model fitted before
+  # 13h: the call keeps `.evinf_weights`). Winsorised / razorised competitors
+  # keep `.evinf_weights`, which resolves in the documented
+  # `data = cmp$<name>$data`.
+  weights_expr_model <- object$weights_expr
+  cmp_fit <- function(fn, args, data_expr = data_expr_model,
+                      call_weights = if (missing(data_expr)) weights_expr_model) {
     data <- args$data
     args$data <- NULL
-    try(evinf_competitor_fit(fn, args, data, data_expr, wcol))
+    try(evinf_competitor_call_weights(
+      evinf_competitor_fit(fn, args, data, data_expr, wcol), call_weights
+    ))
   }
 
   deparse_rhs <- function(f){
@@ -268,6 +280,7 @@ if(hurdle_comparison){
          hurdle_dist = if (type == "hurdle") hurdle_dist else NULL,
          has_init_theta = !is.null(init_theta), init_theta = init_theta,
          keep = keep, weights_col = wcol,
+         call_weights = if (fitted_on == "model") weights_expr_model,
          y_orig = if (is.null(keep)) y_orig_full else y_orig_full[keep])
   }
   specs <- list()
@@ -322,6 +335,10 @@ boot_refit_one <- function(sp, boot_id) {
     boot_id <- match(boot_id[boot_id %in% sp$keep], sp$keep)
   }
   b_stub <- list(boot_id = boot_id)
+  evinf_competitor_call_weights(boot_refit_inner(sp, b_stub), sp$call_weights)
+}
+
+boot_refit_inner <- function(sp, b_stub) {
   if (sp$type == "nb") {
     if (sp$has_init_theta) {
       try(inner_nb(b_stub, sp$data, sp$formulas, sp$init_theta, sp$y_orig, sp$weights_col, sp$data_expr), silent = TRUE)
@@ -606,6 +623,16 @@ evinf_competitor_fit <- function(fn, args, data, data_expr, weights_col = NULL) 
   fit <- eval(cl, env)
   fit$call$data <- data_expr
   evinf_competitor_home_terms(fit, environment(args$formula))
+}
+
+# round13h A2: show `expr` (the user's weights expression) as the fit's
+# call$weights. A failed fit (try-error) or a NULL expr is left as it is.
+evinf_competitor_call_weights <- function(fit, expr) {
+  if (is.null(expr) || inherits(fit, "try-error") || is.null(fit$call)) {
+    return(fit)
+  }
+  fit$call$weights <- expr
+  fit
 }
 
 # Point a fit's terms (one terms object, or pscl's list of them) at `env`.

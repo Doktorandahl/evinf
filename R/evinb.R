@@ -547,6 +547,13 @@ evinb <- function(
     verbose = verbose
   )
   full_run$weights_col <- weights_col
+  # round13h A2: a raw weights vector is injected as `.evinf_weights`, a column
+  # the user's data does not have. Keep the expression the user passed, so
+  # compare_models() can put it in its competitors' calls and update() on one
+  # re-evaluates it where called, as it does `data`.
+  if (identical(weights_col, ".evinf_weights")) {
+    full_run$weights_expr <- mc$weights
+  }
   full_run$call <- stored_call
 
   block2 <- full_run$block_vec
