@@ -255,3 +255,61 @@ test_that("print() marks a gpd fit experimental and shows its scale formula (rou
   # round 15).
   expect_true(any(grepl(" $", outp[grep("^ ______", outp) - 1])))
 })
+
+test_that("update() keeps the EV family, formula_scale and the scale bounds (round15 F5)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  ctl <- .fast_control(kappa_floor = 0.2, kappa_ceiling = 500)
+  m <- suppressMessages(evzinb(.rehome_default_formula(y ~ x1), data = g2,
+                               family = evinf_family(ev = "gpd"),
+                               formula_scale = ~ x2, bootstrap = FALSE, control = ctl))
+  u <- suppressMessages(update(m))
+  expect_identical(u$family, m$family)
+  expect_identical(u$coef, m$coef)
+  expect_identical(u$log.lik, m$log.lik)
+  expect_identical(u$control$kappa_floor, 0.2)
+  expect_identical(u$control$kappa_ceiling, 500)
+  u2 <- suppressMessages(update(m, formula_scale. = ~ . - x2))
+  expect_identical(names(u2$coef$Beta.Scale), "(Intercept)")
+  u3 <- suppressMessages(update(m, formula_pareto. = ~ . + x2))
+  expect_identical(names(u3$coef$Beta.Scale), c("(Intercept)", "x2"))
+  expect_identical(u3$family$ev, "gpd")
+  p <- suppressMessages(evzinb(.rehome_default_formula(y ~ x1), data = g2,
+                               bootstrap = FALSE, control = .fast_control()))
+  expect_error(update(p, formula_scale. = ~ x2), "needs an evinf_family")
+  # A Pareto fit's call keeps its own family entry, and gains no scale
+  # formula.
+  expect_identical(update(p, evaluate = FALSE)$family, p$call$family)
+  expect_null(update(p, evaluate = FALSE)$formula_scale)
+})
+
+test_that("add_bootstraps() on a gpd fit draws what a fit with that seed draws (round15 F5)", {
+  g2 <- evinf_fixture_data("genevzinb2")
+  fit <- function(n, seed) suppressWarnings(suppressMessages(evzinb(
+    .rehome_default_formula(y ~ x1), data = g2, family = evinf_family(ev = "gpd"),
+    formula_scale = ~ x2, n_bootstraps = n, boot_seed = seed, multicore = FALSE,
+    control = .fast_control(kappa_ceiling = 300))))
+  m <- fit(3, 1)
+  a <- suppressWarnings(suppressMessages(add_bootstraps(m, 2, boot_seed = 2)))
+  b <- fit(2, 2)
+  expect_length(a$bootstraps, 5)
+  for (j in 1:2) {
+    expect_identical(a$bootstraps[[3 + j]]$coef, b$bootstraps[[j]]$coef)
+    expect_identical(a$bootstraps[[3 + j]]$boot_id, b$bootstraps[[j]]$boot_id)
+  }
+  # The replicates ran under the fit's own scale bounds.
+  expect_true(all(vapply(a$bootstraps[4:5], function(r)
+    max(exp(cbind(1, g2$x2[r$boot_id]) %*% r$coef$Beta.Scale)) <= 300 * (1 + 1e-8),
+    logical(1))))
+})
+
+test_that("compare_models() takes a gpd fit; the competitors are unchanged (round15 F5)", {
+  m <- gpd_inf_fit(bootstrap = TRUE, control = .fast_control())
+  p <- gpd_inf_fit(ev = "pareto", bootstrap = TRUE, control = .fast_control())
+  cm <- suppressWarnings(suppressMessages(compare_models(m)))
+  cp <- suppressWarnings(suppressMessages(compare_models(p)))
+  expect_identical(setdiff(names(cm), "model"), setdiff(names(cp), "model"))
+  expect_identical(coef(cm$nb), coef(cp$nb))
+  expect_identical(cm$model, m)
+  expect_no_error(suppressWarnings(compare_fit(cm)))
+  expect_no_error(capture.output(print(cm)))
+})

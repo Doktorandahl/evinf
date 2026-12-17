@@ -443,6 +443,10 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #'   pass that component's own \code{formula_*.} explicitly to change it too.
 #' @param ... Other arguments of \code{\link{evzinb}} / \code{\link{evinb}} to
 #'   change.
+#' @param formula_scale. For an \code{evinf_family(ev = "gpd")} fit, an optional
+#'   \code{\link[stats]{update.formula}}-style change to \code{formula_scale}
+#'   (round 15 F5). A gpd fit's refit keeps its family, scale formula and
+#'   \code{kappa_floor}/\code{kappa_ceiling}.
 #' @param evaluate If \code{TRUE} (default) re-fit; otherwise return the updated call.
 #'
 #' @details If \code{object}'s candidate range for \eqn{C_{EV}} was itself
@@ -461,31 +465,31 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #' @return The updated fit, or the call.
 #' @export
 update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
-                          formula_pareto., ..., evaluate = TRUE) {
-  evinf_require_pareto(object, "update()")  # round14: until round 15
+                          formula_pareto., ..., formula_scale., evaluate = TRUE) {
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     if (!missing(formula_zi.)) formula_zi.,
                     if (!missing(formula_evi.)) formula_evi.,
                     if (!missing(formula_pareto.)) formula_pareto.,
-                    list(...), evaluate, parent.frame())
+                    list(...), evaluate, parent.frame(),
+                    f_scale = if (!missing(formula_scale.)) formula_scale.)
 }
 
 #' @rdname update.evzinb
 #' @export
 update.evinb <- function(object, formula_nb., formula_evi., formula_pareto.,
-                         ..., evaluate = TRUE) {
-  evinf_require_pareto(object, "update()")  # round14: until round 15
+                         ..., formula_scale., evaluate = TRUE) {
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     NULL,
                     if (!missing(formula_evi.)) formula_evi.,
                     if (!missing(formula_pareto.)) formula_pareto.,
-                    list(...), evaluate, parent.frame())
+                    list(...), evaluate, parent.frame(),
+                    f_scale = if (!missing(formula_scale.)) formula_scale.)
 }
 
 evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
-                              extras, evaluate, env) {
+                              extras, evaluate, env, f_scale = NULL) {
   cl <- object$call
   if (is.null(cl)) {
     stop("This model carries no stored call; refit with evinf >= 0.10.0.",
@@ -549,6 +553,16 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
   }
   cl$formula_evi <- chg("evi", f_evi)
   cl$formula_pareto <- chg("pareto", f_pareto)
+  # round15 F5: an ev = "gpd" fit refits with its resolved family and scale
+  # formula (kappa_floor / kappa_ceiling travel in cl$control above). A
+  # Pareto fit's call is unchanged.
+  if (evinf_is_gpd(object)) {
+    cl$family <- object$family
+    cl$formula_scale <- chg("scale", f_scale)
+  } else if (!is.null(f_scale)) {
+    stop("update(): `formula_scale.` needs an evinf_family(ev = \"gpd\") fit.",
+         call. = FALSE)
+  }
 
   for (nm in names(extras)) {
     cl[[nm]] <- extras[[nm]]

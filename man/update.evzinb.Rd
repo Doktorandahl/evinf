@@ -12,6 +12,7 @@
   formula_evi.,
   formula_pareto.,
   ...,
+  formula_scale.,
   evaluate = TRUE
 )
 
@@ -21,6 +22,7 @@
   formula_evi.,
   formula_pareto.,
   ...,
+  formula_scale.,
   evaluate = TRUE
 )
 }
@@ -39,6 +41,11 @@ pass that component's own \code{formula_*.} explicitly to change it too.}
 
 \item{...}{Other arguments of \code{\link{evzinb}} / \code{\link{evinb}} to
 change.}
+
+\item{formula_scale.}{For an \code{evinf_family(ev = "gpd")} fit, an optional
+\code{\link[stats]{update.formula}}-style change to \code{formula_scale}
+(round 15 F5). A gpd fit's refit keeps its family, scale formula and
+\code{kappa_floor}/\code{kappa_ceiling}.}
 
 \item{evaluate}{If \code{TRUE} (default) re-fit; otherwise return the updated call.}
 }
