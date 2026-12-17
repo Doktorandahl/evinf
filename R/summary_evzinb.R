@@ -43,7 +43,6 @@ summary.evzinb <- function(object, coef = c('original', 'bootstrapped_mean', 'bo
                            standard_error = TRUE, p_value = c('bootstrapped', 'approx', 'both', 'none'),
                            bootstrapped_props = c('none', 'mean', 'median'), approx_t_value = TRUE,
                            symmetric_bootstrap_p = TRUE, exclude_degenerate = TRUE, ...) {
-  evinf_require_pareto(object, "summary()")  # round14: until round 15
 
   coef <- match.arg(coef, c('original', 'bootstrapped_mean', 'bootstrapped_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'both', 'none'))
@@ -51,7 +50,8 @@ summary.evzinb <- function(object, coef = c('original', 'bootstrapped_mean', 'bo
 
   parts <- evinf_summary_components(
     object,
-    components = c('count', 'zero', 'evi', 'pareto'),
+    # round15 F4: the scale block (ev = "gpd") follows the Pareto block.
+    components = evinf_component_choices(object, c('count', 'zero', 'evi', 'pareto')),
     coef = coef, standard_error = standard_error, p_value = p_value,
     bootstrapped_props = bootstrapped_props, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p, exclude_degenerate = exclude_degenerate
@@ -64,6 +64,7 @@ summary.evzinb <- function(object, coef = c('original', 'bootstrapped_mean', 'bo
               n_failed_bootstraps = parts$n_failed_bootstraps,
               n_degenerate_bootstraps = parts$n_degenerate_bootstraps,
               n_bootstraps_used = parts$n_bootstraps_used)
+  res <- evinf_summary_gpd(res, object, exclude_degenerate)
   class(res) <- 'summary.evzinb'
   res
 }
@@ -101,7 +102,6 @@ summary.evinb <- function(object, coef = c('original', 'bootstrapped_mean', 'boo
                           standard_error = TRUE, p_value = c('bootstrapped', 'approx', 'both', 'none'),
                           bootstrapped_props = c('none', 'mean', 'median'), approx_t_value = TRUE,
                           symmetric_bootstrap_p = TRUE, exclude_degenerate = TRUE, ...) {
-  evinf_require_pareto(object, "summary()")  # round14: until round 15
 
   coef <- match.arg(coef, c('original', 'bootstrapped_mean', 'bootstrapped_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'both', 'none'))
@@ -109,7 +109,8 @@ summary.evinb <- function(object, coef = c('original', 'bootstrapped_mean', 'boo
 
   parts <- evinf_summary_components(
     object,
-    components = c('count', 'evi', 'pareto'),
+    # round15 F4: the scale block (ev = "gpd") follows the Pareto block.
+    components = evinf_component_choices(object, c('count', 'evi', 'pareto')),
     coef = coef, standard_error = standard_error, p_value = p_value,
     bootstrapped_props = bootstrapped_props, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p, exclude_degenerate = exclude_degenerate
@@ -122,6 +123,7 @@ summary.evinb <- function(object, coef = c('original', 'bootstrapped_mean', 'boo
               n_failed_bootstraps = parts$n_failed_bootstraps,
               n_degenerate_bootstraps = parts$n_degenerate_bootstraps,
               n_bootstraps_used = parts$n_bootstraps_used)
+  res <- evinf_summary_gpd(res, object, exclude_degenerate)
   class(res) <- 'summary.evinb'
   res
 }
@@ -201,6 +203,9 @@ evinf_summary_components <- function(object, components, coef, standard_error, p
     boot_tabs$pareto <- boot_long('Beta.PL')
     if (has_zi) {
       boot_tabs$zero <- boot_long('Beta.multinom.ZC')
+    }
+    if ('scale' %in% components) {
+      boot_tabs$scale <- boot_long('Beta.Scale')  # round15 F4
     }
 
     # round11 (found via R CMD check --run-donttest on ?evzinb's hks example):
@@ -284,6 +289,10 @@ evinf_summary_components <- function(object, components, coef, standard_error, p
     specs$zero <- list(slot = 'zero',
                        names = names(object$coef$Beta.multinom.ZC), est = object$coef$Beta.multinom.ZC)
   }
+  if ('scale' %in% components) {
+    specs$scale <- list(slot = 'scale',
+                        names = names(object$coef$Beta.Scale), est = object$coef$Beta.Scale)
+  }
 
   coefficients <- stats::setNames(lapply(components, function(cn) build_component(specs[[cn]])), components)
 
@@ -332,4 +341,63 @@ bootstrap_p_value_calculator <- function(x,estimate = NULL, estimate_fallback = 
   # crossed the estimate); floor there instead of reporting exactly 0, which
   # printCoefmat() would otherwise show as the misleadingly precise "<2e-16".
   max(p, 1 / length(x))
+}
+
+
+# --- the gpd blocks (round15 F4, F4b) --------------------------------------
+
+# For an ev = "gpd" fit: the derived EV-state parameters (F4b) and the
+# scale's floor/ceiling bookkeeping, added to a summary list. A Pareto fit's
+# summary is returned unchanged.
+evinf_summary_gpd <- function(res, object, exclude_degenerate = TRUE) {
+  if (!evinf_is_gpd(object)) {
+    return(res)
+  }
+  boots <- if (is.null(object$bootstraps)) list() else
+    evinf_usable_bootstraps(object, exclude_degenerate)
+  res$ev_derived <- evinf_ev_derived(object, boots)
+  res$kappa_bounds <- list(
+    floor = isTRUE(object$kappa_at_floor),
+    ceiling = isTRUE(object$kappa_at_ceiling),
+    kappa_floor = object$control$kappa_floor %||% 0.1,
+    kappa_ceiling = object$control$kappa_ceiling %||% 1e3,
+    boot_floor = if (length(boots)) evinf_boot_kappa_share(boots, 'floor') else NA_real_,
+    boot_ceiling = if (length(boots)) evinf_boot_kappa_share(boots, 'ceiling') else NA_real_
+  )
+  res
+}
+
+# F4b: the distribution over the observations (min / median / max) of alpha,
+# kappa, kappa / C_EV, xi and sigma -- through evinf_ev_params(), the code
+# behind predict(type = "ev_params") -- with a 95% percentile bootstrap
+# interval for each median where bootstraps exist; and kappa / C_EV at the
+# median covariates (the pure Pareto is kappa / C_EV = 1).
+evinf_ev_derived <- function(object, boots = list(), level = 0.95) {
+  nd <- object$data$data
+  ep <- evinf_ev_params(object)
+  tab <- tibble::tibble(
+    quantity = colnames(ep),
+    min = apply(ep, 2, min),
+    median = apply(ep, 2, stats::median),
+    max = apply(ep, 2, max)
+  )
+  # kappa / C_EV at the median of each scale-design column.
+  at_median <- function(coefs) {
+    z <- c(1, apply(object$data$x.sc, 2, stats::median))
+    off <- stats::median(object$offset_sc %||% 0)
+    exp(sum(z * coefs$Beta.Scale) + off)
+  }
+  ratio_med <- at_median(object$coef)
+  qs <- c((1 - level) / 2, 1 - (1 - level) / 2)
+  ratio_ci <- c(NA_real_, NA_real_)
+  if (length(boots)) {
+    med_b <- do.call(rbind, lapply(boots, function(b)
+      apply(evinf_ev_params(b, newdata = nd), 2, stats::median)))
+    tab$median_lo <- apply(med_b, 2, stats::quantile, probs = qs[1], names = FALSE)
+    tab$median_hi <- apply(med_b, 2, stats::quantile, probs = qs[2], names = FALSE)
+    ratio_ci <- stats::quantile(vapply(boots, function(b) at_median(b$coef), numeric(1)),
+                                qs, names = FALSE)
+  }
+  list(table = tab, ratio_at_median = ratio_med, ratio_at_median_ci = ratio_ci,
+       level = level)
 }

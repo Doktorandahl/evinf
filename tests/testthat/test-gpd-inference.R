@@ -166,3 +166,92 @@ test_that("emmeans()'s count basis works unchanged on gpd fits (round15 F3)", {
     "not implemented|count component only"
   )
 })
+
+test_that("tidy() has a scale component and the replicates' floor/ceiling shares (round15 F4)", {
+  m <- gpd_inf_fit(bootstrap = TRUE, control = .fast_control())
+  ts <- tidy(m, component = "scale")
+  expect_identical(ts$term, c("(Intercept)", "x2"))
+  expect_equal(ts$estimate, unname(m$coef$Beta.Scale))
+  ta <- tidy(m)
+  expect_identical(levels(ta$y.level), c("zero", "evi", "count", "pareto", "scale"))
+  expect_identical(tail(as.character(ta$y.level), 2), c("scale", "scale"))
+  boots <- evinf:::evinf_usable_bootstraps(m)
+  expect_equal(attr(ta, "replicates_at_kappa_ceiling"),
+               mean(vapply(boots, function(b) isTRUE(b$kappa_at_ceiling), logical(1))))
+  expect_false(is.null(attr(ta, "replicates_at_kappa_floor")))
+  expect_named(tidy(m, component = "scale", confint = "bootstrapped", ci_type = "normal"),
+               c("term", "estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high"))
+  # evinb
+  mi <- gpd_inf_fit(fn = evinf::evinb, control = .fast_control())
+  expect_identical(levels(suppressMessages(tidy(mi))$y.level), c("evi", "count", "pareto", "scale"))
+  # A Pareto fit has no scale component, and no attributes.
+  p <- gpd_inf_fit(ev = "pareto", bootstrap = TRUE, control = .fast_control())
+  expect_error(tidy(p, component = "scale"), "not available here")
+  expect_null(attr(tidy(p), "replicates_at_kappa_floor"))
+})
+
+test_that("glance() gains ev_family and the kappa/C_EV range for gpd only (round15 F4)", {
+  m <- gpd_inf_fit()
+  g <- glance(m)
+  i <- match("family", names(g))
+  expect_identical(names(g)[i + 1:3], c("ev_family", "min_kappa_ratio", "max_kappa_ratio"))
+  expect_identical(g$ev_family, "gpd")
+  kr <- predict(m, type = "ev_params")$kappa_ratio
+  expect_equal(c(g$min_kappa_ratio, g$max_kappa_ratio), range(kr))
+  p <- gpd_inf_fit(ev = "pareto")
+  expect_false(any(c("ev_family", "min_kappa_ratio") %in% names(glance(p))))
+  gm <- gof_map_evinf()
+  expect_true(all(c("ev_family", "min_kappa_ratio", "max_kappa_ratio") %in% gm$raw))
+})
+
+test_that("summary() shows the scale block and the derived EV-state parameters (round15 F4, F4b)", {
+  m <- gpd_inf_fit(bootstrap = TRUE, control = .fast_control())
+  s <- summary(m)
+  expect_identical(names(s$coefficients), c("count", "zero", "evi", "pareto", "scale"))
+  expect_equal(s$coefficients$scale$Estimate, m$coef$Beta.Scale, ignore_attr = TRUE)
+  # The derived block is predict(type = "ev_params") summarised.
+  ep <- predict(m, type = "ev_params")
+  d <- s$ev_derived$table
+  expect_identical(d$quantity, c("alpha", "kappa", "kappa_ratio", "xi", "sigma"))
+  expect_equal(d$median, vapply(ep, stats::median, numeric(1)), ignore_attr = TRUE)
+  expect_equal(d$min, vapply(ep, min, numeric(1)), ignore_attr = TRUE)
+  expect_equal(d$max, vapply(ep, max, numeric(1)), ignore_attr = TRUE)
+  expect_true(all(d$median_lo <= d$median_hi))
+  z <- c(1, stats::median(m$data$data$x2))
+  expect_equal(s$ev_derived$ratio_at_median, exp(sum(z * m$coef$Beta.Scale)))
+  out <- capture.output(print(s))
+  i_par <- grep("^Pareto \\(extreme value\\) component", out)
+  i_sc <- grep("^EV-state scale \\(log kappa / C_EV\\)", out)
+  i_der <- grep("^EV-state parameters \\(derived\\)", out)
+  expect_true(length(i_par) == 1 && length(i_sc) == 1 && length(i_der) == 1)
+  expect_true(i_par < i_sc && i_sc < i_der)
+  expect_true(any(grepl("^pure Pareto \\(kappa = C_EV\\) at median covariates: kappa/C_EV = ", out)))
+  expect_true(any(grepl("95% CI \\(median\\)", out)))
+  expect_true(any(grepl("^Scale bounds .*usable bootstraps at floor", out)))
+  # Intercept-only scale and Pareto formulas: single values.
+  m1 <- gpd_inf_fit(formula_scale = ~ 1, formula_pareto = ~ 1)
+  s1 <- suppressMessages(summary(m1))
+  expect_true(all(s1$ev_derived$table$min == s1$ev_derived$table$max))
+  out1 <- capture.output(print(s1))
+  hdr <- out1[grep("^EV-state parameters", out1) + 1]
+  expect_match(hdr, "value")
+  expect_false(grepl("median", hdr))
+  # A Pareto summary has neither block.
+  p <- gpd_inf_fit(ev = "pareto")
+  sp <- suppressMessages(summary(p))
+  expect_null(sp$ev_derived)
+  expect_false(any(grepl("EV-state", capture.output(print(sp)))))
+})
+
+test_that("print() marks a gpd fit experimental and shows its scale formula (round15 F4, D17)", {
+  m <- gpd_inf_fit()
+  out <- capture.output(print(m))
+  expect_true(any(grepl("gpd EV state \\[experimental\\]", out)))
+  expect_true(any(grepl("^ Scale: +~x2|^ Scale: +y ~ x2", out)))
+  p <- gpd_inf_fit(ev = "pareto")
+  outp <- capture.output(print(p))
+  expect_false(any(grepl("experimental|Scale:", outp)))
+  # The line before the rule keeps its trailing separator space (as before
+  # round 15).
+  expect_true(any(grepl(" $", outp[grep("^ ______", outp) - 1])))
+})

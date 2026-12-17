@@ -18,7 +18,6 @@
 #' print(model)
 #' }
 print.evzinb <- function(x, ...) {
-  evinf_require_pareto(x, "print()")  # round14: until round 15
   evinf_print_fit(x, "EVZINB", zi = TRUE)
 }
 
@@ -31,15 +30,25 @@ evinf_print_fit <- function(x, kind, zi) {
     (x$coef$C <= min(x$c_profile$c) || x$coef$C >= max(x$c_profile$c))
 
   fam <- x$family %||% evinf_family()
+  # round15 F4 (D17): a gpd fit's family line names the EV state and marks it
+  # experimental, and its scale formula follows the Pareto one. A Pareto
+  # fit's output is unchanged.
+  gpd <- evinf_is_gpd(x)
   cat('\n', paste0('Fitted ', kind, ' model (', fam$count, ' count, ', fam$zero,
-                   ' zero) with formulas:'),
+                   ' zero', if (gpd) ', gpd EV state [experimental]',
+                   ') with formulas:'),
       '\n NB:    ', fmt_formula(x$formulas$formula_nb), sep = ' ')
   if (zi) {
     cat('\n ZI:    ', fmt_formula(x$formulas$formula_zi), sep = ' ')
   }
   cat('\n EVI:   ', fmt_formula(x$formulas$formula_evi),
-      '\n Pareto:', fmt_formula(x$formulas$formula_pareto),
-      '\n ______',
+      '\n Pareto:', fmt_formula(x$formulas$formula_pareto), sep = ' ')
+  if (gpd) {
+    cat('\n Scale: ', fmt_formula(x$formulas$formula_scale), sep = ' ')
+  }
+  # The leading '' keeps the separating space the single cat() call before
+  # round 15 put here, so a Pareto fit's output is byte-identical.
+  cat('', '\n ______',
       '\n Converged:                     ', isTRUE(x$converge),
       '\n C_EV:                          ', x$coef$C,
       '\n Candidate range for C_EV:      ',
@@ -79,6 +88,9 @@ evinf_print_fit <- function(x, kind, zi) {
         '); predictions involving it are floored at alpha_pl_floor = ',
         alpha_pl_floor, '. See glance()$min_alpha_pl.', sep = '')
   }
+  if (gpd) {
+    evinf_print_kappa_notes(x)
+  }
   if (!is.null(x$starts)) {
     # round10 G.1 (audit §5.10)
     st <- evinf_n_starts_at_best(x)
@@ -109,7 +121,6 @@ evinf_print_fit <- function(x, kind, zi) {
 #' print(model)
 #' }
 print.evinb <- function(x, ...) {
-  evinf_require_pareto(x, "print()")  # round14: until round 15
   evinf_print_fit(x, "EVINB", zi = FALSE)
 }
 
@@ -210,7 +221,8 @@ evinf_print_summary <- function(x, model_type, digits, signif.stars) {
   comp_labels <- c(count = count_label,
                    zero = 'Zero-inflation component',
                    evi = 'Extreme-value inflation component',
-                   pareto = 'Pareto (extreme value) component')
+                   pareto = 'Pareto (extreme value) component',
+                   scale = 'EV-state scale (log kappa / C_EV)')
 
   cat(model_type, 'model summary\n')
   cat(strrep('=', nchar(model_type) + 14), '\n', sep = '')
@@ -256,6 +268,10 @@ evinf_print_summary <- function(x, model_type, digits, signif.stars) {
                         na.print = '')
   }
 
+  if (!is.null(x$ev_derived)) {
+    evinf_print_ev_derived(x$ev_derived, digits)
+  }
+
   ms <- x$model_statistics
   cat('\n', strrep('-', 40), '\n', sep = '')
   # round9 E.1: a Poisson count state has no Alpha.NB (Alpha_nb is a length-1
@@ -289,6 +305,63 @@ evinf_print_summary <- function(x, model_type, digits, signif.stars) {
   cat('Bootstraps: ', if (is.na(n_failed)) 'none (bootstrap = FALSE)' else
       paste0('failed = ', n_failed, ', degenerate = ',
              if (is.na(n_degen)) 0L else n_degen), '\n', sep = '')
+  kb <- x$kappa_bounds
+  if (!is.null(kb)) {
+    cat('Scale bounds (kappa / C_EV in [', kb$kappa_floor, ', ', kb$kappa_ceiling,
+        ']): fit at floor = ', kb$floor, ', at ceiling = ', kb$ceiling, sep = '')
+    if (!is.na(kb$boot_floor)) {
+      cat('; usable bootstraps at floor = ', sprintf('%.2f', kb$boot_floor),
+          ', at ceiling = ', sprintf('%.2f', kb$boot_ceiling), sep = '')
+    }
+    cat('\n')
+  }
 
   invisible(x)
+}
+
+# round15 F4b: the derived EV-state parameters of a gpd summary. A quantity
+# that is the same for every observation (intercept-only formula_pareto
+# and/or formula_scale) is shown as a single value.
+evinf_print_ev_derived <- function(d, digits) {
+  tab <- d$table
+  labels <- c(alpha = 'alpha (tail index)', kappa = 'kappa (scale)',
+              kappa_ratio = 'kappa / C_EV', xi = 'xi = 1/alpha',
+              sigma = 'sigma = kappa/alpha')
+  cat('\nEV-state parameters (derived)\n')
+  has_ci <- 'median_lo' %in% names(tab)
+  fmt <- function(v) formatC(signif(v, digits), digits = digits, format = 'g')
+  rows <- lapply(seq_len(nrow(tab)), function(i) {
+    r <- tab[i, ]
+    single <- isTRUE(r$min == r$max)
+    c(quantity = labels[[r$quantity]],
+      min = if (single) '' else fmt(r$min),
+      median = fmt(r$median),
+      max = if (single) '' else fmt(r$max),
+      ci = if (has_ci) paste0('[', fmt(r$median_lo), ', ', fmt(r$median_hi), ']') else NULL)
+  })
+  m <- do.call(rbind, rows)
+  colnames(m) <- c('', 'min', if (all(tab$min == tab$max)) 'value' else 'median', 'max',
+                   if (has_ci) paste0(100 * d$level, '% CI (median)'))
+  print(m[, -1, drop = FALSE] |> `rownames<-`(m[, 1]), quote = FALSE, right = TRUE)
+  cat('pure Pareto (kappa = C_EV) at median covariates: kappa/C_EV = ',
+      fmt(d$ratio_at_median), sep = '')
+  if (all(is.finite(d$ratio_at_median_ci))) {
+    cat(' [', fmt(d$ratio_at_median_ci[1]), ', ', fmt(d$ratio_at_median_ci[2]), ']',
+        sep = '')
+  }
+  cat(' (1 is the Pareto)\n')
+  invisible(d)
+}
+
+# round15 F4: print()'s notes on a gpd fit's scale at its bounds.
+evinf_print_kappa_notes <- function(x) {
+  if (isTRUE(x$kappa_at_floor)) {
+    cat('\n Note: the GPD scale is at its floor (kappa / C_EV = ',
+        x$control$kappa_floor %||% 0.1, ') for at least one observation.', sep = '')
+  }
+  if (isTRUE(x$kappa_at_ceiling)) {
+    cat('\n Note: the GPD scale is at its ceiling (kappa / C_EV = ',
+        x$control$kappa_ceiling %||% 1e3, '): the EV tail is close to geometric.',
+        sep = '')
+  }
 }
