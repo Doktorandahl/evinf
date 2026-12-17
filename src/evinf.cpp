@@ -971,6 +971,19 @@ List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_
 
   double func_val_after_mult_pl = log_lik_fun(gamma_z_in,gamma_pl_old,beta_nb_in,alpha_nb_in,beta_pl_in,c_pl,x_mult_z_ext,x_mult_pl_ext,x_nb_ext,x_pl_ext,y,offset_nb,offset_zc,offset_pl_mult,w,family_count,family_zero,has_weights);
 
+  // round13j A1: the change_* elements are the step from the OLD point, the
+  // sum of each block's no_m_bfgs_steps Newton sub-steps (until 13j, only the
+  // last sub-step). em_step() line-searches theta_old + eta * change_*, so
+  // eta = 1 is this routine's endpoint and the search runs along the
+  // direction actually taken; with the last sub-step alone it could run
+  // against it (hks, c.lim = c(50, 200): eta = -1, the interval's edge, on
+  // every early step). A NaN sub-step leaves a NaN sum, as before.
+  change_nb_bfgs.submat(0,0,n_nb-1,0) = beta_nb_old - beta_nb_in;
+  change_nb_bfgs(n_nb,0) = alpha_nb_old - alpha_nb_in;
+  change_pl_bfgs = beta_pl_old - beta_pl_in;
+  change_mult_z_bfgs = gamma_z_old - gamma_z_in;
+  change_mult_pl_bfgs = gamma_pl_old - gamma_pl_in;
+
   return Rcpp::List::create(
     Rcpp::Named("props") = props,
     Rcpp::Named("resp") = resp,
