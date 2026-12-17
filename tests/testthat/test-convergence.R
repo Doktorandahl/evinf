@@ -23,7 +23,7 @@ test_that("evinf_control() has the round13j convergence defaults", {
   expect_error(evinf_control(convergence = "scaled"))
   expect_error(evinf_control(loglik_rel_tol = 0), "loglik_rel_tol")
   # A control object saved before 13j keeps its own rule and tolerance.
-  old <- evinf_control(max.diff.par = 0.01)
+  old <- evinf_control(max.diff.par = 0.01, scaled_every = 0)
   old$convergence <- NULL
   old$loglik_rel_tol <- NULL
   v <- evinf:::validate_evinf_control(old)
@@ -124,7 +124,7 @@ test_that("evinf_control() validates the scaled fallback (round13j B)", {
   expect_error(evinf_control(scaled_every = 2.5), "scaled_every")
   expect_error(evinf_control(scaled_tol = 0), "scaled_tol")
   # A control object saved before 13j has no fallback.
-  old <- evinf_control(max.diff.par = 0.01)
+  old <- evinf_control(max.diff.par = 0.01, scaled_every = 0)
   old$convergence <- NULL
   old$scaled_every <- NULL
   expect_identical(evinf:::validate_evinf_control(old)$scaled_every, 0L)

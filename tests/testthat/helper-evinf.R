@@ -45,7 +45,7 @@ genevzinb2 <- evinf_fixture_data("genevzinb2")
 .legacy_control <- function(formula, data, ...) {
   y <- stats::model.response(stats::model.frame(formula, data))
   # round13j B: and the tolerance before 13j.
-  .ascent_control(c.lim = evinf::evinf_c_lim_legacy(y), max.diff.par = 0.01, ...)
+  .ascent_control(c.lim = evinf::evinf_c_lim_legacy(y), max.diff.par = 0.01, scaled_every = 0, ...)
 }
 
 # Pin the pre-0.10.0 defaults (fixed c.lim and init.C) for reproducibility.

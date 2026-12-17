@@ -5,7 +5,7 @@
 # must reproduce them exactly.
 
 # round13j: these fits now run at the tolerance the baselines were captured
-# at (max.diff.par = 0.01, the default until 13j; 1e-3 since), and are
+# at (max.diff.par = 0.01, scaled_every = 0, the default until 13j; 1e-3 since), and are
 # compared at a looser tolerance than the 1e-8 (1e-6 for hks) of rounds 3 to
 # 13i. Round13j A1 changed the EM's line search (along each block's whole
 # Newton step rather than its last sub-step), which moves these fits by
@@ -15,7 +15,7 @@
 # changes which optimum a fit reaches.
 tol_13j <- 1e-2
 tol_13j_hks <- 1e-1
-ctrl_id <- function() .ascent_control(c.lim = c(50, 1000), init.C = 200, max.diff.par = 0.01)
+ctrl_id <- function() .ascent_control(c.lim = c(50, 1000), init.C = 200, max.diff.par = 0.01, scaled_every = 0)
 
 fit_z_id <- function(formula, data, ...) {
   suppressMessages(suppressWarnings(

@@ -493,7 +493,7 @@ test_that("the legacy recipe reproduces the pre-13e default fit (round13e B2)", 
   m <- evzinb(y ~ x1 + x2 + x3, data = genevzinb2, bootstrap = FALSE,
               control = evinf::evinf_control(
                 c_search = "ascent", c.lim = evinf::evinf_c_lim_legacy(genevzinb2$y),
-                max.diff.par = 0.01))
+                max.diff.par = 0.01, scaled_every = 0))
   # The C_EV and starting C_EV evinf at round 13d (main, e298d23) gave with
   # the default control. Its log-likelihood was -254.033894491577; round13j
   # A1 (the line search along each block's whole step) moved it to the value

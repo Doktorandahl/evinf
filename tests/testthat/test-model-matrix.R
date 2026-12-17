@@ -6,7 +6,7 @@ BASE_LOGLIK <- -251.2682021
 test_that("model.matrix refactor is numerically identical for plain covariates (audit 1.7)", {
   # The tolerance the baseline was captured at (round13j B made it 1e-3,
   # at which this ascent reaches -251.2637, 0.0045 higher).
-  m <- fit_evzinb_fast(bootstrap = FALSE, control = .fast_control(max.diff.par = 0.01))
+  m <- fit_evzinb_fast(bootstrap = FALSE, control = .fast_control(max.diff.par = 0.01, scaled_every = 0))
   expect_equal(m$coef$Beta.NB, BASE_NB, tolerance = 1e-5)
   expect_equal(m$log.lik, BASE_LOGLIK, tolerance = 1e-5)
 })
