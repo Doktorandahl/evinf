@@ -443,8 +443,9 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 
 #' Fit with the C_EV search control$c_search asks for (round13d B1)
 #'
-#' With \code{control$c_search = "ascent"} (the default), exactly
-#' \code{\link{em_fit}()}. With \code{"profile"}, first the exact profile
+#' With \code{control$c_search = "ascent"}, exactly
+#' \code{\link{em_fit}()}. With \code{"profile"} (the default since round
+#' 13e), first the exact profile
 #' likelihood in \eqn{C_{EV}} is computed (the EM run to convergence at each
 #' candidate): over a coarse grid plus a refinement for the full sample
 #' (\code{full_sample = TRUE}), over a window around \code{ini.val$C} for a
@@ -452,6 +453,10 @@ evinf_profile_search_local <- function(y, x.obj, ini.val, control, fixed_zc,
 #' and its conditional \code{c_profile} is replaced by the exact one.
 #'
 #' @inheritParams em_fit
+#' @param announce \code{NULL}, or a function of \code{(sequential,
+#'   t_ascent)} that the full-sample profile search calls once it has timed
+#'   its ascent and decided whether to run in this process (round13h C1;
+#'   \code{evinf_run_starts()} passes one for a verbose fit).
 #' @return \code{em_fit()}'s return list; under \code{"profile"} with
 #'   \code{c_profile} the exact profile (columns \code{c}, \code{loglik},
 #'   \code{converged}, \code{min_alpha_pl}, \code{n_ge_C}, \code{capped},
