@@ -392,6 +392,12 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #'   \code{NULL} so they are re-resolved from the new data (with the usual
 #'   message) instead of silently reusing the range chosen for the old data. A
 #'   \code{c.lim} the user pinned explicitly is always kept as-is.
+#'
+#'   Weights are kept. A weights column is reused by name. Weights passed as
+#'   a numeric vector (\code{weights = w}) are re-evaluated as the expression
+#'   \code{w} where \code{update()} is called, as \code{data} is; if
+#'   \code{w} cannot be found there, \code{update()} stops and names it
+#'   (pass \code{weights =} explicitly). It never refits unweighted.
 #' @return The updated fit, or the call.
 #' @export
 update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
@@ -455,14 +461,20 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
   cl$time <- object$time
   cl$bootstrap_scheme <- object$bootstrap_scheme
   cl$block_length <- object$block_length
-  # round9 D.2: reuse the weights column name, same as block -- but only when
-  # it names a real column of the data (a raw weights = <numeric vector> was
-  # injected into the *original* data under a reserved name that does not
-  # survive a fresh evaluation of `data`, so update() would error on that
-  # column rather than silently reuse stale weight values; the user must
-  # re-pass weights = explicitly in that case).
+  # round9 D.2: reuse the weights column name, same as block.
   if (!is.null(object$weights_col) && !identical(object$weights_col, ".evinf_weights")) {
     cl$weights <- object$weights_col
+  }
+  # round13i C1: a raw weights = <numeric vector> was injected under the
+  # reserved column `.evinf_weights`, which a fresh evaluation of `data`
+  # does not have, and update() refitted unweighted, silently (genevzinb2:
+  # log-likelihood -400.39 -> -255.65). Re-evaluate the user's expression
+  # ($weights_expr, round13h A2) where update() is called, as for `data`;
+  # with the embedded data (the fallback above) the column is there. If the
+  # expression cannot be evaluated, stop and name it.
+  if (identical(object$weights_col, ".evinf_weights") && !"weights" %in% names(extras)) {
+    cl$weights <- evinf_update_weights(object, cl, env,
+                                       new_data = "data" %in% names(extras))
   }
 
   chg <- function(component, change) {
@@ -480,4 +492,33 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
     cl[[nm]] <- extras[[nm]]
   }
   if (evaluate) eval(cl, eval_env) else cl
+}
+
+# round13i C1: the `weights` of update()'s call for a model fitted with a raw
+# numeric weights vector. With the model's embedded data (its `data`
+# expression no longer resolves, and no new `data`), the reserved column
+# carries the weights; otherwise the user's expression ($weights_expr), which
+# must evaluate where update() is called.
+evinf_update_weights <- function(object, cl, env, new_data = FALSE) {
+  if (!new_data && identical(cl$data, quote(.evinf_data))) {
+    return(".evinf_weights")
+  }
+  expr <- object$weights_expr
+  if (is.null(expr)) {
+    stop("update(): this model was fitted with `weights =` a numeric vector, ",
+         "and does not record the expression (it was fitted before evinf ",
+         "1.0.0). Pass `weights =` to update() explicitly.", call. = FALSE)
+  }
+  ok <- tryCatch({
+    eval(expr, env)
+    TRUE
+  }, error = function(e) conditionMessage(e))
+  if (!isTRUE(ok)) {
+    stop("update(): the model was fitted with `weights = ",
+         paste(deparse(expr), collapse = " "), "`, which cannot be evaluated ",
+         "where update() is called (", ok, "). Pass `weights =` to update() ",
+         "explicitly, or call update() where `",
+         paste(deparse(expr), collapse = " "), "` exists.", call. = FALSE)
+  }
+  expr
 }

@@ -56,4 +56,10 @@ If \code{object}'s candidate range for \eqn{C_{EV}} was itself
   \code{NULL} so they are re-resolved from the new data (with the usual
   message) instead of silently reusing the range chosen for the old data. A
   \code{c.lim} the user pinned explicitly is always kept as-is.
+
+  Weights are kept. A weights column is reused by name. Weights passed as
+  a numeric vector (\code{weights = w}) are re-evaluated as the expression
+  \code{w} where \code{update()} is called, as \code{data} is; if
+  \code{w} cannot be found there, \code{update()} stops and names it
+  (pass \code{weights =} explicitly). It never refits unweighted.
 }

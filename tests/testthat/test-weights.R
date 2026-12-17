@@ -297,3 +297,97 @@ test_that("update() on compare_models() competitors keeps raw-vector weights (ro
     expect_no_error(suppressWarnings(update(b)))
   }
 })
+
+# round13i C1: update() on a model fitted with weights = <numeric vector>
+# refitted unweighted, silently (genevzinb2: log-likelihood -400.39 ->
+# -255.65). It now re-evaluates the weights expression where it is called, as
+# it does `data`, and stops, naming the expression, when it cannot.
+test_that("update() keeps raw-vector weights from the global environment (round13i C1)", {
+  d <- evinf_fixture_data("genevzinb2")
+  assign("c1_wv", rep(c(1, 3), length.out = nrow(d)), envir = globalenv())
+  withr::defer(rm("c1_wv", envir = globalenv()))
+  m <- suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2 + x3, data = d, weights = c1_wv, bootstrap = FALSE,
+    verbose = FALSE, control = .fast_control())))
+  unw <- suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2 + x3, data = d, bootstrap = FALSE, verbose = FALSE,
+    control = .fast_control())))
+
+  m2 <- suppressMessages(suppressWarnings(update(m)))
+  expect_true(all(m2$weights == c1_wv))
+  expect_identical(m2$log.lik, m$log.lik)
+  expect_false(isTRUE(all.equal(m2$log.lik, unw$log.lik)))
+  expect_identical(update(m, evaluate = FALSE)$weights, quote(c1_wv))
+
+  # A formula change keeps the weights too.
+  m3 <- suppressMessages(suppressWarnings(update(m, formula_nb. = ~ . - x3)))
+  direct <- suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2, data = d, weights = c1_wv, bootstrap = FALSE,
+    formula_zi = m$formulas$formula_zi, formula_evi = m$formulas$formula_evi,
+    formula_pareto = m$formulas$formula_pareto,
+    verbose = FALSE, control = .fast_control())))
+  expect_true(all(m3$weights == c1_wv))
+  expect_identical(m3$log.lik, direct$log.lik)
+})
+
+test_that("update() on raw-vector weights from inside a function (round13i C1)", {
+  d <- evinf_fixture_data("genevzinb2")
+  fit_local <- function(d) {
+    w_local <- rep(c(2, 1), length.out = nrow(d))
+    m <- suppressMessages(suppressWarnings(evzinb(
+      y ~ x1 + x2 + x3, data = d, weights = w_local, bootstrap = FALSE,
+      verbose = FALSE, control = .fast_control())))
+    # Inside the function the expression resolves.
+    m_in <- suppressMessages(suppressWarnings(update(m, formula_nb. = ~ . - x3)))
+    list(m = m, m_in = m_in, w = w_local)
+  }
+  r <- fit_local(d)
+  expect_true(all(r$m_in$weights == r$w))
+  # Outside it, `d` resolves but `w_local` does not: an error naming it, not
+  # an unweighted refit.
+  expect_error(update(r$m), "weights = w_local.*cannot be evaluated")
+  # Passing weights = explicitly is the way out.
+  w2 <- r$w
+  m4 <- suppressMessages(suppressWarnings(update(r$m, weights = w2)))
+  expect_identical(m4$log.lik, r$m$log.lik)
+
+  # Data and weights both local: update() falls back to the embedded data,
+  # which carries the weights column.
+  fit_all_local <- function() {
+    dd <- evinf_fixture_data("genevzinb2")
+    ww <- rep(c(2, 1), length.out = nrow(dd))
+    suppressMessages(suppressWarnings(evzinb(
+      y ~ x1 + x2 + x3, data = dd, weights = ww, bootstrap = FALSE,
+      verbose = FALSE, control = .fast_control())))
+  }
+  m5 <- fit_all_local()
+  m6 <- suppressMessages(suppressWarnings(update(m5)))
+  expect_true(all(m6$weights == m5$weights))
+  expect_identical(m6$log.lik, m5$log.lik)
+})
+
+test_that("update() keeps a weights column, also with a formula change (round13i C1)", {
+  d <- evinf_fixture_data("genevzinb2")
+  d$w <- rep(c(1, 3), length.out = nrow(d))
+  m <- suppressMessages(suppressWarnings(evzinb(
+    y ~ x1 + x2 + x3, data = d, weights = w, bootstrap = FALSE,
+    verbose = FALSE, control = .fast_control())))
+  m2 <- suppressMessages(suppressWarnings(update(m)))
+  expect_identical(m2$log.lik, m$log.lik)
+  m3 <- suppressMessages(suppressWarnings(update(m, formula_nb. = ~ . - x3)))
+  expect_true(all(m3$weights == d$w))
+})
+
+test_that("update() with new data re-evaluates the weights expression (round13i C1)", {
+  d <- evinf_fixture_data("genevzinb2")
+  assign("c1_wv2", rep(c(1, 3), length.out = nrow(d)), envir = globalenv())
+  withr::defer(rm("c1_wv2", envir = globalenv()))
+  m <- suppressMessages(suppressWarnings(evinb(
+    y ~ x1 + x2 + x3, data = d, weights = c1_wv2, bootstrap = FALSE,
+    verbose = FALSE, control = .fast_control())))
+  # New data of another length: the old vector cannot be reused.
+  expect_error(suppressMessages(update(m, data = d[1:50, ])), "length")
+  m2 <- suppressMessages(suppressWarnings(update(m, data = d)))
+  expect_true(all(m2$weights == c1_wv2))
+  expect_identical(m2$log.lik, m$log.lik)
+})
