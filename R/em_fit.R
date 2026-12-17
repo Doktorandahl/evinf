@@ -291,17 +291,13 @@ em_fit <- function(y, x.obj, ini.val, control,
   fv <- em_fitted_values(x.obj, final.val, final.val$Props, c.pl.new,
                         model = model, floor = control$alpha_pl_floor %||% 0.01)
 
-  final.resp <- if (evinf_is_gpd(family)) {
-    # round14 C1: the R density code is Pareto-only until round 15, so an
-    # ev = "gpd" fit's posterior state probabilities come from the C++ E-step
-    # (the M-step with no Newton steps) at the returned parameters.
-    evinf_gpd_responsibilities(y, ext, final.val, c.pl.new, family, control)
-  } else {
-    evinf_responsibilities(
-      y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,
-      family = family
-    )
-  }
+  # round15 E2: the R E-step has a GPD branch (equal to the C++ E-step,
+  # evinf_gpd_responsibilities(), to 1e-12), so both EV states share it.
+  final.resp <- evinf_responsibilities(
+    y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,
+    family = family,
+    kappa = if (evinf_is_gpd(family)) c.pl.new * evinf_kappa_ratio(ext, final.val$Beta.Scale)
+  )
 
   # round9 E.1 (audit §5.5): Alpha.NB is not a free parameter for a Poisson
   # count state -- dropped from par.all entirely (not merely fixed), so
@@ -410,7 +406,8 @@ evinf_kappa_ratio <- function(ext, beta_sc) {
 }
 
 # round14 C1: posterior state probabilities of an ev = "gpd" fit, from the
-# C++ E-step at `par` (update_bfgs_fun() with no Newton steps).
+# C++ E-step at `par` (update_bfgs_fun() with no Newton steps). Since round 15
+# E2 the fit uses the R E-step; this is the reference it is tested against.
 evinf_gpd_responsibilities <- function(y, ext, par, C, family, control) {
   upd <- update_bfgs_fun(
     par$Beta.multinom.ZC, par$Beta.multinom.PL, par$Beta.NB, par$Alpha.NB,

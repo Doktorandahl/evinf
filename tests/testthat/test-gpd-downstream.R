@@ -107,3 +107,64 @@ test_that("at Beta.Scale = 0 the gpd pmf/cdf are the Pareto's (round15 E1)", {
     expect_identical(evinf:::evinf_cdf(g, support = 0:150), evinf:::evinf_cdf(p, support = 0:150))
   }
 })
+
+# The C++ E-step's responsibilities at a fit's parameters (the reference the
+# R E-step is held to).
+cpp_resp <- function(m) {
+  evinb <- inherits(m, "evinb")
+  x_obj <- list(
+    X.multinom.ZC = if (!evinb) m$data$x.multinom.zc,
+    X.multinom.PL = m$data$x.multinom.pl, X.NB = m$data$x.nb, X.PL = m$data$x.pl,
+    X.Scale = m$data$x.sc, offset.sc = m$offset_sc
+  )
+  ext <- evinf:::em_extend_design(x_obj, length(m$data$y))
+  par <- m$coef
+  par$Alpha.NB <- par$Alpha.NB %||% 0.01
+  if (evinb) par$Beta.multinom.ZC <- -100
+  r <- evinf:::evinf_gpd_responsibilities(m$data$y, ext, par, m$coef$C, m$family,
+                                          m$control)
+  if (evinb) r[, -1] else r
+}
+
+test_that("the R E-step's GPD branch equals the C++ E-step (round15 E2)", {
+  fits <- gpd_family_fits()
+  fits$at_floor <- gpd_ds_fit(formula_scale = ~ 1)
+  for (nm in names(fits)) {
+    m <- fits[[nm]]
+    expect_lt(max(abs(as.matrix(m$resp) - cpp_resp(m))), 1e-12, label = nm)
+  }
+  # The scale's ceiling corner (kappa / C_EV = 1e3).
+  g2 <- evinf_fixture_data("genevzinb2")
+  m <- suppressMessages(evzinb(
+    y ~ x1, data = g2, family = evinf_family(ev = "gpd"), bootstrap = FALSE,
+    control = evinf_control(c.lim = c(55, 60))
+  ))
+  expect_true(m$kappa_at_ceiling)
+  expect_lt(max(abs(as.matrix(m$resp) - cpp_resp(m))), 1e-12)
+})
+
+test_that("classify_states()/state_table() take a gpd fit (round15 E2)", {
+  for (m in gpd_family_fits()) {
+    cs <- classify_states(m)
+    post <- as.matrix(m$resp)
+    if (ncol(post) == 2) post <- cbind(0, post)
+    expect_equal(unname(cbind(cs$posterior_zero, cs$posterior_count, cs$posterior_evi)),
+                 unname(post))
+    # newdata (with the response) recomputes the posterior through the R
+    # E-step, and agrees with the stored one.
+    nd <- m$data$data[c(5, 2, 9, 40), ]
+    csn <- classify_states(m, newdata = nd)
+    expect_equal(csn$posterior_evi, cs$posterior_evi[c(5, 2, 9, 40)], tolerance = 1e-12,
+                 ignore_attr = TRUE)
+    expect_equal(csn$prior_evi, cs$prior_evi[c(5, 2, 9, 40)], tolerance = 1e-12,
+                 ignore_attr = TRUE)
+    st <- state_table(m)
+    expect_s3_class(st, "evinf_state_table")
+    expect_identical(sum(st$counts), nrow(m$data$data))
+  }
+  # At Beta.Scale = 0, the gpd posterior on newdata is the Pareto's.
+  g <- zero_scale(gpd_family_fits()$nb_mixture)
+  nd <- g$data$data
+  expect_equal(classify_states(g, newdata = nd), classify_states(as_pareto_twin(g), newdata = nd),
+               tolerance = 1e-12)
+})

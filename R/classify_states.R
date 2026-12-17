@@ -17,11 +17,14 @@
 # distribution) and forces y=0 rows to the zero state -- the count state
 # cannot produce a zero at all under a hurdle, mirroring the E-step override
 # in update_bfgs_fun() (src/evinf.cpp) exactly.
+# round15 E2: `kappa` (the per-row scale of an ev = "gpd" fit; NULL for
+# ev = "pareto") makes the evi density the discretised GPD.
 evinf_responsibilities <- function(y, mu_nb, alpha_nb, pl_alpha, C, prior,
-                                   family = evinf_family()) {
+                                   family = evinf_family(), kappa = NULL) {
   # round10 H.1: the three per-state densities are now the one shared
   # building block (R/evinf_pmf.R), also behind evinf_pmf()/evinf_dmix().
-  d <- evinf_state_densities(y, mu_nb, alpha_nb, pl_alpha, C, prior, family = family)
+  d <- evinf_state_densities(y, mu_nb, alpha_nb, pl_alpha, C, prior, family = family,
+                             kappa = kappa)
   num <- cbind(d$zero, d$count, d$evi)
   denom <- rowSums(num)
   denom[denom == 0] <- NA_real_
@@ -79,7 +82,6 @@ evinf_threshold <- function(prob_mat, threshold) {
 #' }
 classify_states <- function(object, rule = c("map", "threshold"),
                             threshold = 0.5, newdata = NULL) {
-  evinf_require_pareto(object, "classify_states()")  # round14: until round 15
   rule <- match.arg(rule)
   is_zinb <- inherits(object, "evzinb")
 
@@ -112,7 +114,8 @@ classify_states <- function(object, rule = c("map", "threshold"),
     colnames(posterior) <- c("zero", "count", "evi")
   } else if (!is.null(y)) {
     posterior <- evinf_responsibilities(y, dp$nb_mu, dp$nb_alpha, dp$pl_alpha,
-                                        dp$C, prior, family = dp$family)
+                                        dp$C, prior, family = dp$family,
+                                        kappa = dp$kappa)
   } else {
     posterior <- matrix(NA_real_, nrow = nrow(prior), ncol = 3,
                         dimnames = list(NULL, c("zero", "count", "evi")))
@@ -155,7 +158,6 @@ classify_states <- function(object, rule = c("map", "threshold"),
 #' state_table(model)
 #' }
 state_table <- function(object) {
-  evinf_require_pareto(object, "state_table()")  # round14: until round 15
   cs <- classify_states(object)
   tab <- table(prior = cs$map_prior, posterior = cs$map_posterior,
                useNA = "ifany")
