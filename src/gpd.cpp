@@ -16,6 +16,8 @@ using namespace arma;
 //
 //   f(y)     = (kappa / a)^alpha - (kappa / (a + 1))^alpha
 //   log f(y) = alpha * (log kappa - log a) + log1mexp(alpha * log1p(1 / a))
+//            = -alpha * log1p(m / kappa) + log1mexp(alpha * log1p(1 / a)),
+//   m = y - u,
 //
 //   alpha_i  = exp(x_i' beta_PL)                 (Beta.PL, as for ev = "pareto")
 //   kappa_i  = u * exp(z_i' delta + offset_i)    (Beta.Scale)
@@ -35,8 +37,11 @@ double log1mexp(double x) {
   return x > M_LN2 ? log1p(-exp(-x)) : log(-expm1(-x));
 }
 
-double gpd_log_pmf(double alpha, double kappa, double a) {
-  return alpha * (log(kappa) - log(a)) + log1mexp(alpha * log1p(1.0 / a));
+// m = y - u, so a = m + kappa and log kappa - log a = -log1p(m / kappa),
+// which keeps its precision when m is small next to kappa (log kappa - log a
+// would cancel there).
+double gpd_log_pmf(double alpha, double kappa, double a, double m) {
+  return -alpha * log1p(m / kappa) + log1mexp(alpha * log1p(1.0 / a));
 }
 
 // ---- Exact derivatives (round14 B2) -----------------------------------------
@@ -75,44 +80,87 @@ double gpd_log_pmf(double alpha, double kappa, double a) {
 //   H_st = g_t                                     + rho (1 + rho) (alpha D)(alpha kappa / (a b))
 //   H_tt = -alpha (q_1 (1 - q_1) + rho kappa / (a b) (1 - q_1 - q_2))
 //                                                  - rho (1 + rho) (alpha kappa / (a b))^2
-// Every difference is formed analytically (D = log1p(1/a), kappa / (a b)), so
-// nothing cancels when a is large or alpha small (r -> 1, rho -> infinity:
-// rho * D and rho (1 + rho) D^2 stay O(1/alpha) and O(1/alpha^2)). g_s and
-// H_ss are the exact-Pareto block's alpha * dl/dalpha and
-// alpha * dl/dalpha + alpha^2 * d2l/dalpha2 at (C = kappa, y = a).
-// g_t is the plan's d log f / d kappa times kappa (plan §1):
-//   alpha + alpha kappa (b^-(alpha+1) - a^-(alpha+1)) / (a^-alpha - b^-alpha).
-gpd_derivs gpd_derivs_fun(double alpha, double kappa, double a) {
+// These are the formulas as derived; evaluated as written they cancel
+// catastrophically when x = alpha D is small (alpha near 1e-3 with a near
+// 1e6 makes rho ~ 1/x ~ 1e9 multiply terms that cancel to O(1)), losing up to
+// 7 digits of H_ss and H_st (round14 B4, against Rmpfr). So they are
+// rearranged, exactly, in terms of
+//   B(x)   = x / expm1(x) = rho x                  (B(0) = 1)
+//   phi(x) = x B'(x) = B - rho (1 + rho) x^2       (phi(0) = 0, phi < 0)
+//   E      = kappa / (a b D) = alpha rho kappa / (a b) / B
+//   m      = y - u = a - kappa (passed exactly, not formed from a - kappa)
+// using alpha rho = B / D and rho (1 + rho) x^2 = B - phi:
+//   g_s  = alpha L_1 + B
+//   g_t  = alpha m / a - B E
+//   H_ss = alpha L_1 + phi                          (both terms <= 0)
+//   H_st = alpha m / a - phi E                      (both terms >= 0)
+//   H_tt = -alpha q_1 m / a - B E G + phi E^2       (all three <= 0)
+// with G = 1 - q_1 - q_2 + E = (a (m + 1) - kappa / 2 + kappa c(a)) / (a b)
+// > 0 and c(a) = 1 / D - a - 1/2. Within each Hessian entry the terms share a
+// sign, so nothing cancels; only the gradient (which is zero at the optimum)
+// is a genuine difference. phi comes from its Bernoulli series for small x
+// and c(a) from the Gregory series of 1 / log1p(t) for large a, the two
+// places where their closed forms cancel. g_s and H_ss are the exact-Pareto
+// block's alpha * dl/dalpha and alpha * dl/dalpha + alpha^2 * d2l/dalpha2 at
+// (C = kappa, y = a). g_t is the plan's d log f / d kappa times kappa (plan
+// §1): alpha + alpha kappa (b^-(alpha+1) - a^-(alpha+1)) / (a^-alpha - b^-alpha).
+
+// phi(x) = x B'(x) = x / expm1(x) - x^2 e^x / expm1(x)^2 for x > 0.
+static double gpd_phi(double x) {
+  if (x < 0.1) {
+    // x B'(x) with B(x) = sum B_n x^n / n!: -x/2 + x^2/6 - x^4/180 +
+    // x^6/5040 - x^8/151200 (next term < 1e-15 relative at x = 0.1).
+    double x2 = x * x;
+    return x * (-0.5 + x * (1.0 / 6.0 + x2 * (-1.0 / 180.0 + x2 * (1.0 / 5040.0 - x2 / 151200.0))));
+  }
+  double em1 = expm1(x);
+  return (x / em1) * (1.0 - x / (-expm1(-x)));
+}
+
+// c(a) = 1 / log1p(1 / a) - a - 1/2 for a > 0.
+static double gpd_gregory_c(double a) {
+  if (a > 50.0) {
+    // Gregory coefficients: 1 / log(1 + t) = 1/t + 1/2 - t/12 + t^2/24
+    // - 19 t^3/720 + 3 t^4/160 - 863 t^5/60480 + 275 t^6/24192 - ...
+    double t = 1.0 / a;
+    return t * (-1.0 / 12.0 + t * (1.0 / 24.0 + t * (-19.0 / 720.0 + t * (3.0 / 160.0 +
+           t * (-863.0 / 60480.0 + t * 275.0 / 24192.0)))));
+  }
+  return 1.0 / log1p(1.0 / a) - a - 0.5;
+}
+
+gpd_derivs gpd_derivs_fun(double alpha, double kappa, double a, double m) {
   double b = a + 1.0;
   double D = log1p(1.0 / a);
   double x = alpha * D;
-  double rho = exp(-x) / (-expm1(-x));
-  double w12 = -rho * (1.0 + rho);
-  double L1 = log(kappa) - log(a);
+  double B = x / expm1(x);
+  double phi = gpd_phi(x);
+  double L1 = -log1p(m / kappa);             // log kappa - log a
+  double one_m_q1 = m / a;                 // 1 - q_1
   double q1 = kappa / a;
-  double q2 = kappa / b;
-  double dq = kappa / (a * b);
-  double ds = x;              // d phi_1/ds - d phi_2/ds
-  double dt = -alpha * dq;    // d phi_1/dt - d phi_2/dt
+  double E = kappa / (a * b * D);
+  double G = (a * (m + 1.0) - 0.5 * kappa + kappa * gpd_gregory_c(a)) / (a * b);
   gpd_derivs out;
-  out.g_s = alpha * (L1 + rho * D);
-  out.g_t = alpha * ((1.0 - q1) - rho * dq);
-  out.h_ss = out.g_s + w12 * ds * ds;
-  out.h_st = out.g_t + w12 * ds * dt;
-  out.h_tt = -alpha * (q1 * (1.0 - q1) + rho * dq * (1.0 - q1 - q2)) + w12 * dt * dt;
+  out.g_s = alpha * L1 + B;
+  out.g_t = alpha * one_m_q1 - B * E;
+  out.h_ss = alpha * L1 + phi;
+  out.h_st = alpha * one_m_q1 - phi * E;
+  out.h_tt = -alpha * q1 * one_m_q1 - B * E * G + phi * E * E;
   return out;
 }
 
-// Vectorised over (alpha, kappa, a), recycled to the longest, for tests and
-// the R side: a matrix with columns logpmf, g_s, g_t, h_ss, h_st, h_tt.
+// Vectorised over (alpha, kappa, m = y - u), recycled to the longest, for
+// tests and the R side: a matrix with columns logpmf, g_s, g_t, h_ss, h_st,
+// h_tt, at a = m + kappa.
 //[[Rcpp::export]]
-NumericMatrix gpd_derivs_vec(NumericVector alpha, NumericVector kappa, NumericVector a) {
-  int n = std::max(alpha.size(), std::max(kappa.size(), a.size()));
+NumericMatrix gpd_derivs_vec(NumericVector alpha, NumericVector kappa, NumericVector m) {
+  int n = std::max(alpha.size(), std::max(kappa.size(), m.size()));
   NumericMatrix out(n, 6);
   for (int i = 0; i < n; i++) {
-    double al = alpha[i % alpha.size()], k = kappa[i % kappa.size()], ai = a[i % a.size()];
-    gpd_derivs d = gpd_derivs_fun(al, k, ai);
-    out(i, 0) = gpd_log_pmf(al, k, ai);
+    double al = alpha[i % alpha.size()], k = kappa[i % kappa.size()], mi = m[i % m.size()];
+    double ai = mi + k;
+    gpd_derivs d = gpd_derivs_fun(al, k, ai, mi);
+    out(i, 0) = gpd_log_pmf(al, k, ai, mi);
     out(i, 1) = d.g_s;
     out(i, 2) = d.g_t;
     out(i, 3) = d.h_ss;
@@ -189,7 +237,7 @@ arma::vec log_lik_gpd_impl(const arma::vec &gamma_z, const arma::vec &gamma_pl,
       } else {
         double kappa_i = c_pl * exp(eta_sc_vec(i));
         double a_i = y(i) + (kappa_i - c_pl);
-        double ell_ev_i = gpd_log_pmf(alpha_vec(i), kappa_i, a_i);
+        double ell_ev_i = gpd_log_pmf(alpha_vec(i), kappa_i, a_i, y(i) - c_pl);
         term = log_sum_exp2(log(props(i,1)) + ell_nb(i), log(props(i,2)) + ell_ev_i);
       }
       func_val += has_weights ? w(i) * term : term;

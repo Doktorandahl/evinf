@@ -4,12 +4,12 @@
 
 # --- C++ kernel: log-pmf and exact derivatives (round14 B2) -----------------
 
-gpd_cpp <- function(alpha, kappa, a) evinf:::gpd_derivs_vec(alpha, kappa, a)
+# The C++ kernel at (alpha, kappa, y - u); a = (y - u) + kappa.
+gpd_cpp <- function(alpha, kappa, ymu) evinf:::gpd_derivs_vec(alpha, kappa, ymu)
 
 # (s, t) = (log alpha, log kappa) at fixed y - u, so a = (y - u) + kappa.
 gpd_lpmf_st <- function(s, t, ymu) {
-  k <- exp(t)
-  gpd_cpp(exp(s), k, ymu + k)[, "logpmf"]
+  gpd_cpp(exp(s), exp(t), ymu)[, "logpmf"]
 }
 
 # Richardson-extrapolated central first difference, O(h^4).
@@ -112,8 +112,7 @@ test_that("rgpd_disc draws follow dgpd_disc (chi-square, 1e5 draws; round14 B1)"
 test_that("the C++ GPD log-pmf matches dgpd_disc(log = TRUE) (round14 B1)", {
   grid <- expand.grid(alpha = c(1e-3, 0.05, 0.7, 3, 50), u = c(5, 50),
                       kr = c(0.1, 1, 30), dy = c(0, 1, 7, 100, 1e4))
-  a <- grid$dy + grid$kr * grid$u
-  cpp <- gpd_cpp(grid$alpha, grid$kr * grid$u, a)[, "logpmf"]
+  cpp <- gpd_cpp(grid$alpha, grid$kr * grid$u, grid$dy)[, "logpmf"]
   ref <- evinf:::dgpd_disc(grid$u + grid$dy, grid$u, grid$kr * grid$u, grid$alpha, log = TRUE)
   expect_equal(cpp, ref, tolerance = 1e-13)
 })
@@ -126,13 +125,13 @@ test_that("the GPD gradient and Hessian in (log alpha, log kappa) match Richards
   for (r in seq_len(nrow(grid))) {
     g <- grid[r, ]
     s <- log(g$alpha); t <- log(g$kr * g$u)
-    an <- gpd_cpp(g$alpha, g$kr * g$u, g$dy + g$kr * g$u)
+    an <- gpd_cpp(g$alpha, g$kr * g$u, g$dy)
     h <- 1e-3
     # Gradient from the log-pmf; Hessian from the analytic gradient.
     num_gs <- fd1_rich(function(x) gpd_lpmf_st(x, t, g$dy), s, h)
     num_gt <- fd1_rich(function(x) gpd_lpmf_st(s, x, g$dy), t, h)
-    gs_at <- function(s, t) { k <- exp(t); gpd_cpp(exp(s), k, g$dy + k)[, "g_s"] }
-    gt_at <- function(s, t) { k <- exp(t); gpd_cpp(exp(s), k, g$dy + k)[, "g_t"] }
+    gs_at <- function(s, t) gpd_cpp(exp(s), exp(t), g$dy)[, "g_s"]
+    gt_at <- function(s, t) gpd_cpp(exp(s), exp(t), g$dy)[, "g_t"]
     num_hss <- fd1_rich(function(x) gs_at(x, t), s, h)
     num_hst <- fd1_rich(function(x) gs_at(s, x), t, h)
     num_hts <- fd1_rich(function(x) gt_at(x, t), s, h)
@@ -155,11 +154,51 @@ test_that("at kappa = u the GPD shape derivatives are the exact-Pareto ones (rou
   # uses (times x and x x'). The tolerances allow for the Pareto code's
   # log(y / (y + 1)) form, which loses ~log10(y) digits.
   for (u in c(5, 50)) for (alpha in c(0.1, 1, 3)) for (y in u + c(0, 3, 400)) {
-    an <- gpd_cpp(alpha, u, y)
+    an <- gpd_cpp(alpha, u, y - u)
     pl <- evinf:::delldbeta_pl_i_fun_exact(log(alpha), u, 1, y)
     expect_equal(unname(an[, "g_s"]), pl[1], tolerance = 1e-10)
     pl_h <- evinf:::d2elldbeta2_pl_i_fun_exact(log(alpha), u, 1, y)
     expect_equal(unname(an[, "h_ss"]), pl_h[1, 1], tolerance = 1e-8)
+  }
+})
+
+
+test_that("the GPD log-pmf and derivatives are finite and accurate over the whole range (round14 B4)", {
+  skip_if_not_installed("Rmpfr")
+  skip_on_cran()
+  prec <- 300
+  ref_one <- function(alpha, kappa, a) {
+    m <- function(x) Rmpfr::mpfr(x, prec)
+    al <- m(alpha); k <- m(kappa); A <- m(a); B <- A + 1
+    l1 <- al * (log(k) - log(A)); l2 <- al * (log(k) - log(B))
+    f <- exp(l1) - exp(l2)
+    D <- log(B / A)
+    r <- exp(-al * D); rho <- r / (1 - r)
+    q1 <- k / A; q2 <- k / B; dq <- k / (A * B)
+    gs <- al * ((log(k) - log(A)) + rho * D)
+    gt <- al * ((1 - q1) - rho * dq)
+    w12 <- -rho * (1 + rho)
+    hss <- gs + w12 * (al * D)^2
+    hst <- gt + w12 * (al * D) * (-al * dq)
+    htt <- -al * (q1 * (1 - q1) + rho * dq * (1 - q1 - q2)) + w12 * (al * dq)^2
+    as.numeric(c(logpmf = log(f), g_s = gs, g_t = gt, h_ss = hss, h_st = hst, h_tt = htt))
+  }
+  grid <- expand.grid(alpha = c(1e-3, 0.01, 0.05, 0.3, 1, 7, 50), u = c(1, 50, 1000),
+                      kr = c(0.1, 0.5, 1, 25, 1000), dy = c(0, 1, 9, 1e3, 1e5, 1e7))
+  # kappa / u in [kappa_floor, 1e3] and y up to 1e7.
+  grid <- grid[grid$u + grid$dy <= 1e7, ]
+  worst <- c(logpmf = 0, g_s = 0, g_t = 0, h_ss = 0, h_st = 0, h_tt = 0)
+  for (r in seq_len(nrow(grid))) {
+    g <- grid[r, ]
+    k <- g$kr * g$u
+    an <- gpd_cpp(g$alpha, k, g$dy)[1, names(worst)]
+    ref <- ref_one(g$alpha, k, g$dy + k)
+    expect_true(all(is.finite(an)), label = paste(unlist(g), collapse = " "))
+    err <- abs(an - ref) / pmax(abs(ref), 1e-300)
+    # Relative 1e-10, or absolute 1e-12 where the value is below that.
+    ok <- err <= 1e-10 | abs(an - ref) <= 1e-12
+    expect_true(all(ok), label = paste(c(unlist(g), signif(err, 3)), collapse = " "))
+    worst <- pmax(worst, ifelse(abs(ref) > 1e-12, err, 0))
   }
 })
 

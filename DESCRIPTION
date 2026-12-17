@@ -43,7 +43,8 @@ Suggests:
     covr,
     withr,
     emmeans,
-    estimability
+    estimability,
+    Rmpfr
 RoxygenNote: 7.3.3
 RdMacros: Rdpack
 Depends:

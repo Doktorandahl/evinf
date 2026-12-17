@@ -53,7 +53,7 @@ update_bfgs_fun <- function(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, be
     .Call(`_evinf_update_bfgs_fun`, gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in, c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y, max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc, offset_pl_mult, w, family_count, exact_pl, family_zero, has_weights)
 }
 
-gpd_derivs_vec <- function(alpha, kappa, a) {
-    .Call(`_evinf_gpd_derivs_vec`, alpha, kappa, a)
+gpd_derivs_vec <- function(alpha, kappa, m) {
+    .Call(`_evinf_gpd_derivs_vec`, alpha, kappa, m)
 }
 

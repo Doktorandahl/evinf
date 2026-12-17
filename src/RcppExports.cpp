@@ -247,15 +247,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // gpd_derivs_vec
-NumericMatrix gpd_derivs_vec(NumericVector alpha, NumericVector kappa, NumericVector a);
-RcppExport SEXP _evinf_gpd_derivs_vec(SEXP alphaSEXP, SEXP kappaSEXP, SEXP aSEXP) {
+NumericMatrix gpd_derivs_vec(NumericVector alpha, NumericVector kappa, NumericVector m);
+RcppExport SEXP _evinf_gpd_derivs_vec(SEXP alphaSEXP, SEXP kappaSEXP, SEXP mSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type alpha(alphaSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type kappa(kappaSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type a(aSEXP);
-    rcpp_result_gen = Rcpp::wrap(gpd_derivs_vec(alpha, kappa, a));
+    Rcpp::traits::input_parameter< NumericVector >::type m(mSEXP);
+    rcpp_result_gen = Rcpp::wrap(gpd_derivs_vec(alpha, kappa, m));
     return rcpp_result_gen;
 END_RCPP
 }

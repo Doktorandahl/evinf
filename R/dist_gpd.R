@@ -22,7 +22,8 @@
 # dgpd_disc(log = TRUE) evaluates the log-pmf in the log-space form the C++
 # likelihood uses,
 #
-#   log f(y) = alpha * (log kappa - log a) + log1mexp(alpha * log1p(1 / a)),
+#   log f(y) = alpha * (log kappa - log a) + log1mexp(alpha * log1p(1 / a))
+#            = -alpha * log1p((y - u) / kappa) + log1mexp(alpha * log1p(1 / a)),
 #
 # with log1mexp(x) = log(1 - exp(-x)) evaluated stably (Maechler 2012), which
 # stays finite and accurate where the pmf itself underflows (large y, large
@@ -53,7 +54,7 @@ dgpd_disc <- function(x, u, kappa, alpha, log = FALSE) {
   x <- rep_len(x, n); u <- rep_len(u, n)
   kappa <- rep_len(kappa, n); alpha <- rep_len(alpha, n)
   a <- x + (kappa - u)
-  out <- alpha * (log(kappa) - log(a)) + evinf_log1mexp(alpha * log1p(1 / a))
+  out <- -alpha * log1p((x - u) / kappa) + evinf_log1mexp(alpha * log1p(1 / a))
   out[x < u] <- -Inf
   out
 }
