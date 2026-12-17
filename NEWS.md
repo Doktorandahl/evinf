@@ -37,10 +37,35 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   (`$kappa_ratio_range`, `$kappa_at_floor`). Every C_EV search, bootstrap
   replicate and `n_starts` start carries the scale block. Starting from
   the Pareto model, a gpd fit's log-likelihood is never below the Pareto
-  fit's at the same C_EV. On light-tailed data the scale can drift toward
-  the GPD's exponential-tail limit (`kappa -> Inf`); such fits stop at
-  `max.no.em.steps` and are flagged degenerate with a reason that names the
-  scale coefficient.
+  fit's at the same C_EV.
+
+  **Round 15 Part 0** fixes what round 14's validation found:
+
+  - *The C_EV search under gpd* (0.2). A gpd fit's scale is
+    `kappa_i = C_EV * exp(z_i' delta)`, and round 14 carried `delta`, so
+    `kappa / C_EV`, fixed whenever C_EV moved. The fitted scale depends
+    strongly on C_EV, so this biased the search toward the C_EV the scale
+    was fitted at: on hks every gpd specification selected C_EV = 147,
+    below its own value at 195, and the LR statistics against the Pareto
+    fit were negative. Now every C_EV move of a gpd fit (the profile
+    screen, the ascent's C_EV update, the warm starts of the search and of
+    bootstrap replicates) also tries keeping `kappa` itself fixed, and uses
+    the better. A gpd profile search is also anchored at the Pareto
+    ascent's C_EV, so it never ends below it, and the selected C_EV is the
+    argmax of the stored profile. On hks the gpd fits now select C_EV =
+    195, as the Pareto fit does. `ev = "pareto"` fits are unchanged.
+  - *An upper bound on the scale* (0.3): `evinf_control(kappa_ceiling =
+    1e3)`. As `kappa -> Inf` with `alpha / kappa` fixed the GPD tends to a
+    geometric (exponential) tail, which the model reaches only as a limit;
+    on light tails, or with few exceedances, fits drifted toward it until
+    `max.no.em.steps` and were flagged degenerate. The ceiling
+    (`kappa_i / C_EV <= kappa_ceiling` on every row; `Inf` disables it)
+    stops them near the limit: such fits are converged and usable, and
+    record `$kappa_at_ceiling`, alongside `$min_kappa_ratio` and
+    `$max_kappa_ratio`. On genevzinb2, 17 of 20 gpd bootstrap replicates
+    are usable (7 of 20 before), and the fit with them takes 0.5 s (6.3 s).
+  - Bootstrap replicates whose scale coefficients exceed `coef_limit`, or
+    are not finite, are flagged degenerate (0.4).
 
   `evinf_bench_data()` gains `ev = "gpd"` and `scale` (round 14 D1) for
   simulating from the model; its default output is unchanged.
