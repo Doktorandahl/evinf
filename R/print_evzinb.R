@@ -18,6 +18,7 @@
 #' print(model)
 #' }
 print.evzinb <- function(x, ...) {
+  evinf_require_pareto(x, "print()")  # round14: until round 15
   evinf_print_fit(x, "EVZINB", zi = TRUE)
 }
 
@@ -108,6 +109,7 @@ evinf_print_fit <- function(x, kind, zi) {
 #' print(model)
 #' }
 print.evinb <- function(x, ...) {
+  evinf_require_pareto(x, "print()")  # round14: until round 15
   evinf_print_fit(x, "EVINB", zi = FALSE)
 }
 

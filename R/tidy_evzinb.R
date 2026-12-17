@@ -84,6 +84,7 @@ tidy.evzinb <- function(x,
                         symmetric_bootstrap_p = TRUE,
                         exclude_degenerate = TRUE,
                         ...) {
+  evinf_require_pareto(x, "tidy()")  # round14: until round 15
   coef_type <- match.arg(coef_type, c('original', 'bootstrap_mean', 'bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))
@@ -148,6 +149,7 @@ tidy.evinb <- function(x,
                        symmetric_bootstrap_p = TRUE,
                        exclude_degenerate = TRUE,
                        ...) {
+  evinf_require_pareto(x, "tidy()")  # round14: until round 15
   coef_type <- match.arg(coef_type, c('original', 'bootstrap_mean', 'bootstrap_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))

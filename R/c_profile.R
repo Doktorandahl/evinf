@@ -59,6 +59,7 @@ c_profile <- function(object) {
 #' plot_c_profile(model)
 #' }
 plot_c_profile <- function(object) {
+  evinf_require_pareto(object, "plot_c_profile()")  # round14: until round 15
   rlang::check_installed("ggplot2", "for plot_c_profile()")
   prof <- c_profile(object)
   c_ev <- object$coef$C

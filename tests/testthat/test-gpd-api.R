@@ -136,3 +136,44 @@ test_that("an ev = 'pareto' fit has no scale block at all (round14 A3)", {
   expect_false("Beta.Scale" %in% names(mi$coef))
 })
 
+test_that("downstream functions refuse a gpd fit until round 15 (round14 scope)", {
+  m <- gpd_fit(bootstrap = TRUE)
+  msg <- "not yet supported for ev = \"gpd\" fits \\(evinf 1.1.0 development\\)"
+  calls <- list(
+    predict = function() predict(m),
+    fitted = function() fitted(m),
+    residuals = function() residuals(m),
+    simulate = function() simulate(m),
+    classify_states = function() classify_states(m),
+    state_table = function() state_table(m),
+    evinf_pmf = function() evinf:::evinf_pmf(m, y = 0:3),
+    evinf_cdf = function() evinf:::evinf_cdf(m, y = 0:3),
+    marginal_effects = function() marginal_effects(m),
+    lr_test = function() lr_test(m, "x1"),
+    compare_models = function() compare_models(m),
+    tidy = function() tidy(m),
+    glance = function() glance(m),
+    summary = function() summary(m),
+    print = function() print(m),
+    check_evinf = function() check_evinf(m),
+    plot = function() plot(m),
+    plot_c_profile = function() plot_c_profile(m),
+    augment = function() augment(m),
+    oob_evaluation = function() oob_evaluation(m),
+    predict_grid = function() predict_grid(m, "x1"),
+    revzinb_fit = function() revzinb_fit(m),
+    update = function() update(m, bootstrap = FALSE)
+  )
+  for (nm in names(calls)) {
+    expect_error(calls[[nm]](), msg, info = nm)
+  }
+  skip_if_not_installed("marginaleffects")
+  expect_error(marginaleffects::get_predict(m, newdata = m$data$data), msg)
+  # emmeans calls recover_data() inside try() and raises its own error, so
+  # test the methods themselves (and that emmeans() fails at all).
+  expect_error(evinf:::recover_data.evzinb(m), msg)
+  expect_error(evinf:::emm_basis.evzinb(m), msg)
+  skip_if_not_installed("emmeans")
+  expect_error(suppressMessages(utils::capture.output(emmeans::emmeans(m, ~ x3),
+                                                      type = "message")))
+})

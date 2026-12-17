@@ -79,6 +79,7 @@ evinf_threshold <- function(prob_mat, threshold) {
 #' }
 classify_states <- function(object, rule = c("map", "threshold"),
                             threshold = 0.5, newdata = NULL) {
+  evinf_require_pareto(object, "classify_states()")  # round14: until round 15
   rule <- match.arg(rule)
   is_zinb <- inherits(object, "evzinb")
 
@@ -154,6 +155,7 @@ classify_states <- function(object, rule = c("map", "threshold"),
 #' state_table(model)
 #' }
 state_table <- function(object) {
+  evinf_require_pareto(object, "state_table()")  # round14: until round 15
   cs <- classify_states(object)
   tab <- table(prior = cs$map_prior, posterior = cs$map_posterior,
                useNA = "ifany")

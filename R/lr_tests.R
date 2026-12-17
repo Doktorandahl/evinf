@@ -78,6 +78,7 @@ lr_refit_restricted <- function(reduced, data, obj, md, verbose = FALSE,
 #' }
 lr_test <- function(object, vars, single = TRUE, bootstrap = FALSE, multicore = NULL, ncores = NULL,
                      exclude_degenerate = TRUE, verbose = FALSE){
+  evinf_require_pareto(object, "lr_test()")  # round14: until round 15
 
   model_data <- object$data$data
 

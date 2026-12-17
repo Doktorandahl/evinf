@@ -647,6 +647,7 @@ predict.evzinb <- function(
   clamp_alpha_pl = FALSE,
   ...
 ) {
+  evinf_require_pareto(object, "predict()")  # round14: until round 15
   type_checked <- normalize_predict_type(type, .evinf_predict_types_evzinb)
   evinf_validate_predict_args(
     type_checked, list(...),
@@ -782,6 +783,7 @@ predict.evinb <- function(
   clamp_alpha_pl = FALSE,
   ...
 ) {
+  evinf_require_pareto(object, "predict()")  # round14: until round 15
   type_checked <- normalize_predict_type(type, .evinf_predict_types_evinb)
   evinf_validate_predict_args(
     type_checked, list(...),
@@ -835,6 +837,7 @@ predict.evinb <- function(
 #' revzinb_fit(model)
 #' }
 revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
+  evinf_require_pareto(object, "revzinb_fit()")  # round14: until round 15
   ## Estimate component probabilities for all individuals
   prbs <- prob_from_evzinb(object, newdata = newdata)
   ## Estimate mu_nb for all individuals
@@ -911,6 +914,7 @@ revzinb_fit <- function(object, newdata = NULL, n_draws = 1) {
 #' }
 #'
 revinb_fit <- function(object, newdata = NULL, n_draws = 1) {
+  evinf_require_pareto(object, "revinb_fit()")  # round14: until round 15
   ## Estimate component probabilities for all individuals
   prbs <- prob_from_evinb(object, newdata = newdata)
   ## Estimate mu_nb for all individuals

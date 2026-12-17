@@ -72,6 +72,7 @@ predict_grid <- function(object, variable, values = NULL, n = 50, at = list(),
                          quantile = NULL, confint = FALSE, conf_level = 0.9,
                          clamp_alpha_pl = FALSE,
                          ci_type = c("percentile", "basic", "normal", "bc")) {
+  evinf_require_pareto(object, "predict_grid()")  # round14: until round 15
   ci_type <- match.arg(ci_type)
   fixed <- match.arg(fixed)
   type <- match.arg(type)

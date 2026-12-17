@@ -31,6 +31,7 @@
 #' check_evinf(model)
 #' }
 check_evinf <- function(object) {
+  evinf_require_pareto(object, "check_evinf()")  # round14: until round 15
   if (!inherits(object, c("evzinb", "evinb"))) {
     stop("`object` must be a fitted evzinb / evinb model.", call. = FALSE)
   }

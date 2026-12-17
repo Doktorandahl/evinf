@@ -105,6 +105,7 @@ compare_models <- function(object, nb_comparison = TRUE, zinb_comparison = TRUE,
                            zip_comparison = identical((object$family %||% evinf_family())$count, "poisson"),
                            hurdle_comparison = identical((object$family %||% evinf_family())$zero, "hurdle"),
                            winsorize = FALSE, razorize = FALSE, cutoff_value=10, init_theta=NULL, multicore = NULL, ncores=NULL){
+  evinf_require_pareto(object, "compare_models()")  # round14: until round 15
 
   if(!inherits(object, c('evzinb','evinb'))){
     stop('compare_models() requires a fitted evzinb or evinb object.')

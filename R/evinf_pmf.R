@@ -128,6 +128,7 @@ evinf_support_matrix <- function(support, n) {
 #' @keywords internal
 evinf_pmf <- function(object, newdata = NULL, y = NULL, support = NULL,
                       is_zinb = inherits(object, "evzinb")) {
+  evinf_require_pareto(object, "evinf_pmf()")  # round14: until round 15
   if (is.null(y) == is.null(support)) {
     stop("evinf_pmf(): exactly one of `y` or `support` must be given.", call. = FALSE)
   }
@@ -140,6 +141,7 @@ evinf_pmf <- function(object, newdata = NULL, y = NULL, support = NULL,
 #' @keywords internal
 evinf_cdf <- function(object, newdata = NULL, y = NULL, support = NULL,
                       is_zinb = inherits(object, "evzinb")) {
+  evinf_require_pareto(object, "evinf_cdf()")  # round14: until round 15
   if (is.null(y) == is.null(support)) {
     stop("evinf_cdf(): exactly one of `y` or `support` must be given.", call. = FALSE)
   }

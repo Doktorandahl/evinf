@@ -43,6 +43,7 @@ summary.evzinb <- function(object, coef = c('original', 'bootstrapped_mean', 'bo
                            standard_error = TRUE, p_value = c('bootstrapped', 'approx', 'both', 'none'),
                            bootstrapped_props = c('none', 'mean', 'median'), approx_t_value = TRUE,
                            symmetric_bootstrap_p = TRUE, exclude_degenerate = TRUE, ...) {
+  evinf_require_pareto(object, "summary()")  # round14: until round 15
 
   coef <- match.arg(coef, c('original', 'bootstrapped_mean', 'bootstrapped_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'both', 'none'))
@@ -100,6 +101,7 @@ summary.evinb <- function(object, coef = c('original', 'bootstrapped_mean', 'boo
                           standard_error = TRUE, p_value = c('bootstrapped', 'approx', 'both', 'none'),
                           bootstrapped_props = c('none', 'mean', 'median'), approx_t_value = TRUE,
                           symmetric_bootstrap_p = TRUE, exclude_degenerate = TRUE, ...) {
+  evinf_require_pareto(object, "summary()")  # round14: until round 15
 
   coef <- match.arg(coef, c('original', 'bootstrapped_mean', 'bootstrapped_median'))
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'both', 'none'))

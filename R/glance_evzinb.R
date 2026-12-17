@@ -48,6 +48,7 @@
 #' glance(model)
 #' }
 glance.evzinb <- function(x, ...) {
+  evinf_require_pareto(x, "glance()")  # round14: until round 15
   boot <- evinf_boot_counts(x)
   oob <- evinf_oob_fraction_summary(x)
   starts <- evinf_n_starts_at_best(x)
@@ -132,6 +133,7 @@ glance.evzinb <- function(x, ...) {
 #' glance(model)
 #' }
 glance.evinb <- function(x, ...) {
+  evinf_require_pareto(x, "glance()")  # round14: until round 15
   boot <- evinf_boot_counts(x)
   oob <- evinf_oob_fraction_summary(x)
   starts <- evinf_n_starts_at_best(x)

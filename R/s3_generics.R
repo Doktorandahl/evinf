@@ -347,6 +347,7 @@ terms.evinb <- function(x, component = "count", ...) {
 fitted.evzinb <- function(object,
                           type = c("harmonic", "explog", "counts", "pareto_alpha"),
                           ...) {
+  evinf_require_pareto(object, "fitted()")  # round14: until round 15
   type <- match.arg(type)
   stats::predict(object, type = type, ...)
 }
@@ -358,6 +359,7 @@ fitted.evinb <- fitted.evzinb
 #' @export
 residuals.evzinb <- function(object, type = c("response", "quantile"),
                              seed = NULL, newdata = NULL, ...) {
+  evinf_require_pareto(object, "residuals()")  # round14: until round 15
   type <- match.arg(type)
   if (is.null(newdata)) {
     y <- object$data$y
@@ -402,6 +404,7 @@ evinf_pre_draw_rng_state <- function(seed) {
 #' @rdname evinf-s3-predict
 #' @export
 simulate.evzinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
+  evinf_require_pareto(object, "simulate()")  # round14: until round 15
   rng_state <- evinf_pre_draw_rng_state(seed)
   draws <- evinf_with_seed(seed, revzinb_fit(object, newdata = newdata, n_draws = nsim))
   if (nsim == 1L) {
@@ -415,6 +418,7 @@ simulate.evzinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) 
 #' @rdname evinf-s3-predict
 #' @export
 simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
+  evinf_require_pareto(object, "simulate()")  # round14: until round 15
   rng_state <- evinf_pre_draw_rng_state(seed)
   draws <- evinf_with_seed(seed, revinb_fit(object, newdata = newdata, n_draws = nsim))
   if (nsim == 1L) {
@@ -462,6 +466,7 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #' @export
 update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
                           formula_pareto., ..., evaluate = TRUE) {
+  evinf_require_pareto(object, "update()")  # round14: until round 15
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     if (!missing(formula_zi.)) formula_zi.,
@@ -474,6 +479,7 @@ update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
 #' @export
 update.evinb <- function(object, formula_nb., formula_evi., formula_pareto.,
                          ..., evaluate = TRUE) {
+  evinf_require_pareto(object, "update()")  # round14: until round 15
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     NULL,

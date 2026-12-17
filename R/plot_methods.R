@@ -82,6 +82,7 @@ evinf_scale_log1p <- function(axis = c("x", "y"),
 plot.evzinb <- function(x, type = c("states", "prediction", "coefficients",
                                     "ppc", "ppc_quantiles", "trace"),
                         variable = NULL, quantiles = c(0.5, 0.95), ...) {
+  evinf_require_pareto(x, "plot()")  # round14: until round 15
   rlang::check_installed("ggplot2", "for plot.evzinb() / plot.evinb()")
   type <- match.arg(type)
 

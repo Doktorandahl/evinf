@@ -122,10 +122,12 @@ evinf_get_predict <- function(model, newdata, type, ...) {
 
 #' @exportS3Method marginaleffects::get_predict evzinb
 get_predict.evzinb <- function(model, newdata, type = "harmonic", ...) {
+  evinf_require_pareto(model, "marginaleffects")  # round14: until round 15
   evinf_get_predict(model, newdata, type, ...)
 }
 #' @exportS3Method marginaleffects::get_predict evinb
 get_predict.evinb <- function(model, newdata, type = "harmonic", ...) {
+  evinf_require_pareto(model, "marginaleffects")  # round14: until round 15
   evinf_get_predict(model, newdata, type, ...)
 }
 

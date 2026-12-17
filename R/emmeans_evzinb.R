@@ -61,6 +61,7 @@ evinf_emmeans_component <- function(component) {
 NULL
 
 recover_data.evzinb <- function(object, component = "count", ...) {
+  evinf_require_pareto(object, "emmeans()")  # round14: until round 15
   # round10 I.3: the component = "not count" error is raised from
   # emm_basis() only, not here -- ref_grid() calls recover_data() inside
   # try(), which discards this function's own stop() message in favour of a
@@ -74,6 +75,7 @@ recover_data.evzinb <- function(object, component = "count", ...) {
 recover_data.evinb <- recover_data.evzinb
 
 emm_basis.evzinb <- function(object, trms, xlev, grid, component = "count", ...) {
+  evinf_require_pareto(object, "emmeans()")  # round14: until round 15
   component <- evinf_emmeans_component(component)
 
   m <- stats::model.frame(trms, grid, na.action = stats::na.pass, xlev = xlev)
