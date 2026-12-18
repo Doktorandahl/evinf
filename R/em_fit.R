@@ -298,6 +298,9 @@ em_fit <- function(y, x.obj, ini.val, control,
     family = family,
     kappa = if (evinf_is_gpd(family)) c.pl.new * evinf_kappa_ratio(ext, final.val$Beta.Scale)
   )
+  # The C++ E-step a gpd fit used before round15 E1 returned no row names;
+  # keep its $resp so (a Pareto fit's is untouched).
+  if (evinf_is_gpd(family)) rownames(final.resp) <- NULL
 
   # round9 E.1 (audit §5.5): Alpha.NB is not a free parameter for a Poisson
   # count state -- dropped from par.all entirely (not merely fixed), so
