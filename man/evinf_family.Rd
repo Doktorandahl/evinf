@@ -29,12 +29,9 @@ zero state to hurdle over and errors if asked for one).}
 generalized Pareto, \eqn{P(Y \ge y) = (\kappa / (y - C_{EV} +
 \kappa))^{\alpha}}, with a scale \eqn{\kappa = C_{EV} \exp(z'\delta)}
 modelled by \code{formula_scale} in \code{\link{evzinb}()} /
-\code{\link{evinb}()}; \eqn{\delta = 0} is the Pareto model). \strong{In
-development} (evinf 1.1.0): \code{"gpd"} fits estimate, and
-\code{coef()}, \code{vcov()}, \code{confint()} and
-\code{coefficient_extractor()} report the scale block
-(component \code{"scale"}); prediction, simulation, residuals, tests,
-tidiers, diagnostics and plots still refuse a \code{"gpd"} fit.}
+\code{\link{evinb}()}; \eqn{\delta = 0} is the Pareto model).
+\code{"gpd"} is \strong{experimental} in evinf 1.1.0; see the section
+below.}
 }
 \value{
 An object of class \code{"evinf_family"}: a list with elements
@@ -70,8 +67,91 @@ truncated-count state, a geometric count) do not add more arguments to
   zeros can also arise from the count state, so the two models' zero
   components are not a reparameterisation of each other.
 }
+\section{The generalized Pareto EV state (\code{ev = "gpd"}, evinf 1.1.0)}{
+
+  \strong{The model.} Above the threshold \eqn{u = C_{EV}} the EV state
+  is a discretised generalized Pareto,
+  \deqn{P(Y \ge y \mid EV, x_i) = \left(\frac{\kappa_i}{y - u +
+  \kappa_i}\right)^{\alpha_i}, \quad y \ge u,}
+  with the shape \eqn{\alpha_i = \exp(x_i'\beta_{PL})}
+  (\code{formula_pareto}, as for the Pareto) and the scale
+  \eqn{\kappa_i = u \exp(z_i'\delta + \mathrm{offset}_i)}
+  (\code{formula_scale}, intercept-only by default; component
+  \code{"scale"} in \code{coef()}/\code{tidy()}, block \code{Beta.Scale}).
+  In extreme-value notation the shape is \eqn{\xi = 1/\alpha} and the scale
+  \eqn{\sigma = \kappa/\alpha}; \code{predict(type = "ev_params")} returns
+  all of them per row.
+
+  \strong{Nesting.} At \eqn{\delta = 0}, \eqn{\kappa_i = u} and the
+  survivor is \eqn{(u/y)^{\alpha_i}}: the Pareto EV state of
+  \code{ev = "pareto"}, exactly, so \eqn{\beta_{PL}} keeps its meaning and
+  \code{\link{lr_test}(restrict = "pure_pareto")} tests the Pareto against
+  the generalized Pareto.
+
+  \strong{Reading the scale.} \eqn{\kappa/C_{EV}} sets how fast the tail
+  settles into its power law above the threshold:
+  \tabular{lll}{
+    \eqn{\kappa / C_{EV}} \tab survivor on log-log axes \tab reading \cr
+    \eqn{= 1} (\eqn{\delta = 0}) \tab a straight line from \eqn{C_{EV}} \tab the Pareto: the power law starts at the threshold \cr
+    \eqn{< 1} \tab falls steeply just above \eqn{C_{EV}}, then straightens \tab many EV-state values near the threshold, more mass at \eqn{C_{EV}} itself \cr
+    \eqn{> 1} \tab flat just above \eqn{C_{EV}}, steepening later \tab EV-state values spread well above the threshold before the power law takes over \cr
+    large (at \code{kappa_ceiling}) \tab bending down throughout \tab close to a geometric (exponential) tail, rate \eqn{\alpha/\kappa}: no power law in range \cr
+  }
+  A positive scale coefficient moves a row's exceedances away from the
+  threshold at a given shape: the median excess over \eqn{C_{EV}} in the
+  EV state is \eqn{\kappa_i(2^{1/\alpha_i} - 1)}, proportional to
+  \eqn{\kappa_i}. The shape \eqn{\alpha_i} still governs the far tail
+  (moments exist below \eqn{\alpha_i}). \code{plot(type = "ev_survival")}
+  draws the fitted survivor against the data.
+
+  \strong{Bounds on the scale.} \code{\link{evinf_control}(kappa_floor =
+  0.1)} keeps \eqn{\kappa_i \ge 0.1\, C_{EV}}: as \eqn{\kappa \to 0} the EV
+  state collapses onto a spike at \eqn{C_{EV}}
+  (\eqn{P(Y = C_{EV} \mid EV) = 1 - (\kappa/(\kappa + 1))^{\alpha} \to 1}),
+  which the likelihood can chase on a heaped threshold value; the floor
+  caps that mass (about 0.17 at \eqn{C_{EV} = 50}, \eqn{\alpha = 1}).
+  \code{kappa_ceiling = 1e3} keeps \eqn{\kappa_i \le 1000\, C_{EV}}: with
+  \eqn{\alpha/\kappa} fixed and \eqn{\kappa \to \infty} the generalized
+  Pareto tends to a geometric tail, which this parametrisation reaches only
+  as a limit, so without a bound the fit drifts along it. Both bounds are
+  relative to \eqn{C_{EV}}; a fit at either is converged and usable, and
+  \code{\link{check_evinf}()}, \code{glance()} and \code{summary()} report
+  it.
+
+  \strong{The jump at the threshold is kept.} The EV state is a mixture
+  component with positive mass at its lower edge \eqn{C_{EV}}, as in evinf
+  1.0.0, and the mixture's density can jump there: the EV state is not
+  spliced onto the count state, and its onset is not smoothed. The
+  generalized Pareto only changes the EV state's shape above the
+  threshold, so \code{ev = "pareto"} reproduces 1.0.0 exactly and the
+  states keep the meaning they have in the Pareto model.
+
+  \strong{Status: experimental.} \code{print()} marks a gpd fit as such.
+  Its estimation, prediction, simulation, inference and diagnostics are
+  complete and tested, but the defaults (the bounds, the intercept-only
+  scale, the \eqn{C_{EV}} search) have been checked on simulations and
+  \code{hks} only; they may change in a later release as experience with
+  real data accumulates. The scale and \eqn{C_{EV}} trade off against each
+  other, so a gpd fit's \eqn{C_{EV}} profile is flatter than the Pareto's
+  (\code{check_evinf()} flags a flat one), and the bootstrap intervals of a
+  gpd fit undercover somewhat (see \code{ci_type} in
+  \code{\link{predict.evzinb}}). The default family stays
+  \code{ev = "pareto"}.
+}
+
 \examples{
 evinf_family()
 evinf_family(count = "poisson")
 evinf_family(ev = "gpd")
+
+\donttest{
+# A generalized Pareto EV state with an intercept-only scale.
+data(sim_evzinb)
+m_gpd <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE,
+                family = evinf_family(ev = "gpd"),
+                control = evinf_control(c_search = "ascent"))
+coef(m_gpd, component = "scale")
+head(predict(m_gpd, type = "ev_params"))
+lr_test(m_gpd, restrict = "pure_pareto")
+}
 }

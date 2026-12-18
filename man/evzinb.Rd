@@ -160,7 +160,9 @@ zero-truncates the count state; verified to match
 precision when the extreme-value state is unreachable.}
 
 \item{formula_scale}{Formula for the scale of the extreme-value state when
-\code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, in development):
+\code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, experimental; see
+\code{\link{evinf_family}}). It follows \code{family} in the argument
+list, after the arguments evinf 0.8.10 had, so give it by name:
 \eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
 Pareto model. \code{NULL} (the default) means \code{~ 1}, an
 intercept-only scale. Unlike the other components it does \strong{not}
@@ -276,5 +278,17 @@ hks_mod <- evzinb(
 summary(hks_mod)
 glance(hks_mod)
 predict(hks_mod, type = "harmonic")
+}
+
+# A generalized Pareto EV state (evinf 1.1.0, experimental; see
+# ?evinf_family) with the scale depending on x1, tested against the
+# Pareto model.
+\donttest{
+data(sim_evzinb)
+m_gpd <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE,
+            family = evinf_family(ev = "gpd"), formula_scale = ~ x1,
+            control = evinf_control(c_search = "ascent"))
+coef(m_gpd, component = "scale")
+lr_test(m_gpd, restrict = "pure_pareto")
 }
 }
