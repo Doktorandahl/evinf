@@ -164,9 +164,50 @@
 #'   real data accumulates. The scale and \eqn{C_{EV}} trade off against each
 #'   other, so a gpd fit's \eqn{C_{EV}} profile is flatter than the Pareto's
 #'   (\code{check_evinf()} flags a flat one), and the bootstrap intervals of a
-#'   gpd fit undercover somewhat (see \code{ci_type} in
-#'   \code{\link{predict.evzinb}}). The default family stays
+#'   gpd fit undercover somewhat (see the next section, and \code{ci_type} in
+#'   \code{\link{tidy.evzinb}}). The default family stays
 #'   \code{ev = "pareto"}.
+#'
+#' @section When to use \code{ev = "gpd"}:
+#'   The numbers below come from the package's own simulations (rounds 14,
+#'   15 and 15b; \code{inst/sim/round15_gpd_sim.R}) and from \code{hks}; they
+#'   describe those designs, not every data set.
+#'
+#'   \strong{The scale is weakly identified with few EV-state observations.}
+#'   Design: \code{\link{evinf_bench_data}(n, ev = "gpd")}, \eqn{C_{EV} = 50},
+#'   shape \eqn{\beta_{PL} = (0.6, 0.15)} on \code{x1}, scale
+#'   \eqn{\delta = (0.5, 0.4)} on \code{x2}, fitted with the default profile
+#'   search, 200 replicates, 95\% bootstrap intervals. At \eqn{n = 2000}
+#'   (about 96 EV-state observations) the shape and scale intercepts were
+#'   biased upward by +0.22 and +0.24 on average (medians +0.09 and +0.11),
+#'   and percentile intervals covered them in 0.835 and 0.87 of replicates,
+#'   the scale slope in 0.91; \code{"normal"} intervals covered 0.955, 0.965
+#'   and 0.92. At \eqn{n = 10000} (about 470) the intercepts' bias was +0.04
+#'   and +0.06, and normal intervals covered 0.925--0.97 (percentile
+#'   0.87--0.925; round 15, before the bounds moved to the exceedances, which
+#'   changed the \eqn{n = 2000} figures by at most 0.015).
+#'
+#'   \strong{An unneeded scale costs precision.} On data from the Pareto
+#'   model (the same design with \eqn{\delta = 0}, \eqn{n = 2000}), a gpd fit
+#'   with \code{formula_scale = ~ 1} biased the shape intercept by +0.20
+#'   (percentile coverage 0.86), against +0.01 (0.93) for the Pareto fit.
+#'
+#'   \strong{A covariate on the scale needs many exceedances.} On \code{hks}
+#'   (about 100 observations at or above \eqn{C_{EV} = 195}),
+#'   \code{formula_scale = ~ log1p(troopLag)} gives a scale slope of 1.18, but
+#'   in 54\% of the usable bootstrap replicates the slope runs on (median
+#'   3.1) until one to four exceedances with the largest deployments reach
+#'   \code{kappa_ceiling}; the bootstrap intervals then say so.
+#'
+#'   \strong{Suggested order.} Fit the Pareto model first; test it with
+#'   \code{\link{lr_test}(m_gpd, restrict = "pure_pareto")}, whose size was
+#'   0.065--0.070 at a nominal 5\% in the null design above (somewhat
+#'   liberal); add covariates to the scale only with many exceedances; and
+#'   prefer \code{"normal"} bootstrap intervals (\code{type} in
+#'   \code{\link{confint.evzinb}()}, \code{ci_type} in \code{tidy()}), which
+#'   covered closer to nominal than \code{"percentile"} in these
+#'   simulations.
+#'
 #'
 #' @return An object of class \code{"evinf_family"}: a list with elements
 #'   \code{count}, \code{zero} and \code{ev}.
