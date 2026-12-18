@@ -447,7 +447,10 @@ evinf_lr_gpd_at_pareto_c <- function(y, x_obj, gpd, pareto) {
   ini$Beta.Scale <- rep(0, length(gpd$coef$Beta.Scale))
   evinb <- inherits(gpd, "evinb")
   if (evinb) {
-    ini$Beta.multinom.ZC <- c(-100, rep(0, NCOL(x_obj$X.multinom.ZC)))
+    # Not NCOL(): an evinb fit has no zero-state design (NULL), and NCOL(NULL)
+    # is 1 before R 4.4.0 and 0 since, which gave R 4.3 a coefficient too many.
+    n_zc <- if (is.null(x_obj$X.multinom.ZC)) 0L else ncol(x_obj$X.multinom.ZC)
+    ini$Beta.multinom.ZC <- c(-100, rep(0, n_zc))
   }
   evinf_fit_at_c(pareto$coef$C, y, x_obj, ini, gpd$control, fixed_zc = evinb,
                  family = gpd$family)$loglik
