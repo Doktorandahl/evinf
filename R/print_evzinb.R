@@ -315,6 +315,10 @@ evinf_print_summary <- function(x, model_type, digits, signif.stars) {
     }
     cat('\n')
   }
+  # round15b B1 (D20): many replicates at a scale bound.
+  if (!is.null(x$bound_note)) {
+    cat(strwrap(x$bound_note), sep = '\n')
+  }
 
   invisible(x)
 }

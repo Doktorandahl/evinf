@@ -364,6 +364,8 @@ evinf_summary_gpd <- function(res, object, exclude_degenerate = TRUE) {
     boot_floor = if (length(boots)) evinf_boot_kappa_share(boots, 'floor') else NA_real_,
     boot_ceiling = if (length(boots)) evinf_boot_kappa_share(boots, 'ceiling') else NA_real_
   )
+  # round15b B1 (D20): printed by print.summary.*.
+  res$bound_note <- evinf_bound_note(object, exclude_degenerate)
   res
 }
 

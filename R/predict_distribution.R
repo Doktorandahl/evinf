@@ -476,5 +476,9 @@ evinf_predict_ev_params <- function(object, newdata, confint, conf_level,
     params = evinf_ev_params
   )
   out <- evinf_bind_keep(res$out, newdata, keep)
+  # round15b B1 (D20): a gpd fit with many replicates at a scale bound.
+  if (isTRUE(confint) && evinf_is_gpd(object)) {
+    evinf_bound_message(object, exclude_degenerate)
+  }
   if (return_bootstraps) list(ci = out, bootstraps = res$bootstraps) else out
 }

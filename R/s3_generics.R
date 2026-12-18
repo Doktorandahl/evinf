@@ -197,6 +197,15 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' \code{"basic"} and \code{"bc"} do not improve on \code{"percentile"}.
 #' With a thin extreme-value component (about 50 rows in that state here),
 #' read the zero and extreme-value intervals as somewhat too narrow.
+#'
+#' For an \code{evinf_family(ev = "gpd")} fit, a replicate whose GPD scale
+#' ends at \code{kappa_floor} or \code{kappa_ceiling} (see
+#' \code{\link{evinf_control}}) is usable, but the bound truncates the
+#' bootstrap distribution of the scale and shape coefficients. When more than
+#' 10\% of the usable replicates sit at a bound, \code{confint()},
+#' \code{tidy(confint = "bootstrapped")}, \code{summary()} and
+#' \code{predict(type = "ev_params", confint = TRUE)} print a note naming the
+#' bound and the share (round 15b).
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
@@ -229,6 +238,10 @@ confint.evzinb <- function(object, parm, level = 0.95,
   ci <- evinf_boot_interval(est[parm], m[, parm, drop = FALSE], level, type)
   colnames(ci) <- labs
   rownames(ci) <- parm
+  # round15b B1 (D20): a gpd fit with many replicates at a scale bound.
+  if (evinf_is_gpd(object)) {
+    evinf_bound_message(object, exclude_degenerate)
+  }
   ci
 }
 

@@ -281,6 +281,10 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
     if ('scale' %in% y_levels && has_boot) {
       attr(out, 'replicates_at_kappa_floor') <- evinf_boot_kappa_share(x$bootstraps, 'floor')
       attr(out, 'replicates_at_kappa_ceiling') <- evinf_boot_kappa_share(x$bootstraps, 'ceiling')
+      # round15b B1 (D20): bootstrapped intervals truncated at a bound.
+      if (identical(confint, 'bootstrapped')) {
+        evinf_bound_message(x, exclude_degenerate)
+      }
     }
     out
   }
@@ -298,6 +302,45 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
   })) %>%
     dplyr::mutate(y.level = factor(.data$y.level, levels = y_levels))
   add_bounds(out)
+}
+
+# round15b B1 (D20): when more than `threshold` (10%) of a gpd fit's usable
+# bootstrap replicates sit at a scale bound, the bound truncates the
+# bootstrap distribution of the scale and shape coefficients, and their
+# intervals with it. Returns the note naming the bound(s) and the share, or
+# NULL (a Pareto fit, no bootstraps, no usable replicate, or every share at
+# or below the threshold). The shares are evinf_boot_kappa_share()'s, over
+# the usable replicates (exclude_degenerate as for the intervals).
+evinf_bound_note <- function(object, exclude_degenerate = TRUE, threshold = 0.10) {
+  if (!evinf_is_gpd(object) || is.null(object$bootstraps)) {
+    return(NULL)
+  }
+  ub <- evinf_usable_bootstraps(object, exclude_degenerate)
+  if (!length(ub)) {
+    return(NULL)
+  }
+  sh <- c(kappa_floor = evinf_boot_kappa_share(ub, 'floor'),
+          kappa_ceiling = evinf_boot_kappa_share(ub, 'ceiling'))
+  sh <- sh[is.finite(sh) & sh > threshold]
+  if (!length(sh)) {
+    return(NULL)
+  }
+  paste0(
+    'Note: ', paste0(sprintf('%.0f%%', 100 * sh), ' of the ', length(ub),
+                     ' usable bootstrap replicates sit at ', names(sh), collapse = ', and '),
+    ' (the bound on the GPD scale, kappa / C_EV, of the exceedances). ',
+    'Bootstrap intervals for the scale and shape (pareto) coefficients are ',
+    'truncated there and should be read with caution.'
+  )
+}
+
+# round15b B1: message() the note of evinf_bound_note(), if any.
+evinf_bound_message <- function(object, exclude_degenerate = TRUE) {
+  note <- evinf_bound_note(object, exclude_degenerate)
+  if (!is.null(note)) {
+    message(note)
+  }
+  invisible(note)
 }
 
 # round15 F4: the share of (usable) bootstrap replicates whose scale ended at
