@@ -77,3 +77,19 @@ test_that("a gpd fit whose anchor succeeds records nothing (round15b D2)", {
                                bootstrap = FALSE, control = evinf_control(c.lim = c(50, 1000))))
   expect_null(p$pareto_anchor_failed)
 })
+
+test_that("update.evinb() takes formula_scale. (round15b D3)", {
+  m <- suppressMessages(g2_gpd(fn = evinf::evinb, formula_scale = ~ x2,
+                               control = .fast_control()))
+  expect_s3_class(m, "evinb")
+  expect_identical(names(m$coef$Beta.Scale), c("(Intercept)", "x2"))
+  u <- suppressMessages(update(m, formula_scale. = ~ . - x2))
+  expect_s3_class(u, "evinb")
+  expect_identical(names(u$coef$Beta.Scale), "(Intercept)")
+  expect_identical(u$family$ev, "gpd")
+  u2 <- update(m, formula_scale. = ~ . + x1, evaluate = FALSE)
+  expect_identical(attr(stats::terms(u2$formula_scale), "term.labels"), c("x2", "x1"))
+  p <- suppressMessages(evinb(.rehome_default_formula(y ~ x1), data = evinf_fixture_data("genevzinb2"),
+                              bootstrap = FALSE, control = .fast_control()))
+  expect_error(update(p, formula_scale. = ~ x2), "needs an evinf_family")
+})
