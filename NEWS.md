@@ -1,3 +1,188 @@
+# evinf 1.1.0
+
+**For CRAN users coming from 0.8.10:** 1.1.0 is the first CRAN release since
+0.8.10. Version 1.0.0 was a GitHub-only milestone, so the `# evinf 1.0.0`
+section below records everything else that changed since 0.8.10 (the C_EV
+search, the bootstrap schemes, the count and zero families, prediction
+types, tidiers, diagnostics and the bug fixes). This section lists what
+1.1.0 adds on top of 1.0.0: a generalized Pareto extreme-value state
+(`evinf_family(ev = "gpd")`). The default (`ev = "pareto"`) fits exactly as
+1.0.0 does.
+
+## New features
+
+
+* **`evinf_family(ev = "gpd")`: a generalized Pareto extreme-value state**
+  (experimental; round 14 A). See the new section of `?evinf_family` for the
+  model, how to read the scale, its bounds and its status. `evinf_family()` gains `ev = c("pareto", "gpd")`;
+  `"pareto"` is the default and fits exactly as before. Under `"gpd"` the EV
+  state above C_EV has survival function `(kappa / (y - C_EV + kappa))^alpha`
+  with a scale `kappa_i = C_EV * exp(z_i' delta)`, modelled by the new
+  `formula_scale` argument of `evzinb()` and `evinb()` (default `~ 1`; it
+  does not inherit `formula_nb`, and may carry an `offset()`). It sits
+  directly after `family` (round 15 0.1), so every argument from
+  `formula_nb` to `family` keeps its 0.8.10 position: `data` is still the
+  5th argument of `evzinb()`. `delta = 0` is
+  the Pareto model. The scale coefficients are the `scale_<term>` entries of
+  `coef()`, `vcov()` and `confint()`, and
+  `coefficient_extractor(component = "scale")`. `evinf_control()` gains
+  `init.Beta.Scale` and `kappa_floor` (default 0.1: no observation's scale
+  below 10% of C_EV).
+
+  Round 14 B adds the distribution itself: `dgpd_disc()`, `pgpd_disc()`,
+  `qgpd_disc()` and `rgpd_disc()` (internal, mirroring the discretised
+  Pareto's; at `kappa = C_EV` they are the Pareto exactly), and a C++
+  likelihood whose log-pmf, gradient and Hessian keep near full double
+  precision for counts up to 1e7, shapes in [0.001, 50] and scales from the
+  floor to 1000 times C_EV (checked against 300-bit Rmpfr arithmetic).
+
+  Round 14 C estimates it: the M-step takes one exact Newton step over the
+  Pareto shape and scale coefficients together, never lets any
+  observation's scale fall below `kappa_floor` times C_EV, and records on
+  the fit the range of `kappa / C_EV` and whether it ended at the floor
+  (`$kappa_ratio_range`, `$kappa_at_floor`). Every C_EV search, bootstrap
+  replicate and `n_starts` start carries the scale block. Starting from
+  the Pareto model, a gpd fit's log-likelihood is never below the Pareto
+  fit's at the same C_EV.
+
+  **Round 15 Part 0** fixes what round 14's validation found:
+
+  - *The C_EV search under gpd* (0.2). A gpd fit's scale is
+    `kappa_i = C_EV * exp(z_i' delta)`, and round 14 carried `delta`, so
+    `kappa / C_EV`, fixed whenever C_EV moved. The fitted scale depends
+    strongly on C_EV, so this biased the search toward the C_EV the scale
+    was fitted at: on hks every gpd specification selected C_EV = 147,
+    below its own value at 195, and the LR statistics against the Pareto
+    fit were negative. Now every C_EV move of a gpd fit (the profile
+    screen, the ascent's C_EV update, the warm starts of the search and of
+    bootstrap replicates) also tries keeping `kappa` itself fixed, and uses
+    the better. A gpd profile search is also anchored at the Pareto
+    ascent's C_EV, so it never ends below it, and the selected C_EV is the
+    argmax of the stored profile. On hks the gpd fits now select C_EV =
+    195, as the Pareto fit does. `ev = "pareto"` fits are unchanged.
+  - *An upper bound on the scale* (0.3): `evinf_control(kappa_ceiling =
+    1e3)`. As `kappa -> Inf` with `alpha / kappa` fixed the GPD tends to a
+    geometric (exponential) tail, which the model reaches only as a limit;
+    on light tails, or with few exceedances, fits drifted toward it until
+    `max.no.em.steps` and were flagged degenerate. The ceiling
+    (`kappa_i / C_EV <= kappa_ceiling`; `Inf` disables it; since round 15b
+    on the exceedances only, see below)
+    stops them near the limit: such fits are converged and usable, and
+    record `$kappa_at_ceiling`, alongside `$min_kappa_ratio` and
+    `$max_kappa_ratio`. On genevzinb2, 17 of 20 gpd bootstrap replicates
+    are usable (7 of 20 before), and the fit with them takes 0.5 s (6.3 s).
+  - Bootstrap replicates whose scale coefficients exceed `coef_limit`, or
+    are not finite, are flagged degenerate (0.4).
+
+  `evinf_bench_data()` gains `ev = "gpd"` and `scale` (round 14 D1) for
+  simulating from the model; its default output is unchanged.
+  `inst/sim/round14_gpd_sim.R` and `inst/sim/round14_hks.R` are the
+  simulation and the hks comparison of round 14.
+
+  **Round 15 Parts E to G** bring every function downstream of estimation
+  to a gpd fit; no function refuses one any more.
+
+  - *The predictive distribution* (E). `evinf_pmf()`, `evinf_cdf()`, every
+    `predict()` type (the quantiles, `"distribution"`, `"exceedance"`,
+    `"draws"`, the states), `classify_states()`, `simulate()` and
+    `residuals()` use the generalized Pareto EV state. The means: the mean
+    and median in closed form, the harmonic and geometric means by
+    Gauss-Legendre quadrature, each reducing exactly to the Pareto closed
+    form at `kappa = C_EV`.
+  - **`predict(type = "ev_params")`** (E4) returns per row the EV state's
+    `alpha`, `kappa`, `kappa_ratio = kappa / C_EV`, and their
+    extreme-value forms `xi = 1 / alpha` and `sigma = kappa / alpha`, with
+    bootstrap intervals under `confint = TRUE`.
+  - **`lr_test(restrict = "pure_pareto")`** (F1) tests the Pareto against
+    the generalized Pareto (all scale coefficients zero). `lr_test()` also
+    takes scale variables, and never reports a negative statistic: when
+    the Pareto fit reaches a higher log-likelihood than the gpd fit (a
+    local optimum of the latter), the gpd model is refitted at the Pareto
+    fit's C_EV, from its estimates (column `gpd_refit`). In a null simulation the size
+    at the nominal 5% was 0.070 (0.061 without the 1% of fits at
+    `kappa_ceiling`); see `?lr_test`.
+  - `marginal_effects()`, the marginaleffects and emmeans methods (F2, F3),
+    `tidy()` (component `"scale"`, and the shares of replicates at the
+    scale's bounds), `glance()` (`ev_family`, `min_kappa_ratio`,
+    `max_kappa_ratio`, for gpd fits only), `summary()` (a derived EV-state
+    block: `alpha`, `kappa / C_EV`, `xi` and `sigma` over the rows) and
+    `print()` (F4) take gpd fits; `gof_map_evinf()` and `gm_evzinb` gain
+    the three rows. `update()` (new argument `formula_scale.`),
+    `add_bootstraps()` and `compare_models()` carry the gpd model (F5).
+  - **`check_evinf()`** (G1) reports, for a gpd fit, the scale at
+    `kappa_floor` (a warning) or at `kappa_ceiling` on the exceedances
+    (since round 15b), an EV-state mass above 0.25 at C_EV,
+    and a flat C_EV profile (the 95% profile set spans more than a factor
+    of 1.5).
+  - **`plot(type = "ev_survival")`** (G2) draws the exceedances' empirical
+    survivor against the fitted EV-state survivor on log-log axes, for
+    Pareto and gpd fits alike. `plot(type = "c_profile")` is
+    `plot_c_profile()`, which now overlays the Pareto model's profile on a
+    gpd fit's.
+
+  **Round 15b** settles where the scale bounds bind, and what users see when
+  they do:
+
+  - *The bounds bind on the exceedances only.* `kappa_floor` and
+    `kappa_ceiling` now constrain the rows with `y >= C_EV`, the only rows
+    with EV-state likelihood (in a bootstrap replicate, the resample's
+    rows, with multiplicity), at the C_EV of the fit in progress. Round 15
+    bounded every row, so a row below C_EV with an extreme scale covariate
+    could put a fit at a bound: on hks with `formula_scale =
+    ~ log1p(troopLag)`, every one of the 57% of usable bootstrap replicates
+    at the ceiling got there through one to four rows below C_EV with the
+    largest troop deployments, and in the simulations 92-98% of the
+    replicates at a bound did. `$kappa_at_floor`, `$kappa_at_ceiling`,
+    `$min_kappa_ratio`, `$max_kappa_ratio` and `glance()`'s columns
+    describe the exceedances; new `$min_kappa_ratio_all` and
+    `$max_kappa_ratio_all` cover every row. `predict()` does not clamp a
+    row below C_EV whose scale lies outside the bounds (a covariate
+    extrapolation); `check_evinf()` counts such rows in a new note row.
+    Intercept-only scales (the default) are unaffected.
+  - *A note when bootstrap intervals are truncated at a bound.* When more
+    than 10% of the usable replicates of a gpd fit sit at a scale bound,
+    `confint()`, `tidy(confint = "bootstrapped")`, `summary()` and
+    `predict(type = "ev_params", confint = TRUE)` say so, naming the bound
+    and the share.
+  - A gpd profile search whose Pareto anchor fails records
+    `$pareto_anchor_failed = TRUE`, and a verbose fit says so.
+  - `?evinf_family` gains what the coefficients mean (the scale as an
+    accelerated-failure-time effect on the excess, the shape as the tail),
+    the mean-excess reading of the scale intercept, the `xi > 0`
+    restriction, the reason the jump at C_EV is kept, and a section on when
+    to use `ev = "gpd"`.
+
+* `genevzinb` and `genevzinb2` stay exported, superseded by `sim_evzinb`
+  and `sim_evinb`, in 1.1.0; they are removed in 1.2.0 at the earliest (the
+  1.0.0 entry below said 1.1.0).
+
+## Not implemented, by design
+
+* **A covariate-dependent threshold.** C_EV is one value for all rows. The
+  scale `kappa_i` takes covariates, which moves where each row's tail
+  settles into its power law without making the mixture's state boundary
+  depend on covariates.
+* **A smooth-onset EV state.** The EV state keeps its jump at C_EV (positive
+  mass at its lower edge, as in 1.0.0); it is not spliced onto the count
+  state. See `?evinf_family`.
+
+## Bug fixes
+
+* **A fit that runs to the EM step cap says why** (round 14 0.3). On data
+  with no extreme tail or no excess zeros, a state the data do not support
+  can drift slowly toward a boundary (the zero-state intercept toward
+  `-Inf` on plain negative binomial data, the log-likelihood still rising
+  by about 0.001 a step). The log-likelihood's Hessian is then not negative
+  definite, so the scaled stopping rule of round 13j cannot stop the fit,
+  and it runs to `max.no.em.steps`. Such fits were already flagged
+  degenerate, as "EM did not converge within max.no.em.steps"; the reason
+  (`$degenerate_reason`, `failed_bootstraps()`) now names the
+  non-identified direction and the parameter still moving, e.g. "... and
+  the zero-state coefficient x1 was still moving (-0.284 over the last 100
+  steps, now -0.615)". On 400 rows of plain NB data, 2 of 20 mixture
+  bootstrap replicates do this (9 of 20 without the scaled rule; 0 of 20
+  hurdle replicates either way).
+
 # evinf 1.0.0
 
 This is the first CRAN release since 0.8.10 (2024). 0.9.x, 0.10.0 and 0.11.0
@@ -9,6 +194,25 @@ change since 0.8.10 -- see `cran-comments.md` for that framing. This round
 readiness review and prepares the package for submission.
 
 ## Breaking changes
+
+* **The M-step's Pareto derivatives are exact by default** (round 14 0.2).
+  `evinf_control(pdf.pl.type)` defaults to `"exact"`, no longer `"approx"`.
+  The likelihood was always the discretised Pareto pmf, but `"approx"` took
+  the Pareto block's Newton step from the continuous Pareto density, so the
+  fit stopped short of the discrete MLE and added about +0.02 to the upward
+  small-sample bias of the Pareto intercept (round 13j Part D). With
+  `"exact"` default fits reach a higher log-likelihood: `sim_evzinb`
+  (offset) -2351.6999 -> -2351.6878, `sim_evinb` -2715.1892 -> -2715.1723,
+  `genevzinb2` -251.2637 -> -251.2628, `hks` (three covariates) unchanged
+  at -6107.6868, every one at the same `C_EV`; the Pareto intercept moves
+  by -0.024 / -0.025 / -0.015 / +0.001. In the round-13j simulation (100
+  data sets of n = 1000, the `sim_evzinb` design) the Pareto intercept's
+  bias falls from +0.080 to +0.060, and coverage of its 90% interval rises
+  from 0.81 to 0.83 (percentile) and 0.85 to 0.87 (normal); the slopes are
+  unchanged within Monte Carlo error. Bootstrap replicates are also faster
+  (16.2 s -> 10.4 s per 100 in that design; 20 replicates of `sim_evzinb`
+  3.8 s -> 2.7 s). `pdf.pl.type = "approx"` reproduces earlier fits.
+  (See `dev/round14`.)
 
 * **Default results change again: the EM converges further** (round 13j).
   The default `evinf_control(max.diff.par)` is `1e-3`, no longer `0.01`.

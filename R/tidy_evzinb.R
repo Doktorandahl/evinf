@@ -2,7 +2,9 @@
 #'
 #' @param x An evzinb object
 #' @param component Which component should be shown? One of \code{"count"},
-#'   \code{"zi"}, \code{"evi"}, \code{"pareto"} or \code{"all"} (the default).
+#'   \code{"zi"}, \code{"evi"}, \code{"pareto"} or \code{"all"} (the default),
+#'   and \code{"scale"} (the EV-state scale, \eqn{\log(\kappa / C_{EV})}) for
+#'   an \code{evinf_family(ev = "gpd")} fit.
 #' @param coef_type Type of coefficients. Original are the coefficient estimates from the non-bootstrapped version of the model. 'bootstrap_mean' are the mean coefficients across bootstraps, and 'bootstrap_median' are the median coefficients across bootstraps
 #' @param standard_error Should bootstrapped standard errors be computed?
 #' @param p_value What type of p_values should be computed? 'bootstrapped' are bootstrapped p_values through confidence interval inversion. 'approx' are p-values based on the t-value produced by dividing the coefficient with the standard error.
@@ -10,7 +12,7 @@
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
-#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j to 15b), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14--15b; for a gpd fit at \eqn{n = 2000}, about 96 extreme-value-state observations, 0.835 and 0.87), and \code{"normal"} came closer to nominal there (0.955 and 0.965); see \code{\link{evinf_family}}, section "When to use \code{ev = "gpd"}".
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
@@ -88,12 +90,13 @@ tidy.evzinb <- function(x,
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))
   ci_type <- match.arg(ci_type)
-  component <- normalize_component(component, c('all', 'count', 'zero', 'evi', 'pareto'))
+  # round15 F4: "scale" for an ev = "gpd" fit, after the Pareto block.
+  component <- normalize_component(component, evinf_component_choices(x, c('all', 'count', 'zero', 'evi', 'pareto')))
 
   evinf_tidy_engine(
     x,
     component = component,
-    y_levels = c('zero', 'evi', 'count', 'pareto'),
+    y_levels = evinf_component_choices(x, c('zero', 'evi', 'count', 'pareto')),
     coef_type = coef_type, standard_error = standard_error, p_value = p_value,
     confint = confint, conf_level = conf_level, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p,
@@ -113,7 +116,7 @@ tidy.evzinb <- function(x,
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
-#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j to 15b), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14--15b; for a gpd fit at \eqn{n = 2000}, about 96 extreme-value-state observations, 0.835 and 0.87), and \code{"normal"} came closer to nominal there (0.955 and 0.965); see \code{\link{evinf_family}}, section "When to use \code{ev = "gpd"}".
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
@@ -152,12 +155,13 @@ tidy.evinb <- function(x,
   p_value <- match.arg(p_value, c('bootstrapped', 'approx', 'none'))
   confint <- match.arg(confint, c('none', 'bootstrapped', 'approx'))
   ci_type <- match.arg(ci_type)
-  component <- normalize_component(component, c('all', 'count', 'evi', 'pareto'))
+  # round15 F4: "scale" for an ev = "gpd" fit, after the Pareto block.
+  component <- normalize_component(component, evinf_component_choices(x, c('all', 'count', 'evi', 'pareto')))
 
   evinf_tidy_engine(
     x,
     component = component,
-    y_levels = c('evi', 'count', 'pareto'),
+    y_levels = evinf_component_choices(x, c('evi', 'count', 'pareto')),
     coef_type = coef_type, standard_error = standard_error, p_value = p_value,
     confint = confint, conf_level = conf_level, approx_t_value = approx_t_value,
     symmetric_bootstrap_p = symmetric_bootstrap_p,
@@ -218,6 +222,9 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
     if (has_zi) {
       boot_tabs$zero <- boot_long('Beta.multinom.ZC')
     }
+    if ('scale' %in% y_levels) {
+      boot_tabs$scale <- boot_long('Beta.Scale')  # round15 F4
+    }
   }
 
   specs <- list(
@@ -227,6 +234,9 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
   )
   if (has_zi) {
     specs$zero <- list(names = names(x$coef$Beta.multinom.ZC), est = x$coef$Beta.multinom.ZC)
+  }
+  if ('scale' %in% y_levels) {
+    specs$scale <- list(names = names(x$coef$Beta.Scale), est = x$coef$Beta.Scale)
   }
 
   build_component <- function(cn) {
@@ -265,16 +275,82 @@ evinf_tidy_engine <- function(x, component, y_levels, coef_type, standard_error,
                        est = stats::setNames(as.numeric(spec$est), spec$names))
   }
 
+  # round15 F4: a gpd fit's usable replicates at the scale's floor and
+  # ceiling, as attributes (NULL for a Pareto fit or without bootstraps).
+  add_bounds <- function(out) {
+    if ('scale' %in% y_levels && has_boot) {
+      attr(out, 'replicates_at_kappa_floor') <- evinf_boot_kappa_share(x$bootstraps, 'floor')
+      attr(out, 'replicates_at_kappa_ceiling') <- evinf_boot_kappa_share(x$bootstraps, 'ceiling')
+      # round15b B1 (D20): bootstrapped intervals truncated at a bound.
+      if (identical(confint, 'bootstrapped')) {
+        evinf_bound_message(x, exclude_degenerate)
+      }
+    }
+    out
+  }
+
   if (component != 'all') {
-    return(build_component(component))
+    return(add_bounds(build_component(component)))
   }
 
   # `y.level` follows the broom multinomial convention. As with nnet::multinom,
   # modelsummary() needs `shape = term + y.level ~ model` (or a vcov= argument)
   # to lay out the components; there is no way to make bare modelsummary(model)
   # work while keeping one row per (component, term).
-  dplyr::bind_rows(lapply(y_levels, function(cn) {
+  out <- dplyr::bind_rows(lapply(y_levels, function(cn) {
     dplyr::mutate(build_component(cn), y.level = cn, .before = 1)
   })) %>%
     dplyr::mutate(y.level = factor(.data$y.level, levels = y_levels))
+  add_bounds(out)
+}
+
+# round15b B1 (D20): when more than `threshold` (10%) of a gpd fit's usable
+# bootstrap replicates sit at a scale bound, the bound truncates the
+# bootstrap distribution of the scale and shape coefficients, and their
+# intervals with it. Returns the note naming the bound(s) and the share, or
+# NULL (a Pareto fit, no bootstraps, no usable replicate, or every share at
+# or below the threshold). The shares are evinf_boot_kappa_share()'s, over
+# the usable replicates (exclude_degenerate as for the intervals).
+evinf_bound_note <- function(object, exclude_degenerate = TRUE, threshold = 0.10) {
+  if (!evinf_is_gpd(object) || is.null(object$bootstraps)) {
+    return(NULL)
+  }
+  ub <- evinf_usable_bootstraps(object, exclude_degenerate)
+  if (!length(ub)) {
+    return(NULL)
+  }
+  sh <- c(kappa_floor = evinf_boot_kappa_share(ub, 'floor'),
+          kappa_ceiling = evinf_boot_kappa_share(ub, 'ceiling'))
+  sh <- sh[is.finite(sh) & sh > threshold]
+  if (!length(sh)) {
+    return(NULL)
+  }
+  paste0(
+    'Note: ', paste0(sprintf('%.0f%%', 100 * sh), ' of the ', length(ub),
+                     ' usable bootstrap replicates sit at ', names(sh), collapse = ', and '),
+    ' (the bound on the GPD scale, kappa / C_EV, of the exceedances). ',
+    'Bootstrap intervals for the scale and shape (pareto) coefficients are ',
+    'truncated there and should be read with caution.'
+  )
+}
+
+# round15b B1: message() the note of evinf_bound_note(), if any.
+evinf_bound_message <- function(object, exclude_degenerate = TRUE) {
+  note <- evinf_bound_note(object, exclude_degenerate)
+  if (!is.null(note)) {
+    message(note)
+  }
+  invisible(note)
+}
+
+# round15 F4: the share of (usable) bootstrap replicates whose scale ended at
+# its floor or ceiling.
+evinf_boot_kappa_share <- function(boots, which = c('floor', 'ceiling')) {
+  which <- match.arg(which)
+  field <- if (which == 'floor') 'kappa_at_floor' else 'kappa_at_ceiling'
+  boots <- Filter(function(b) !inherits(b, 'try-error'), boots)
+  if (!length(boots)) {
+    return(NA_real_)
+  }
+  mean(vapply(boots, function(b) isTRUE(b[[field]]), logical(1)))
 }

@@ -1,6 +1,8 @@
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
 #include <Rmath.h>
+#include "evinf_shared.h"
+#include "evinf_gpd.h"
 using namespace Rcpp;
 using namespace arma;
 
@@ -99,9 +101,7 @@ double ell_pois_i_fun(arma::vec beta_nb, arma::vec x_nb_ext_i, int y_i, double o
 // (and the formulas below) were verified against central finite differences
 // over a grid of mu in {0.5,...,50} x alpha in {0.05,...,3} (max relative
 // error < 1e-5) before being committed -- see tests/testthat/test-hurdle.R.
-struct hurdle_trunc_derivs {
-  double f0, G, dGdmu, dGdalpha, d2Gdmu2, d2Gdmudalpha, d2Gdalpha2;
-};
+// struct hurdle_trunc_derivs: see evinf_shared.h.
 hurdle_trunc_derivs hurdle_trunc_derivs_fun(double mu, double alpha_nb, int family_count) {
   double logf0, q_mu, q_alpha = 0.0, Q_mumu, Q_mualpha = 0.0, Q_alphaalpha = 0.0;
   if (family_count == 1) {
@@ -324,7 +324,22 @@ arma::mat d2elldbeta2_pl_i_fun_exact(arma::vec beta_pl,double c_pl, arma::vec x_
 }
 
 //[[Rcpp::export]]
-double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl,arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, int family_zero = 0, bool has_weights = true){
+double log_lik_fun(arma::vec gamma_z, arma::vec gamma_pl,arma::vec beta_nb, double alpha_nb, arma::vec beta_pl, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue){
+
+  // round14 B3: an ev = "gpd" fit (family_ev == 1) takes its own path
+  // (gpd.cpp) before any of the Pareto arithmetic below, which an
+  // ev = "pareto" fit runs unchanged; x_sc_ext, beta_sc and offset_sc are
+  // read only there.
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    arma::vec c_one(1);
+    c_one(0) = c_pl;
+    return log_lik_gpd_impl(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_one,
+                            x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                            offset_nb, offset_zc, offset_pl_mult, w, family_count,
+                            family_zero, has_weights, sc.x_sc_ext, sc.beta_sc,
+                            sc.offset_sc)(0);
+  }
 
   int n = x_mult_z_ext.n_rows;
   arma::mat props = zeros<mat>(n,3) ;
@@ -455,7 +470,21 @@ arma::vec log_lik_profile_fun(arma::vec gamma_z, arma::vec gamma_pl,
                               arma::vec y, arma::vec offset_nb,
                               arma::vec offset_zc, arma::vec offset_pl_mult,
                               arma::vec w, int family_count = 0, int family_zero = 0,
-                              bool has_weights = true){
+                              bool has_weights = true, int family_ev = 0,
+                              Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue,
+                              Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue,
+                              Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue){
+
+  // round14 B3: as in log_lik_fun(), an ev = "gpd" fit branches off first.
+  // The scale block is held fixed across the candidates (round14 C2).
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    return log_lik_gpd_impl(gamma_z, gamma_pl, beta_nb, alpha_nb, beta_pl, c_candidates,
+                            x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                            offset_nb, offset_zc, offset_pl_mult, w, family_count,
+                            family_zero, has_weights, sc.x_sc_ext, sc.beta_sc,
+                            sc.offset_sc);
+  }
 
   int n = x_mult_z_ext.n_rows;
   int n_mult_z = x_mult_z_ext.n_cols;
@@ -576,7 +605,19 @@ arma::mat safe_newton_step(const arma::mat &H, const arma::mat &g) {
 }
 
 //[[Rcpp::export]]
-List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true){
+List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_nb_in, double alpha_nb_in, arma::vec beta_pl_in, double c_pl,arma::mat x_mult_z_ext,arma::mat x_mult_pl_ext,arma::mat x_nb_ext, arma::mat x_pl_ext, arma::vec y, double max_upd_par, int no_m_bfgs_steps, arma::vec offset_nb, arma::vec offset_zc, arma::vec offset_pl_mult, arma::vec w, int family_count = 0, bool exact_pl = false, int family_zero = 0, bool has_weights = true, int family_ev = 0, Rcpp::Nullable<Rcpp::NumericMatrix> x_sc_ext = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> beta_sc = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> offset_sc = R_NilValue, double kappa_floor = 0.1, bool fix_scale = false, double kappa_ceiling = 1e3){
+
+  // round14 C1: an ev = "gpd" fit takes its own M-step (gpd.cpp) before any
+  // Pareto arithmetic below; ev = "pareto" runs this function unchanged.
+  if (family_ev == 1) {
+    gpd_scale_args sc = gpd_scale_args_from(x_mult_z_ext.n_rows, x_sc_ext, beta_sc, offset_sc);
+    return update_bfgs_gpd(gamma_z_in, gamma_pl_in, beta_nb_in, alpha_nb_in, beta_pl_in,
+                           c_pl, x_mult_z_ext, x_mult_pl_ext, x_nb_ext, x_pl_ext, y,
+                           max_upd_par, no_m_bfgs_steps, offset_nb, offset_zc,
+                           offset_pl_mult, w, family_count, exact_pl, family_zero,
+                           has_weights, sc.x_sc_ext, sc.beta_sc, sc.offset_sc,
+                           kappa_floor, fix_scale, kappa_ceiling);
+  }
 
   int n = x_mult_z_ext.n_rows;
   int n_mult_z = x_mult_z_ext.n_cols;
@@ -669,164 +710,9 @@ List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_
 
 
 
-  //Update beta_nb and alpha_nb with BFGS
-  // round8 A.3: the per-row loop rebuilt mu_i (via a fresh submat/trans) and
-  // allocated a new gradient/Hessian block on every row, every sub-iteration,
-  // by calling delldtheta_nb_i_fun()/d2elldtheta2_nb_i_fun(). Precompute the
-  // linear predictor and the per-row weights in one pass, then accumulate the
-  // beta block as X'w (gradient) and X' diag(w) X (Hessian) -- the digamma/
-  // trigamma alpha terms (A.2, including its y <= 30 loop fallback) are
-  // scalar and still computed per row, but with no matrix allocation.
-  for(int i_bfgs=1; i_bfgs<=no_m_bfgs_steps; i_bfgs++){
-    arma::vec eta_nb_i = x_nb_ext * beta_nb_old;
-    arma::vec mu_vec = exp(eta_nb_i + offset_nb);
-
-    arma::vec grad_beta, H_cross;
-    arma::mat H_beta;
-    double grad_alpha = 0.0, H_alpha = -1.0;
-
-    if (family_count == 1) {
-      // round9 E.1: Poisson count state -- no dispersion parameter. Score
-      // X'(w*resp*(y-mu)), Hessian -X' diag(w*resp*mu) X: simpler and
-      // better conditioned than the NB block below (no digamma, no
-      // dispersion row/col). grad_alpha/H_cross stay 0 and H_alpha stays a
-      // decoupled -1, so the Newton system is block-diagonal and the
-      // alpha coordinate's step is exactly 0 every time -- alpha_nb_old
-      // never moves, and R drops it from par.all entirely for this family.
-      arma::vec b_grad = y - mu_vec;
-      arma::vec b_hess = -mu_vec;
-      if (family_zero == 1) {
-        // round9 E.2: hurdle correction -- the count state's emission
-        // density is zero-truncated for y>0; resp.col(1) is already
-        // exactly 0 for y=0 rows (forced in the E-step above), so this
-        // addition only affects rows that actually contribute to this
-        // block.
-        for (int i = 0; i < n; i++) {
-          hurdle_trunc_derivs hd = hurdle_trunc_derivs_fun(mu_vec(i), alpha_nb_old, family_count);
-          b_grad(i) += hd.dGdmu * mu_vec(i);
-          b_hess(i) += hd.d2Gdmu2 * mu_vec(i) * mu_vec(i) + hd.dGdmu * mu_vec(i);
-        }
-      }
-      // round10 0.5: has_weights guards the multiply, see log_lik_fun() above.
-      // Armadillo's %/eGlue expression templates give the two ternary
-      // branches different C++ types, so this is an if/else into a
-      // concrete arma::vec rather than a ?: expression.
-      arma::vec w_beta, w_hess_beta;
-      if (has_weights) {
-        w_beta = w % resp.col(1) % b_grad;
-        w_hess_beta = w % resp.col(1) % b_hess;
-      } else {
-        w_beta = resp.col(1) % b_grad;
-        w_hess_beta = resp.col(1) % b_hess;
-      }
-      grad_beta = trans(x_nb_ext) * w_beta;
-      H_beta = trans(x_nb_ext) * (x_nb_ext.each_col() % w_hess_beta);
-      H_cross = zeros<vec>(n_nb);
-    } else {
-      arma::vec one_plus_am = 1 + alpha_nb_old*mu_vec;
-
-      arma::vec b_grad = (y - mu_vec) / one_plus_am;
-      arma::vec b_hess = -1.0*mu_vec % (1 + alpha_nb_old*y) / arma::square(one_plus_am);
-      arma::vec b2_hess = -1.0*mu_vec % (y - mu_vec) / arma::square(one_plus_am);
-
-      double r_nb = 1 / alpha_nb_old;
-      arma::vec delldalpha_vec(n), d2elldalpha2_vec(n);
-      for (int i=0; i<n; i++){
-        double mu_i = mu_vec(i);
-        double oam_i = one_plus_am(i);
-        int yi = (int) y(i);
-
-        // audit0.10 §1.11 / round8 A.2: digamma(y+r)-digamma(r) is exactly 0 at
-        // y=0 (same argument on both sides), so this one formula covers both
-        // branches of the original delldtheta_nb_i_fun().
-        double sum_inv = R::digamma(y(i) + r_nb) - R::digamma(r_nb);
-        delldalpha_vec(i) = (log(oam_i) - sum_inv)/(alpha_nb_old*alpha_nb_old) + (y(i)-mu_i)/(alpha_nb_old*oam_i);
-
-        // round9 0.4 (review §4): the cancellation this closed form suffers
-        // from is governed by alpha*y, not y alone -- see the comment at the
-        // matching guard in d2elldtheta2_nb_i_fun() above for the
-        // verification grid and the alpha_nb_old * y(i) <= 0.1 cutoff.
-        double loop_term = 0;
-        if (alpha_nb_old * y(i) > 0.1) {
-          loop_term = y(i)/(alpha_nb_old*alpha_nb_old)
-            - (2/(alpha_nb_old*alpha_nb_old*alpha_nb_old))*sum_inv
-            + (1/(alpha_nb_old*alpha_nb_old*alpha_nb_old*alpha_nb_old))*(R::trigamma(r_nb) - R::trigamma(y(i)+r_nb));
-        } else if (yi > 0) {
-          for (int j=0; j<yi; j++) {
-            loop_term += (j/(1+alpha_nb_old*j))*(j/(1+alpha_nb_old*j));
-          }
-        }
-        d2elldalpha2_vec(i) = -loop_term - 2/(alpha_nb_old*alpha_nb_old*alpha_nb_old)*log(oam_i)
-          + (2/(alpha_nb_old*alpha_nb_old))*mu_i/oam_i + (y(i)+r_nb)*mu_i*mu_i/(oam_i*oam_i);
-
-        if (family_zero == 1) {
-          // round9 E.2: hurdle correction, same rationale as the Poisson
-          // block above -- resp.col(1) is 0 for y=0 rows, so this addition
-          // is inert there regardless.
-          hurdle_trunc_derivs hd = hurdle_trunc_derivs_fun(mu_i, alpha_nb_old, family_count);
-          b_grad(i) += hd.dGdmu * mu_i;
-          b_hess(i) += hd.d2Gdmu2 * mu_i * mu_i + hd.dGdmu * mu_i;
-          b2_hess(i) += hd.d2Gdmudalpha * mu_i;
-          delldalpha_vec(i) += hd.dGdalpha;
-          d2elldalpha2_vec(i) += hd.d2Gdalpha2;
-        }
-      }
-
-      // round9 D.2: w (the frequency/analytic weight, distinct from the
-      // w_* local names below which predate it) multiplies resp the same
-      // way throughout -- score = X'(w*resp*u), Hessian = -X' diag(w*resp*v) X.
-      // round10 0.5: has_weights guards the multiply, see log_lik_fun() above.
-      // (if/else into concrete arma::vec, not ?: -- see the Poisson block's
-      // comment above on why.)
-      arma::vec w_beta, w_hess_beta, w_hess_cross;
-      if (has_weights) {
-        w_beta = w % resp.col(1) % b_grad;
-        grad_alpha = arma::sum(w % resp.col(1) % delldalpha_vec);
-        w_hess_beta = w % resp.col(1) % b_hess;
-        w_hess_cross = w % resp.col(1) % b2_hess;
-        H_alpha = arma::sum(w % resp.col(1) % d2elldalpha2_vec);
-      } else {
-        w_beta = resp.col(1) % b_grad;
-        grad_alpha = arma::sum(resp.col(1) % delldalpha_vec);
-        w_hess_beta = resp.col(1) % b_hess;
-        w_hess_cross = resp.col(1) % b2_hess;
-        H_alpha = arma::sum(resp.col(1) % d2elldalpha2_vec);
-      }
-      grad_beta = trans(x_nb_ext) * w_beta;
-      H_beta = trans(x_nb_ext) * (x_nb_ext.each_col() % w_hess_beta);
-      H_cross = trans(x_nb_ext) * w_hess_cross;
-    }
-
-    dQdtheta_nb = zeros<mat>(n_nb+1,1);
-    dQdtheta_nb.submat(0,0,n_nb-1,0) = grad_beta;
-    dQdtheta_nb(n_nb,0) = grad_alpha;
-
-    d2Qdtheta2_nb = zeros<mat>(n_nb+1,n_nb+1);
-    d2Qdtheta2_nb.submat(0,0,n_nb-1,n_nb-1) = H_beta;
-    d2Qdtheta2_nb.submat(n_nb,0,n_nb,n_nb-1) = trans(H_cross);
-    d2Qdtheta2_nb.submat(0,n_nb,n_nb-1,n_nb) = H_cross;
-    d2Qdtheta2_nb(n_nb,n_nb) = H_alpha;
-
-    change_nb_bfgs = safe_newton_step(d2Qdtheta2_nb, dQdtheta_nb);
-    if (change_nb_bfgs.has_nan()) {
-      // A permanently singular Hessian: propagate NA into beta_nb_old /
-      // alpha_nb_old (so em_step() falls back to the pre-step values) and
-      // stop iterating this block -- further steps from NaN parameters are
-      // wasted work.
-      beta_nb_old = beta_nb_old + change_nb_bfgs.submat(0,0,n_nb-1,0);
-      alpha_nb_old = alpha_nb_old + change_nb_bfgs.submat(n_nb,0,n_nb,0).eval()(0,0);
-      break;
-    }
-
-    maxabschange = max(abs(change_nb_bfgs)).eval()(0,0);
-    if(maxabschange>max_upd_par){
-      change_nb_bfgs = max_upd_par/maxabschange*change_nb_bfgs;
-    }
-
-    beta_nb_old = beta_nb_old + change_nb_bfgs.submat(0,0,n_nb-1,0);
-    alpha_nb_old = alpha_nb_old + change_nb_bfgs.submat(n_nb,0,n_nb,0).eval()(0,0);
-
-  }
+  evinf_mstep_count_block(beta_nb_old, alpha_nb_old, d2Qdtheta2_nb, dQdtheta_nb, change_nb_bfgs,
+                          maxabschange, x_nb_ext, offset_nb, y, resp, w, has_weights,
+                          family_count, family_zero, no_m_bfgs_steps, max_upd_par, n, n_nb);
 
   double func_val_after_nb = log_lik_fun(gamma_z_in,gamma_pl_in,beta_nb_old,alpha_nb_old,beta_pl_in,c_pl,x_mult_z_ext,x_mult_pl_ext,x_nb_ext,x_pl_ext,y,offset_nb,offset_zc,offset_pl_mult,w,family_count,family_zero,has_weights);
 
@@ -906,68 +792,15 @@ List update_bfgs_fun(arma::vec gamma_z_in, arma::vec gamma_pl_in,arma::vec beta_
 
   double func_val_after_pl = log_lik_fun(gamma_z_in,gamma_pl_in,beta_nb_in,alpha_nb_in,beta_pl_old,c_pl,x_mult_z_ext,x_mult_pl_ext,x_nb_ext,x_pl_ext,y,offset_nb,offset_zc,offset_pl_mult,w,family_count,family_zero,has_weights);
 
-  //Update gamma_z with BFGS
-  // round8 A.3: X'w / X' diag(w) X instead of a per-row loop building a
-  // fresh outer product x_i x_i' (and re-evaluating both linear predictors)
-  // every row, every sub-iteration. gamma_pl_old is fixed throughout this
-  // block (the gamma_pl block runs after), so its linear predictor is
-  // computed once, outside the loop.
-  arma::vec eta_pl_mult_fixed = x_mult_pl_ext * gamma_pl_old + offset_pl_mult;
-  for(int i_bfgs=1; i_bfgs<=no_m_bfgs_steps; i_bfgs++){
-    arma::vec eta_z_i = x_mult_z_ext * gamma_z_old + offset_zc;
-    arma::vec denom_vec = 1 + exp(eta_z_i) + exp(eta_pl_mult_fixed);
-    // round10 0.5: has_weights guards the multiply, see log_lik_fun() above.
-    arma::vec z_grad_base = resp.col(0) - exp(eta_z_i)/denom_vec;
-    arma::vec w_grad_z = has_weights ? (w % z_grad_base) : z_grad_base;
-    dQdgamma_z = x_mult_z_ext.t() * w_grad_z;
-    arma::vec z_hess_base = 1.0/denom_vec;
-    arma::vec w_hess_z = has_weights ? (w % z_hess_base) : z_hess_base;
-    d2Qdgamma2_z = -1.0 * (x_mult_z_ext.t() * (x_mult_z_ext.each_col() % w_hess_z));
-
-    change_mult_z_bfgs = safe_newton_step(d2Qdgamma2_z, dQdgamma_z);
-    if (change_mult_z_bfgs.has_nan()) {
-      gamma_z_old = gamma_z_old + change_mult_z_bfgs;
-      break;
-    }
-
-    maxabschange = max(abs(change_mult_z_bfgs)).eval()(0,0);
-    if(maxabschange>max_upd_par){
-      change_mult_z_bfgs = max_upd_par/maxabschange*change_mult_z_bfgs;
-    }
-    gamma_z_old = gamma_z_old + change_mult_z_bfgs;
-
-  }
+  evinf_mstep_mult_z_block(gamma_z_old, dQdgamma_z, d2Qdgamma2_z, change_mult_z_bfgs, maxabschange,
+                           x_mult_z_ext, x_mult_pl_ext, gamma_pl_old, offset_zc, offset_pl_mult,
+                           resp, w, has_weights, no_m_bfgs_steps, max_upd_par);
 
   double func_val_after_mult_z = log_lik_fun(gamma_z_old,gamma_pl_in,beta_nb_in,alpha_nb_in,beta_pl_in,c_pl,x_mult_z_ext,x_mult_pl_ext,x_nb_ext,x_pl_ext,y,offset_nb,offset_zc,offset_pl_mult,w,family_count,family_zero,has_weights);
 
-  //Update gamma_pl with BFGS
-  // round8 A.3: same pattern as the gamma_z block; gamma_z_old is now fixed
-  // (already updated above), so its linear predictor is computed once.
-  arma::vec eta_z_fixed = x_mult_z_ext * gamma_z_old + offset_zc;
-  for(int i_bfgs=1; i_bfgs<=no_m_bfgs_steps; i_bfgs++){
-    arma::vec eta_pl_mult_i = x_mult_pl_ext * gamma_pl_old + offset_pl_mult;
-    arma::vec denom_vec2 = 1 + exp(eta_z_fixed) + exp(eta_pl_mult_i);
-    // round10 0.5: has_weights guards the multiply, see log_lik_fun() above.
-    arma::vec pl_grad_base = resp.col(2) - exp(eta_pl_mult_i)/denom_vec2;
-    arma::vec w_grad_pl = has_weights ? (w % pl_grad_base) : pl_grad_base;
-    dQdgamma_pl = x_mult_pl_ext.t() * w_grad_pl;
-    arma::vec pl_hess_base = 1.0/denom_vec2;
-    arma::vec w_hess_pl = has_weights ? (w % pl_hess_base) : pl_hess_base;
-    d2Qdgamma2_pl = -1.0 * (x_mult_pl_ext.t() * (x_mult_pl_ext.each_col() % w_hess_pl));
-
-    change_mult_pl_bfgs = safe_newton_step(d2Qdgamma2_pl, dQdgamma_pl);
-    if (change_mult_pl_bfgs.has_nan()) {
-      gamma_pl_old = gamma_pl_old + change_mult_pl_bfgs;
-      break;
-    }
-
-    maxabschange = max(abs(change_mult_pl_bfgs)).eval()(0,0);
-    if(maxabschange>max_upd_par){
-      change_mult_pl_bfgs = max_upd_par/maxabschange*change_mult_pl_bfgs;
-    }
-    gamma_pl_old = gamma_pl_old + change_mult_pl_bfgs;
-
-  }
+  evinf_mstep_mult_pl_block(gamma_pl_old, dQdgamma_pl, d2Qdgamma2_pl, change_mult_pl_bfgs, maxabschange,
+                            x_mult_z_ext, x_mult_pl_ext, gamma_z_old, offset_zc, offset_pl_mult,
+                            resp, w, has_weights, no_m_bfgs_steps, max_upd_par);
 
   double func_val_after_mult_pl = log_lik_fun(gamma_z_in,gamma_pl_old,beta_nb_in,alpha_nb_in,beta_pl_in,c_pl,x_mult_z_ext,x_mult_pl_ext,x_nb_ext,x_pl_ext,y,offset_nb,offset_zc,offset_pl_mult,w,family_count,family_zero,has_weights);
 

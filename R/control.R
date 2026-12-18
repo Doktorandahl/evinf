@@ -59,17 +59,60 @@
 #' @param no.m.bfgs.steps.multinomial,no.m.bfgs.steps.nb,no.m.bfgs.steps.pl
 #'   Number of BFGS steps per M-step for the multinomial, count and Pareto blocks.
 #' @param pdf.pl.type Which Pareto-block derivatives the M-step uses for
-#'   \eqn{\beta_{PL}}: \code{"approx"} (the default) uses the gradient/Hessian
-#'   of the \emph{continuous} Pareto log-density; \code{"exact"} uses the
-#'   gradient/Hessian of the \emph{discretised} Pareto log-pmf that the
-#'   likelihood itself always uses (this only changes the Newton step taken
-#'   each M-step, not what is being maximised). The two typically converge to
-#'   nearly the same estimates; \code{"exact"} can help when \code{"approx"}'s
-#'   steps are poorly scaled for a heavy-tailed fit.
+#'   \eqn{\beta_{PL}}: \code{"exact"} (the default since evinf 1.1.0)
+#'   uses the gradient/Hessian of the \emph{discretised} Pareto log-pmf that
+#'   the likelihood itself always uses; \code{"approx"} (the default before)
+#'   uses the gradient/Hessian of the \emph{continuous} Pareto log-density.
+#'   This only changes the Newton step taken each M-step, not what is being
+#'   maximised, but \code{"approx"}'s steps aim at the continuous MLE, so its
+#'   fits stop short of the discrete one: in simulation they reach a slightly
+#'   lower log-likelihood and add about +0.02 to the upward small-sample bias
+#'   of the Pareto intercept (round 13j, Part D). \code{"approx"} is kept to
+#'   reproduce earlier fits.
 #' @param eta.int Interval for the eta line search, a numeric vector of length 2.
-#' @param init.Beta.multinom.ZC,init.Beta.multinom.PL,init.Beta.NB,init.Beta.PL
+#' @param init.Beta.multinom.ZC,init.Beta.multinom.PL,init.Beta.NB,init.Beta.PL,init.Beta.Scale
 #'   Optional starting values for the component coefficient vectors (\code{NULL}
-#'   starts at zero).
+#'   starts at zero). \code{init.Beta.Scale} is the scale block of an
+#'   \code{evinf_family(ev = "gpd")} fit (round 14), whose zero start is the
+#'   Pareto model; it is ignored for \code{ev = "pareto"}.
+#' @param kappa_floor For \code{evinf_family(ev = "gpd")} fits (round 14): the
+#'   smallest scale the extreme-value state may take, as a share of
+#'   \eqn{C_{EV}}: every exceedance's \eqn{\kappa_i \ge}
+#'   \code{kappa_floor} \eqn{\times C_{EV}}, where the exceedances are the
+#'   observations with \eqn{y_i \ge C_{EV}} (in a bootstrap replicate, the
+#'   resample's, counted with their multiplicity), the only ones with
+#'   extreme-value-state likelihood. A number in \eqn{(0, 1]},
+#'   default 0.1. As \eqn{\kappa \to 0} the generalized Pareto puts all its
+#'   mass at \eqn{C_{EV}}, so on data with a spike (heaping) at one value the
+#'   likelihood can be raised without bound by letting \eqn{\kappa} collapse
+#'   there; the floor rules that out. At \eqn{C_{EV} = 50} and
+#'   \eqn{\alpha = 1} it caps the EV state's mass at \eqn{C_{EV}} at about
+#'   0.17. The M-step never steps below it, and a fit that ends within 1\% of
+#'   it records \code{$kappa_at_floor = TRUE}. Observations below
+#'   \eqn{C_{EV}} are not bounded: their \eqn{\kappa_i} never enters the
+#'   likelihood, and bounding it would let the covariate values of rows the
+#'   extreme-value state does not see truncate the scale coefficients (round
+#'   15b; until then every row was bounded). \code{predict()} does not clamp
+#'   them, and \code{\link{check_evinf}()} counts those outside the bounds.
+#'   Ignored for \code{ev = "pareto"}.
+#' @param kappa_ceiling For \code{evinf_family(ev = "gpd")} fits (round 15):
+#'   the largest scale the extreme-value state may take, as a multiple of
+#'   \eqn{C_{EV}}: every exceedance's \eqn{\kappa_i \le}
+#'   \code{kappa_ceiling} \eqn{\times C_{EV}}. A number in
+#'   \eqn{(1, \infty]}, default 1000; \code{Inf} disables it. As
+#'   \eqn{\kappa \to \infty} with \eqn{\alpha / \kappa} held fixed, the
+#'   generalized Pareto tends to a geometric (exponential) tail, which the
+#'   \eqn{(\alpha, \kappa)} parametrisation reaches only as a limit. On a
+#'   light tail, or with few exceedances, the likelihood keeps rising toward
+#'   that limit, and without a ceiling the fit drifts there (both
+#'   coefficients growing without bound) until \code{max.no.em.steps}. The
+#'   ceiling stops it near the limit instead. Like the floor it binds on the
+#'   exceedances only, and the M-step never steps above it. A fit that ends within
+#'   1\% of it records \code{$kappa_at_ceiling = TRUE}; such a fit, or
+#'   bootstrap replicate, is converged and usable, not degenerate: its EV
+#'   tail is close to geometric. (A reparametrisation in
+#'   \eqn{(\alpha / \kappa, 1 / \alpha)}, which contains the limit, is
+#'   deferred.) Ignored for \code{ev = "pareto"}.
 #' @param init.Alpha.NB Starting value for the negative-binomial dispersion.
 #' @param init.C \code{NULL} or a starting value for \eqn{C_{EV}} within
 #'   \code{c.lim}. \code{NULL} uses the median of the candidate set.
@@ -159,7 +202,14 @@
 #'   fit's (every other parameter held fixed), and the best
 #'   \code{c_profile_refine} candidates of each are evaluated exactly too, in
 #'   order away from the better of their two coarse neighbours, each started
-#'   from the fit before it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
+#'   from the fit before it; so is the ascent's own \eqn{C_{EV}}. For an
+#'   \code{evinf_family(ev = "gpd")} fit, so is the \eqn{C_{EV}} of the Pareto
+#'   anchor (round 15): an ascent of the \code{ev = "pareto"} model, whose
+#'   \eqn{C_{EV}} is fitted from its estimates with the scale free, so that
+#'   the search never ends below the Pareto ascent. If the anchor's ascent
+#'   fails, the search runs without it and the fit records
+#'   \code{$pareto_anchor_failed = TRUE}; a \code{verbose} fit says so (round
+#'   15b). These fixed-\eqn{C_{EV}} fits
 #'   stop at \code{max.diff.par}; the best three are then re-fitted at
 #'   \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 #'   between them is not decided by where each EM happened to stop. The full
@@ -265,12 +315,13 @@ evinf_control <- function(
   no.m.bfgs.steps.multinomial = 3,
   no.m.bfgs.steps.nb = 3,
   no.m.bfgs.steps.pl = 3,
-  pdf.pl.type = c("approx", "exact"),
+  pdf.pl.type = c("exact", "approx"),
   eta.int = c(-1, 1),
   init.Beta.multinom.ZC = NULL,
   init.Beta.multinom.PL = NULL,
   init.Beta.NB = NULL,
   init.Beta.PL = NULL,
+  init.Beta.Scale = NULL,
   init.Alpha.NB = 0.01,
   init.C = NULL,
   alpha_floor = 0.001,
@@ -291,9 +342,11 @@ evinf_control <- function(
   convergence = c("param_abs", "loglik_rel"),
   loglik_rel_tol = 1e-8,
   scaled_every = 100L,
-  scaled_tol = 0.01
+  scaled_tol = 0.01,
+  kappa_floor = 0.1,
+  kappa_ceiling = 1e3
 ) {
-  pdf.pl.type <- match.arg(pdf.pl.type, c("approx", "exact"))
+  pdf.pl.type <- match.arg(pdf.pl.type, c("exact", "approx"))
   convergence <- match.arg(convergence)
   c_search <- match.arg(c_search)
   c_boot_search <- match.arg(c_boot_search)
@@ -316,6 +369,7 @@ evinf_control <- function(
     init.Beta.multinom.PL = init.Beta.multinom.PL,
     init.Beta.NB = init.Beta.NB,
     init.Beta.PL = init.Beta.PL,
+    init.Beta.Scale = init.Beta.Scale,
     init.Alpha.NB = init.Alpha.NB,
     init.C = init.C,
     alpha_floor = alpha_floor,
@@ -336,7 +390,9 @@ evinf_control <- function(
     convergence = convergence,
     loglik_rel_tol = loglik_rel_tol,
     scaled_every = scaled_every,
-    scaled_tol = scaled_tol
+    scaled_tol = scaled_tol,
+    kappa_floor = kappa_floor,
+    kappa_ceiling = kappa_ceiling
   )
   validate_evinf_control(control)
 }
@@ -525,8 +581,27 @@ validate_evinf_control <- function(control) {
          call. = FALSE)
   }
 
+  # round14 A4: a control object saved before 1.1.0 gets the default floor.
+  if (is.null(control$kappa_floor)) {
+    control$kappa_floor <- 0.1
+  }
+  kf <- control$kappa_floor
+  if (!is.numeric(kf) || length(kf) != 1L || is.na(kf) || kf <= 0 || kf > 1) {
+    stop("evinf_control(): `kappa_floor` must be a single number in (0, 1].",
+         call. = FALSE)
+  }
+  # round15 0.3: likewise the ceiling.
+  if (is.null(control$kappa_ceiling)) {
+    control$kappa_ceiling <- 1e3
+  }
+  kc <- control$kappa_ceiling
+  if (!is.numeric(kc) || length(kc) != 1L || is.na(kc) || kc <= 1) {
+    stop("evinf_control(): `kappa_ceiling` must be a single number in (1, Inf].",
+         call. = FALSE)
+  }
+
   for (nm in c("init.Beta.multinom.ZC", "init.Beta.multinom.PL",
-               "init.Beta.NB", "init.Beta.PL")) {
+               "init.Beta.NB", "init.Beta.PL", "init.Beta.Scale")) {
     v <- control[[nm]]
     if (!is.null(v) && (!is.numeric(v) || anyNA(v))) {
       stop("evinf_control(): `", nm, "` must be NULL or a numeric vector.",

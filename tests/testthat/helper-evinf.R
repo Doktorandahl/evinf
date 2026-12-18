@@ -36,8 +36,10 @@ genevzinb2 <- evinf_fixture_data("genevzinb2")
 # default calls evinf::evinf_control() or passes no control at all. (Not a
 # mask named evinf_control(): under devtools::test() this file is sourced
 # into package:evinf, behind the namespace's own evinf_control().)
-.ascent_control <- function(..., c_search = "ascent") {
-  evinf::evinf_control(..., c_search = c_search)
+# round14 0.2: likewise pdf.pl.type = "exact" is the default since 1.0.0.9000,
+# and the suite's pinned numbers were made with "approx".
+.ascent_control <- function(..., c_search = "ascent", pdf.pl.type = "approx") {
+  evinf::evinf_control(..., c_search = c_search, pdf.pl.type = pdf.pl.type)
 }
 
 # round13e B2: the pre-13e default control for a formula and data set -- the

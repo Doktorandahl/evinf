@@ -36,8 +36,10 @@ coefficient_extractor(object, ...)
 
 \item{...}{Arguments passed to methods, in particular \code{component}
 (not for nbboot): one of \code{"count"}, \code{"zero"}, \code{"evi"},
-\code{"pareto"} or \code{"all"}. The pre-0.9.4 names \code{"nb"}, \code{"zi"}
-and \code{"evinf"} are still accepted with a deprecation warning.}
+\code{"pareto"} or \code{"all"}, and \code{"scale"} for an
+\code{evinf_family(ev = "gpd")} fit. The pre-0.9.4 names \code{"nb"},
+\code{"zi"} and \code{"evinf"} are still accepted with a deprecation
+warning.}
 
 \item{component}{Which component should be extracted}
 

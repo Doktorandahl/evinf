@@ -53,6 +53,20 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     Beta.PL          = ini.val$Beta.PL,
     C                = ini.val$C
   )
+  # round14 A3: absent for ev = "pareto".
+  par$Beta.Scale <- ini.val$Beta.Scale
+  # round14 C3: the M-step keeps every kappa_i >= kappa_floor * C_EV (and,
+  # round15 0.3, <= kappa_ceiling * C_EV) but needs a feasible start; a start
+  # below the floor (an offset, a jittered start) has its scale intercept
+  # raised until it is not, one above the ceiling lowered. round15b A1: the
+  # bounds bind on the rows with y >= C_EV only (evinf_kappa_rows()), at
+  # this fit's C_EV.
+  if (!is.null(par$Beta.Scale)) {
+    par$Beta.Scale <- evinf_feasible_scale(ext, par$Beta.Scale,
+                                           control$kappa_floor %||% 0.1,
+                                           control$kappa_ceiling %||% 1e3,
+                                           rows = evinf_kappa_rows(y, par$C))
+  }
 
   max_abs_par_diff <- 100
   i_em <- 1L
@@ -62,6 +76,9 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   done <- FALSE
   conv <- evinf_convergence_state(control)
   n_scaled_stop <- 0L
+  # round14 0.3: what the last scaled check saw, to say why a fit that runs
+  # to max.no.em.steps did not converge (evinf_cap_reason()).
+  last_check <- NULL
 
   while (i_em < control$max.no.em.steps && !done) {
     step <- em_step(y, ext, par, control, fixed_zc = fixed_zc, family = family)
@@ -74,8 +91,11 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     # also stopped when no parameter moves by more than scaled_tol of its
     # standard error (evinf_scaled_converged()).
     if (!done && conv$scaled_every > 0L && i_em %% conv$scaled_every == 0L) {
-      done <- evinf_scaled_converged(step, y, ext, fixed_zc, family, conv$sc_tol)
+      sc <- evinf_scaled_converged(step, y, ext, fixed_zc, family, conv$sc_tol,
+                                   fix_scale = isTRUE(control$fix_scale))
+      done <- isTRUE(sc)
       if (done) n_scaled_stop <- n_scaled_stop + 1L
+      last_check <- evinf_record_check(last_check, sc, step$par, i_em, x_obj)
     }
 
     cat(
@@ -109,10 +129,76 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
     n_em_steps  = i_em - 1L,
     scaled_stop = n_scaled_stop > 0L
   )
+  if (!is.null(par$Beta.Scale)) {
+    out$par.mat$Beta.Scale <- as.numeric(par$Beta.Scale)
+  }
   if (!is.null(abandon)) {
     out$abandoned <- abandoned
   }
+  if (!out$converge && !abandoned) {
+    out$cap_reason <- evinf_cap_reason(last_check, control$max.no.em.steps)
+  }
   out
+}
+
+# round14 0.3: the free parameters in em_step()'s par_end order, labelled
+# by block and design column ("zero-state coefficient x1").
+evinf_flat_par <- function(par, x_obj = NULL) {
+  blocks <- list(
+    list("zero-state coefficient", par$Beta.multinom.ZC, x_obj$X.multinom.ZC),
+    list("extreme-value-state coefficient", par$Beta.multinom.PL, x_obj$X.multinom.PL),
+    list("count coefficient", par$Beta.NB, x_obj$X.NB),
+    list("NB dispersion", par$Alpha.NB, NULL),
+    list("Pareto coefficient", par$Beta.PL, x_obj$X.PL)
+  )
+  # round14 C1: the scale block of an ev = "gpd" fit.
+  if (!is.null(par$Beta.Scale)) {
+    blocks <- c(blocks, list(list("scale coefficient", par$Beta.Scale, x_obj$X.Scale)))
+  }
+  lab <- unlist(lapply(blocks, function(b) {
+    k <- length(b[[2]])
+    if (is.null(b[[3]]) && k == 1L && b[[1]] == "NB dispersion") return(b[[1]])
+    cols <- c("(Intercept)", colnames(b[[3]]))
+    if (length(cols) != k) cols <- seq_len(k)
+    paste(b[[1]], cols)
+  }))
+  stats::setNames(as.numeric(unlist(lapply(blocks, `[[`, 2))), lab)
+}
+
+# round14 0.3: one scaled check's outcome (sc: TRUE converged, FALSE not yet,
+# NA -H not positive definite), with the parameters' movement since the
+# previous check.
+evinf_record_check <- function(prev, sc, par, i_em, x_obj = NULL) {
+  theta <- evinf_flat_par(par, x_obj)
+  list(nonpd = is.na(sc), theta = theta, i_em = i_em,
+       drift = if (is.null(prev)) NULL else theta - prev$theta,
+       window = if (is.null(prev)) NULL else i_em - prev$i_em)
+}
+
+# round14 0.3: why a fit ran to max.no.em.steps. On data with no extreme tail
+# (or no excess zeros) a state the data do not support drifts slowly toward
+# a boundary: e.g. the zero-state intercept toward -Inf on plain NB data,
+# with the log-likelihood still rising by about 0.001 a step. The
+# log-likelihood's Hessian is then not negative definite, so the scaled
+# fallback cannot stop the fit, and it ran on to the cap. The reason names
+# the parameter that moved most over the last checked window. NULL when the
+# last check found a negative definite Hessian or there was no check.
+evinf_cap_reason <- function(check, max_steps) {
+  if (is.null(check) || !isTRUE(check$nonpd)) {
+    return(NULL)
+  }
+  head <- sprintf(
+    paste0("EM did not converge within max.no.em.steps (%d): the ",
+           "log-likelihood's Hessian is not negative definite (a direction ",
+           "the data do not identify, such as a state they do not support)"),
+    as.integer(max_steps))
+  d <- check$drift
+  if (is.null(d) || !length(d) || !any(is.finite(d))) {
+    return(head)
+  }
+  j <- which.max(abs(replace(d, !is.finite(d), 0)))
+  sprintf("%s, and the %s was still moving (%+.3g over the last %d steps, now %.3g)",
+          head, names(d)[j], d[[j]], as.integer(check$window), check$theta[[j]])
 }
 
 # Early abandonment of a fit inside the profile search (round13f A3). After
@@ -166,37 +252,47 @@ evinf_convergence_check <- function(conv, step) {
 # On a nearly flat ridge (hks with eight covariates, where an EV-state slope
 # is barely identified) the absolute rule keeps going for hundreds of steps
 # while the log-likelihood gains a few hundredths; this stops it there.
-# FALSE when the Hessian is not negative definite.
-evinf_scaled_converged <- function(step, y, ext, fixed_zc, family, tol) {
-  se <- evinf_numeric_se(y, ext, step$par, fixed_zc, family)
+# NA (round14 0.3; FALSE before) when the Hessian is not negative definite.
+evinf_scaled_converged <- function(step, y, ext, fixed_zc, family, tol,
+                                   fix_scale = FALSE) {
+  se <- evinf_numeric_se(y, ext, step$par, fixed_zc, family, fix_scale = fix_scale)
   if (identical(se, FALSE)) {
-    return(FALSE)
+    return(NA)
   }
   all(abs(step$delta_par) / se < tol)
 }
 
 # Standard errors of the free parameters (em_step()'s par_end order: zero
-# multinomial, EV multinomial, count, dispersion, Pareto) from a
+# multinomial, EV multinomial, count, dispersion, Pareto, and for an
+# ev = "gpd" fit the scale block, round14 C1) from a
 # forward-difference Hessian of the log-likelihood at `par`. Parameters that
 # do not move (the zero block under evinb(), the dispersion of a Poisson
 # count state) get Inf. FALSE when -H is not positive definite.
-evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3) {
+evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3,
+                             fix_scale = FALSE) {
   lens <- c(length(par$Beta.multinom.ZC), length(par$Beta.multinom.PL),
             length(par$Beta.NB), 1L, length(par$Beta.PL))
   theta <- c(par$Beta.multinom.ZC, par$Beta.multinom.PL, par$Beta.NB,
              par$Alpha.NB, par$Beta.PL)
+  gpd <- !is.null(par$Beta.Scale)
+  if (gpd) {
+    lens <- c(lens, length(par$Beta.Scale))
+    theta <- c(theta, par$Beta.Scale)
+  }
   free <- rep(TRUE, length(theta))
   if (fixed_zc) free[seq_len(lens[1])] <- FALSE
   if (identical(family$count, "poisson")) free[sum(lens[1:3]) + 1L] <- FALSE
+  if (gpd && fix_scale) free[sum(lens[1:5]) + seq_len(lens[6])] <- FALSE
   cc <- evinf_family_count_code(family)
   zc <- evinf_family_zero_code(family)
+  ev <- evinf_family_ev_code(family)  # round14 B3
   idx <- rep(seq_along(lens), lens)
   f <- function(th) {
     b <- split(th, idx)
     log_lik_fun(b[[1]], b[[2]], b[[3]], b[[4]], b[[5]], par$C,
                 ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
                 ext$offset_zc, ext$offset_pl_mult, ext$weights, cc, zc,
-                ext$has_weights)
+                ext$has_weights, ev, ext$sc, if (gpd) b[[6]], ext$offset_sc)
   }
   j <- which(free)
   k <- length(j)
@@ -226,4 +322,33 @@ evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3) {
   se <- rep(Inf, length(theta))
   se[j] <- sqrt(diag(V))
   se
+}
+
+# round14 C3: raise the scale intercept (the design's first column) just
+# enough that every row's log(kappa_i / C_EV) = z_i' beta_sc + offset_i is at
+# least log(kappa_floor). round15 0.3: first lower it just enough that every
+# row's is at most log(kappa_ceiling); where the rows' spread exceeds
+# kappa_ceiling / kappa_floor both cannot hold, and the floor wins. A
+# feasible start is returned unchanged. round15b A1: `rows` (logical, NULL
+# for all) are the rows the bounds bind on, those with y >= C_EV
+# (evinf_kappa_rows()); with none, the start is returned unchanged.
+evinf_feasible_scale <- function(ext, beta_sc, kappa_floor, kappa_ceiling = Inf,
+                                 rows = NULL) {
+  t0 <- drop(ext$sc %*% beta_sc) + ext$offset_sc
+  if (!is.null(rows)) {
+    t0 <- t0[rows]
+  }
+  if (!length(t0)) {
+    return(beta_sc)
+  }
+  over <- max(t0) - log(kappa_ceiling)
+  if (over > 0) {
+    beta_sc[1] <- beta_sc[1] - over
+    t0 <- t0 - over
+  }
+  short <- log(kappa_floor) - min(t0)
+  if (short > 0) {
+    beta_sc[1] <- beta_sc[1] + short
+  }
+  beta_sc
 }

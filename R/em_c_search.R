@@ -157,7 +157,7 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # (round13f A5), as continuations from their coarse neighbours.
   screened <- evinf_profile_screen(
     y, x.obj, list(if (!is.null(asc)) asc$par.mat, fits[[which.max(ll)]]$par),
-    cand, family, control$c_profile_refine
+    cand, family, control$c_profile_refine, control = control
   )
   fits <- c(fits, evinf_profile_refine(
     fits, ll, coarse, cand, control, between = screened,
@@ -184,6 +184,28 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
       fits[[k[1]]] <- own[[1]]
     }
   }
+  # round15 0.2 (D14): the Pareto anchor of an ev = "gpd" search. The
+  # Pareto model's ascent (the scale held at zero, fix_scale), then its
+  # C_EV fitted exactly from its estimates with the scale free, kept in
+  # the profile like the ascent's own C_EV above. The EM is monotone, so
+  # the gpd search never ends below the Pareto ascent.
+  pareto_profile <- NULL
+  anchor_failed <- FALSE
+  if (evinf_scale_shift_on(family, control)) {
+    anchor <- evinf_pareto_anchor(y, x.obj, ini.val, control, model, family)
+    # round15b D2: recorded on the fit (em_fit_search()).
+    anchor_failed <- is.null(anchor)
+    if (!is.null(anchor)) {
+      pareto_profile <- anchor$profile
+      own <- run(list(list(C = anchor$C, ini = anchor$ini)))
+      k <- which(vapply(fits, `[[`, numeric(1), "C") == anchor$C)
+      if (!length(k)) {
+        fits <- c(fits, own)
+      } else if (isTRUE(ll_of(own) > ll_of(fits[k[1]]))) {
+        fits[[k[1]]] <- own[[1]]
+      }
+    }
+  }
   # 5. The capped fits near the top to convergence, then the near-ties at
   # the top at the tighter tolerance.
   refit <- function(ctrl) function(items) evinf_pmap(
@@ -195,7 +217,45 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   fits <- evinf_profile_continue(fits, control, refit(control))
   fits <- evinf_profile_polish(fits, refit(evinf_polish_control(control)))
   attr(fits, "start") <- search_start
+  attr(fits, "pareto_profile") <- pareto_profile
+  if (anchor_failed) {
+    attr(fits, "pareto_anchor_failed") <- TRUE
+  }
   fits
+}
+
+# round15 0.2 (D14): the Pareto ascent that anchors an ev = "gpd" profile
+# search -- em_fit() with the scale held at zero (control$fix_scale), which is
+# the ev = "pareto" model. Returns its C_EV, its estimates as a start
+# (Beta.Scale = 0) and its conditional profile (stored on the fit for
+# plot(type = "c_profile")), or NULL if it fails.
+evinf_pareto_anchor <- function(y, x.obj, ini.val, control, model, family) {
+  ctl <- control
+  ctl$fix_scale <- TRUE
+  ini <- ini.val
+  ini$Beta.Scale <- rep(0, length(ini.val$Beta.Scale))
+  asc <- tryCatch(evinf_ascent_quiet(y, x.obj, ini, ctl, model, family),
+                  error = function(e) NULL)
+  if (is.null(asc) || isTRUE(asc$c_profile_nonfinite) || !is.finite(asc$log.lik)) {
+    return(NULL)
+  }
+  par <- evinf_par_as_ini(asc$par.mat)
+  par$Beta.Scale <- rep(0, length(ini.val$Beta.Scale))
+  list(C = asc$par.mat$C, ini = par, loglik = asc$log.lik,
+       profile = asc$c_profile)
+}
+
+# round15 0.2: add the final fit's own C_EV to a stored exact profile that
+# does not contain it.
+evinf_profile_add_point <- function(prof, fit, y) {
+  ext <- em_extend_design(list(X.PL = fit$x.pl), length(y))
+  row <- data.frame(
+    c = fit$par.mat$C, loglik = fit$log.lik, converged = isTRUE(fit$converge),
+    min_alpha_pl = min(exp(drop(ext$pl %*% fit$par.mat$Beta.PL))),
+    n_ge_C = sum(y >= fit$par.mat$C), capped = FALSE, abandoned = FALSE
+  )
+  prof <- rbind(prof, row)
+  prof[order(prof$c), , drop = FALSE]
 }
 
 # round13j A3: did the profile search's warm-start ascent fail (flagged
@@ -209,7 +269,7 @@ evinf_ascent_failed <- function(asc) {
 # coefficient zero (evzinb() / evinb() without init.Beta.*)? Under evinb()
 # the zero block is held at its own fixed value and is not checked.
 evinf_is_default_start <- function(ini.val, model = "evzinb") {
-  blocks <- c("Beta.multinom.PL", "Beta.NB", "Beta.PL")
+  blocks <- c("Beta.multinom.PL", "Beta.NB", "Beta.PL", "Beta.Scale")
   if (!identical(model, "evinb")) blocks <- c("Beta.multinom.ZC", blocks)
   b <- unlist(ini.val[blocks])
   length(b) > 0L && all(b == 0)
@@ -455,14 +515,37 @@ evinf_profile_refine <- function(fits, ll, coarse, cand, control, map_chains,
 # one log_lik_profile_fun() call over every candidate, every other parameter
 # held fixed), one per parameter list in `pars` (the ascent's estimates and
 # the best coarse fit's; NULL entries are skipped).
-evinf_profile_screen <- function(y, x.obj, pars, cand, family, n = 5L) {
+#
+# round15 0.2 (D14): for an ev = "gpd" fit each parameter list is screened
+# twice, with kappa / C_EV held (as above) and with kappa held (the scale
+# intercept shifted per candidate, evinf_profile_abs()), and the best `n` of
+# each go forward.
+evinf_profile_screen <- function(y, x.obj, pars, cand, family, n = 5L,
+                                 control = NULL) {
   out <- numeric(0)
-  for (par in Filter(Negate(is.null), pars)) {
-    prof <- em_profile_c(y, x.obj, par, cand, family = family, keep_c = par$C)
-    ll <- prof$profile$loglik
+  top_of <- function(ll) {
     ll[!is.finite(ll)] <- -Inf
     top <- utils::head(order(ll, decreasing = TRUE), n)
-    out <- c(out, cand[top[is.finite(ll[top])]])
+    cand[top[is.finite(ll[top])]]
+  }
+  shift_on <- !is.null(control) && evinf_scale_shift_on(family, control)
+  # round15b A1: with the scale free, the relative convention is screened at
+  # the feasible start for each candidate's bounded rows (y >= C), the start
+  # its fit would use (evinf_profile_rel()).
+  bounded <- !is.null(control) && evinf_is_gpd(family) && !isTRUE(control$fix_scale)
+  for (par in Filter(Negate(is.null), pars)) {
+    prof <- em_profile_c(y, x.obj, par, cand, family = family, keep_c = par$C)
+    rel_ll <- prof$profile$loglik
+    if (bounded) {
+      rel_ll <- evinf_profile_rel(rel_ll, y, x.obj, par, cand, family, control)$loglik
+    }
+    out <- c(out, top_of(rel_ll))
+    if (shift_on) {
+      ll_abs <- evinf_profile_abs(y, x.obj, par, cand, family, control)
+      if (!is.null(ll_abs)) {
+        out <- c(out, top_of(ll_abs))
+      }
+    }
   }
   sort(unique(out))
 }
@@ -644,6 +727,33 @@ em_fit_search <- function(y, x.obj, ini.val, control,
     abandoned = vapply(fits, function(f) isTRUE(f$abandoned), logical(1))[ord]
   )
   fit$c_profile_type <- "exact"
+  # round15 0.2: an ev = "gpd" fit's final ascent starts from the profile's
+  # best point and may end higher, at that C_EV or another; the stored
+  # profile records it, so that the selected C_EV is its argmax.
+  if (evinf_scale_shift_on(family, control) && is.finite(fit$log.lik)) {
+    k <- which(fit$c_profile$c == fit$par.mat$C)
+    if (length(k)) {
+      if (!isTRUE(fit$c_profile$loglik[k] >= fit$log.lik)) {
+        fit$c_profile$loglik[k] <- fit$log.lik
+        fit$c_profile$converged[k] <- isTRUE(fit$converge)
+      }
+    } else {
+      fit$c_profile <- evinf_profile_add_point(fit$c_profile, fit, y)
+    }
+  }
+  if (!is.null(attr(fits, "pareto_profile"))) {
+    fit$c_profile_pareto <- attr(fits, "pareto_profile")
+  }
+  # round15b D2: the Pareto anchor of a gpd search failed (only then is the
+  # field set); a verbose fit (`announce` given) says so.
+  if (isTRUE(attr(fits, "pareto_anchor_failed"))) {
+    fit$pareto_anchor_failed <- TRUE
+    if (!is.null(announce)) {
+      message("evinf: the Pareto anchor of the gpd C_EV search (an ev = \"pareto\" ",
+              "ascent) failed, so the search ran without it and is not guaranteed ",
+              "to end at or above the Pareto ascent's log-likelihood.")
+    }
+  }
   # round13j A3: "glm" when the search restarted from a GLM start because
   # its ascent from the default starting values failed.
   if (identical(search_start, "glm")) {

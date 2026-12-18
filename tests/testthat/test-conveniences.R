@@ -7,8 +7,16 @@ test_that("gof_map_evinf() has a row for every glance() column", {
 
   m <- fit_evzinb_fast(bootstrap = FALSE)
   glance_cols <- names(generics::glance(m))
-  # every gof_map row refers to a real glance column
-  expect_true(all(gm$raw %in% glance_cols))
+  # every gof_map row refers to a real glance column; the EV-state rows
+  # (round15 F4) to a gpd fit's, which a Pareto fit's glance() lacks
+  gpd_rows <- c("ev_family", "min_kappa_ratio", "max_kappa_ratio")
+  expect_true(all(setdiff(gm$raw, gpd_rows) %in% glance_cols))
+  expect_false(any(gpd_rows %in% glance_cols))
+  mg <- suppressMessages(evzinb(.rehome_default_formula(y ~ x1),
+                                data = evinf_fixture_data("genevzinb2"),
+                                family = evinf_family(ev = "gpd"),
+                                bootstrap = FALSE, control = .fast_control()))
+  expect_true(all(gm$raw %in% names(generics::glance(mg))))
   # and the key statistics are present
   expect_true(all(c("nobs", "npar", "aic", "bic", "logLik", "converged",
                     "n_above_c", "n_bootstraps", "n_failed_bootstraps",

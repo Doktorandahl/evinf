@@ -4,7 +4,13 @@ on:
   push:
     branches: [main, master, 'round*', 'perf-*', 'families-*', 'audit-*']
   pull_request:
+    # round14 0.1: `labeled` so that adding the `macos` label to a PR runs
+    # the macOS job (R-CMD-check-macos below) without a new push.
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+  schedule:
+    # round14 0.1: weekly macOS check (Mondays 05:17 UTC).
+    - cron: '17 5 * * 1'
 
 name: R-CMD-check.yaml
 
@@ -12,6 +18,12 @@ permissions: read-all
 
 jobs:
   R-CMD-check:
+    # round14 0.1: not on the weekly schedule (macOS only), and not again
+    # when a label is added to a PR (the push already ran it).
+    if: >-
+      github.event_name != 'schedule' &&
+      !(github.event_name == 'pull_request' && github.event.action == 'labeled')
+
     runs-on: ${{ matrix.config.os }}
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
@@ -20,7 +32,6 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
@@ -52,6 +63,64 @@ jobs:
       # already, but this makes the key -- and any future manual bust of it
       # -- explicit), and the retry-on-failure step below covers a fresh,
       # uncached run where the download itself is flaky.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        id: setup-r-deps
+        continue-on-error: true
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+          cache-version: 1
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.setup-r-deps.outcome == 'failure'
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+          cache-version: 1
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--no-build-vignettes")'
+
+  # round14 0.1: macOS runs as its own job, only where it pays. GitHub's
+  # arm64 macOS runners repeatedly failed to pick the job up in rounds 13 to
+  # 13j ("The job was not acquired by Runner of type hosted even after
+  # multiple attempts": a capacity cancel with no steps run), which held up
+  # every PR for no information. macOS arm64 is checked locally with
+  # devtools::check() every round, and this job runs on pushes to main, on
+  # demand (workflow_dispatch), weekly, and on PRs labelled `macos`. Round
+  # 15's release preparation runs it explicitly before CRAN submission.
+  R-CMD-check-macos:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'macos') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'macos'))
+
+    runs-on: macos-latest
+
+    name: macos-latest (release)
+
+    timeout-minutes: 60
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+
+      # See the R-CMD-check job above for why this step runs twice.
       - uses: r-lib/actions/setup-r-dependencies@v2
         id: setup-r-deps
         continue-on-error: true

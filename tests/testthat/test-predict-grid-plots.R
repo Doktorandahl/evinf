@@ -72,6 +72,7 @@ test_that("evinf_scale_log1p() picks transform= or trans= by ggplot2 version (ro
 })
 
 test_that("each plot type returns a ggplot", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   m <- fit_evzinb_fast(n_bootstraps = 5)
 
@@ -83,12 +84,14 @@ test_that("each plot type returns a ggplot", {
 })
 
 test_that("ppc_quantiles works for evinb too", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   m <- fit_evinb_fast(n_bootstraps = 5)
   expect_s3_class(plot(m, type = "ppc_quantiles"), "ggplot")
 })
 
 test_that("plot() needs a variable for states / prediction and bootstraps for coefficients", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   m0 <- fit_evzinb_fast(bootstrap = FALSE)
   expect_error(plot(m0, type = "states"), "variable")
@@ -128,6 +131,7 @@ test_that("predict_grid(confint = TRUE) is finite and brackets the estimate on s
 })
 
 test_that("plot(type = 'prediction') draws its ribbon without removed-row warnings (round13h A1)", {
+  withr::local_pdf(NULL)  # round15 0.6: draw to a null device, not Rplots.pdf
   skip_if_not_installed("ggplot2")
   m <- fit_evzinb_fast(n_bootstraps = 5)
   p <- plot(m, type = "prediction", variable = "x1")

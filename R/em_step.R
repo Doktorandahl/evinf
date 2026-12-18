@@ -72,6 +72,14 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
   n_beta_nb <- ncol(ext$nb)
   family_count_code <- evinf_family_count_code(family)
   family_zero_code <- evinf_family_zero_code(family)
+  # round14 B3 / C1: an ev = "gpd" fit's likelihood reads its scale block,
+  # which the M-step moves jointly with Beta.PL; ev = "pareto" passes NULLs
+  # the C++ never reads. control$fix_scale (internal, undocumented) holds the
+  # scale block at its start: the nesting check of round14 C.
+  family_ev_code <- evinf_family_ev_code(family)
+  gpd <- family_ev_code == 1L
+  sc_old <- par$Beta.Scale
+  fix_scale <- isTRUE(control$fix_scale)
 
   zc_old      <- par$Beta.multinom.ZC
   pl_mult_old <- par$Beta.multinom.PL
@@ -80,13 +88,14 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
   pl_old      <- par$Beta.PL
   c_pl        <- par$C
 
-  par_start <- c(zc_old, pl_mult_old, nb_old, abs(alpha_old), pl_old)
+  par_start <- c(zc_old, pl_mult_old, nb_old, abs(alpha_old), pl_old, sc_old)
 
-  ll <- function(zc, plm, nb, al, pl) {
+  ll <- function(zc, plm, nb, al, pl, sc = sc_old) {
     log_lik_fun(zc, plm, nb, al, pl, c_pl,
                 ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
                 ext$offset_zc, ext$offset_pl_mult, ext$weights, family_count_code,
-                family_zero_code, ext$has_weights)
+                family_zero_code, ext$has_weights, family_ev_code, ext$sc,
+                sc, ext$offset_sc)
   }
 
   # audit0.10 §1.8: pdf.pl.type = "exact" uses the discretised-Pareto
@@ -98,13 +107,23 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
     control$max.upd.par.nb, control$no.m.bfgs.steps.nb, ext$offset,
     ext$offset_zc, ext$offset_pl_mult, ext$weights,
     family_count_code, identical(control$pdf.pl.type, "exact"), family_zero_code,
-    ext$has_weights
+    ext$has_weights, family_ev_code, ext$sc, sc_old, ext$offset_sc,
+    control$kappa_floor %||% 0.1, fix_scale, control$kappa_ceiling %||% 1e3
   )
 
   # --- take the BFGS values where they are finite, otherwise keep the old ----
   nb_new      <- if (sum(is.na(upd$beta_nb_old))  == 0) upd$beta_nb_old  else nb_old
   alpha_new   <- if (sum(is.na(upd$alpha_nb_old)) == 0) upd$alpha_nb_old else alpha_old
   pl_new      <- if (sum(is.na(upd$beta_pl_old))  == 0) upd$beta_pl_old  else pl_old
+  # round14 C1: the scale block moves with Beta.PL, or not at all.
+  sc_new <- sc_old
+  if (gpd) {
+    if (anyNA(upd$beta_pl_old) || anyNA(upd$beta_sc_old)) {
+      pl_new <- pl_old
+    } else {
+      sc_new <- upd$beta_sc_old
+    }
+  }
   pl_mult_new <- if (sum(is.na(upd$gamma_pl_old)) == 0) upd$gamma_pl_old else pl_mult_old
   zc_new <- if (fixed_zc) {
     zc_old
@@ -159,13 +178,35 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
 
   if (!is.na(upd$func_val_after_pl) &&
       upd$func_val_after_pl < upd$func_val_before_bfgs) {
-    obj_pl <- function(eta) {
-      -1.0 * ll(zc_old, pl_mult_old, nb_old, alpha_old,
-                pl_old + eta * upd$change_pl_bfgs)
+    if (gpd && !fix_scale) {
+      # round14 C1: along the joint (Beta.PL, Beta.Scale) step, over the
+      # part of eta.int that keeps every kappa_i >= kappa_floor * C_EV and
+      # (round15 0.3) <= kappa_ceiling * C_EV (the C++ sub-steps were
+      # already held there, so eta = 1 is feasible).
+      d_sc <- as.numeric(upd$change_sc_bfgs)
+      eta_int_pl <- evinf_kappa_eta_interval(
+        control$eta.int, ext, sc_old, d_sc, control$kappa_floor %||% 0.1,
+        control$kappa_ceiling %||% 1e3, rows = evinf_kappa_rows(y, c_pl)
+      )
+      if (!anyNA(d_sc) && eta_int_pl[2] > eta_int_pl[1]) {
+        obj_pl <- function(eta) {
+          -1.0 * ll(zc_old, pl_mult_old, nb_old, alpha_old,
+                    pl_old + eta * upd$change_pl_bfgs, sc_old + eta * d_sc)
+        }
+        eta_pl <- stats::optimise(obj_pl, interval = eta_int_pl)$minimum
+        pl_new <- pl_old + eta_pl * upd$change_pl_bfgs
+        sc_new <- sc_old + eta_pl * d_sc
+        eta[["pl"]] <- eta_pl
+      }
+    } else {
+      obj_pl <- function(eta) {
+        -1.0 * ll(zc_old, pl_mult_old, nb_old, alpha_old,
+                  pl_old + eta * upd$change_pl_bfgs)
+      }
+      eta_pl <- stats::optimise(obj_pl, interval = control$eta.int)$minimum
+      pl_new <- pl_old + eta_pl * upd$change_pl_bfgs
+      eta[["pl"]] <- eta_pl
     }
-    eta_pl <- stats::optimise(obj_pl, interval = control$eta.int)$minimum
-    pl_new <- pl_old + eta_pl * upd$change_pl_bfgs
-    eta[["pl"]] <- eta_pl
   }
 
   if (!fixed_zc &&
@@ -196,35 +237,43 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
   # (seen on hks with a narrow c.lim; never on the default fits of
   # sim_evzinb, genevzinb2 or hks). Such a step is not taken: the step keeps
   # the single block's update that does best, or no update.
-  ll_new <- ll(zc_new, pl_mult_new, nb_new, alpha_new, pl_new)
+  ll_new <- ll(zc_new, pl_mult_new, nb_new, alpha_new, pl_new, sc_new)
   if (evinf_step_lowers(upd$func_val_before_bfgs, ll_new)) {
+    # round14 C1: the scale block travels with Beta.PL (sc_old = NULL, and
+    # these lists unchanged in effect, for ev = "pareto").
     cands <- list(
-      list(zc_old, pl_mult_old, nb_new, alpha_new, pl_old),
-      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_new),
-      list(zc_new, pl_mult_old, nb_old, alpha_old, pl_old),
-      list(zc_old, pl_mult_new, nb_old, alpha_old, pl_old),
-      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_old)
+      list(zc_old, pl_mult_old, nb_new, alpha_new, pl_old, sc_old),
+      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_new, sc_new),
+      list(zc_new, pl_mult_old, nb_old, alpha_old, pl_old, sc_old),
+      list(zc_old, pl_mult_new, nb_old, alpha_old, pl_old, sc_old),
+      list(zc_old, pl_mult_old, nb_old, alpha_old, pl_old, sc_old)
     )
-    lls <- vapply(cands, function(p) do.call(ll, p), numeric(1))
+    lls <- vapply(cands, function(p) ll(p[[1]], p[[2]], p[[3]], p[[4]], p[[5]], p[[6]]),
+                  numeric(1))
     lls[!is.finite(lls)] <- -Inf
     best <- which.max(lls)
     p <- cands[[best]]
     zc_new <- p[[1]]; pl_mult_new <- p[[2]]; nb_new <- p[[3]]
-    alpha_new <- p[[4]]; pl_new <- p[[5]]
+    alpha_new <- p[[4]]; pl_new <- p[[5]]; sc_new <- p[[6]]
     ll_new <- if (is.finite(lls[best])) lls[best] else upd$func_val_before_bfgs
   }
 
-  par_end <- c(zc_new, pl_mult_new, nb_new, alpha_new, pl_new)
+  par_end <- c(zc_new, pl_mult_new, nb_new, alpha_new, pl_new, sc_new)
+
+  par_new <- list(
+    Beta.multinom.ZC = zc_new,
+    Beta.multinom.PL = pl_mult_new,
+    Beta.NB          = nb_new,
+    Alpha.NB         = alpha_new,
+    Beta.PL          = pl_new,
+    C                = c_pl
+  )
+  # round14 A3 / C1: the scale block of an ev = "gpd" fit (absent, not
+  # NULL, for ev = "pareto").
+  par_new$Beta.Scale <- sc_new
 
   list(
-    par = list(
-      Beta.multinom.ZC = zc_new,
-      Beta.multinom.PL = pl_mult_new,
-      Beta.NB          = nb_new,
-      Alpha.NB         = alpha_new,
-      Beta.PL          = pl_new,
-      C                = c_pl
-    ),
+    par = par_new,
     par_end          = par_end,
     max_abs_par_diff = max(abs(par_end - par_start)),
     delta_par        = par_end - par_start,
@@ -239,4 +288,35 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
 evinf_step_lowers <- function(before, after) {
   is.finite(before) &&
     !(is.finite(after) && after >= before - 1e-8 * max(1, abs(before)))
+}
+
+# round14 C1: the part of `eta_int` over which the scale step
+# sc0 + eta * d_sc keeps every observation's kappa_i = C exp(z_i' sc + off_i)
+# at or above kappa_floor * C and (round15 0.3) at or below
+# kappa_ceiling * C. With t_i = z_i' sc0 + off_i, e_i = t_i - log(kappa_floor)
+# and h_i = log(kappa_ceiling) - t_i (both >= 0 at the feasible start) and
+# s_i = z_i' d_sc, row i needs e_i + eta s_i >= 0 and h_i - eta s_i >= 0.
+# Always contains 0. kappa_ceiling = Inf gives h_i = Inf, which never binds.
+# round15b A1: only the rows `rows` (logical, NULL for all) are bounded: those
+# with y >= C_EV, the rows with EV-state likelihood (evinf_kappa_rows()).
+evinf_kappa_eta_interval <- function(eta_int, ext, sc0, d_sc, kappa_floor,
+                                     kappa_ceiling = Inf, rows = NULL) {
+  if (anyNA(d_sc)) {
+    return(c(0, 0))
+  }
+  t0 <- drop(ext$sc %*% sc0) + ext$offset_sc
+  s <- drop(ext$sc %*% d_sc)
+  if (!is.null(rows)) {
+    t0 <- t0[rows]
+    s <- s[rows]
+  }
+  e <- pmax(t0 - log(kappa_floor), 0)
+  h <- pmax(log(kappa_ceiling) - t0, 0)
+  neg <- s < 0
+  pos <- s > 0
+  # the floor: s_i < 0 bounds eta above, s_i > 0 below; the ceiling the
+  # other way round.
+  hi <- min(Inf, e[neg] / -s[neg], h[pos] / s[pos])
+  lo <- max(-Inf, -e[pos] / s[pos], -h[neg] / -s[neg])
+  c(max(eta_int[1], lo), min(eta_int[2], hi))
 }

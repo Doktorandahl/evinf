@@ -66,7 +66,11 @@ gof_map_evinf <- function(extra = NULL) {
     "n_degenerate_bootstraps",  "Degenerate bootstraps",  0,
     "n_c_on_boundary",          "C_EV on boundary",       0,
     "converged",                "Converged",              0,
-    "c_converged",              "C_EV profile settled",   0
+    "c_converged",              "C_EV profile settled",   0,
+    # round15 F4: glance() has these for an ev = "gpd" fit only.
+    "ev_family",                "EV state",               0,
+    "min_kappa_ratio",          "min kappa/C_EV",         2,
+    "max_kappa_ratio",          "max kappa/C_EV",         2
   )
   if (!is.null(extra)) {
     base <- dplyr::bind_rows(base, tibble::as_tibble(extra))

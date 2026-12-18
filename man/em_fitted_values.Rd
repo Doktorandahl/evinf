@@ -19,7 +19,8 @@ em_fitted_values(
 offset) enters \eqn{\mu_{NB}}.}
 
 \item{par}{List of estimated parameters with elements \code{Beta.NB} and
-\code{Beta.PL}.}
+\code{Beta.PL}, and \code{Beta.Scale} for an \code{ev = "gpd"} fit
+(whose tail summaries are then those of the GPD; round 15 E3).}
 
 \item{props}{Numeric matrix \eqn{n \times 3} of prior state probabilities
 (zero, count, extreme-value), as returned in \code{par.mat$Props}.}

@@ -13,7 +13,10 @@ plot_c_profile(object)
 A \code{ggplot} object.
 }
 \description{
-Plot the log-likelihood profile over the candidate values of C_EV
+For an \code{evinf_family(ev = "gpd")} fit whose search stored the Pareto
+anchor's profile (\code{c_search = "profile"}, round 15), the Pareto
+model's conditional profile is overlaid as a dotted line: the gap between
+the two is what the scale \eqn{\kappa} buys at each \eqn{C_{EV}}.
 }
 \examples{
 \donttest{

@@ -75,7 +75,9 @@ quantiles_from_evzinb <- function(
     probabilities = cbind(prbs$pr_zc, prbs$pr_count, prbs$pr_pareto),
     continuous = !round,
     family_count = (object$family %||% evinf_family())$count,
-    family_zero = (object$family %||% evinf_family())$zero
+    family_zero = (object$family %||% evinf_family())$zero,
+    # round15 E1: the GPD scale (NULL for ev = "pareto").
+    kappa = fitted_kappa_from_evzinb(object, newdata = newdata)
   )
 
   if (return_data) {
@@ -125,7 +127,9 @@ quantiles_from_evinb <- function(
     probabilities = cbind(0, prbs$pr_count, prbs$pr_pareto),
     continuous = !round,
     family_count = (object$family %||% evinf_family())$count,
-    family_zero = (object$family %||% evinf_family())$zero
+    family_zero = (object$family %||% evinf_family())$zero,
+    # round15 E1: the GPD scale (NULL for ev = "pareto").
+    kappa = fitted_kappa_from_evzinb(object, newdata = newdata)
   )
 
   if (return_data) {
@@ -282,6 +286,24 @@ counts_from_evzinb <- function(object, newdata = NULL, return_data = FALSE) {
     }
   }
   return(out)
+}
+
+# round15 E1: the per-row scale kappa_i = C_EV * exp(z_i' delta + offset_i) of
+# an ev = "gpd" fit, on the estimation data or `newdata`; NULL for
+# ev = "pareto" (every consumer then runs its Pareto code unchanged). `coef`
+# defaults to the object's own (a bootstrap replicate passes itself).
+fitted_kappa_from_evzinb <- function(object, newdata = NULL, coef = object$coef) {
+  if (!evinf_is_gpd(object$family)) {
+    return(NULL)
+  }
+  if (is.null(newdata)) {
+    x.sc <- object$data$x.sc
+    off <- object$offset_sc %||% rep(0, nrow(x.sc))
+  } else {
+    x.sc <- evinf_design_newdata(object$terms$scale, object$xlevels$scale, newdata)
+    off <- evinf_offset_newdata(object$terms$scale, newdata) %||% rep(0, nrow(x.sc))
+  }
+  coef$C * exp(as.numeric(cbind(1, x.sc) %*% coef$Beta.Scale) + off)
 }
 
 #' Extracting fitted alpha values of the pareto component of an evzinb object

@@ -6,13 +6,14 @@
 \usage{
 lr_test(
   object,
-  vars,
+  vars = NULL,
   single = TRUE,
   bootstrap = FALSE,
   multicore = NULL,
   ncores = NULL,
   exclude_degenerate = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  restrict = NULL
 )
 }
 \arguments{
@@ -40,9 +41,18 @@ bootstrap replicates flagged degenerate (see \code{\link{failed_bootstraps}}),
 not just those that errored. Default \code{TRUE}.}
 
 \item{verbose}{Logical. Should the function be verbose?}
+
+\item{restrict}{\code{"pure_pareto"} (round 15 F1, for an
+\code{evinf_family(ev = "gpd")} fit) tests the generalized Pareto EV
+state against the Pareto (\eqn{\kappa_i = C_{EV}}, i.e. every
+\code{Beta.Scale} coefficient 0) by refitting the model with
+\code{ev = "pareto"}; its degrees of freedom are the columns of the scale
+design. With \code{vars} too, both are reported, one row each.}
 }
 \value{
-A tibble with one row per performed LR test, or, when \code{bootstrap = TRUE},
+A tibble with one row per performed LR test (with
+  \code{restrict = "pure_pareto"}, a row \code{vars = "pure_pareto"} and a
+  column \code{gpd_refit}), or, when \code{bootstrap = TRUE},
   a list with the summary tibble (\code{results}) and the per-bootstrap statistics
   (\code{boot_results}).
 }
@@ -54,6 +64,29 @@ The likelihood ratio statistic is \eqn{2(\ell_{full} - \ell_{restricted})}
   and is compared to a chi-square distribution with degrees of freedom equal to
   the number of design-matrix columns removed across all model components (so a
   restricted four-level factor contributes three degrees of freedom).
+  Variables of an \code{ev = "gpd"} fit's \code{formula_scale} are restricted
+  like any component's.
+
+  \strong{The pure-Pareto test} (\code{restrict = "pure_pareto"}). Both fits
+  search \eqn{C_{EV}} over the same candidate grid, each at its own optimum,
+  so the \eqn{\chi^2} reference is conditional on that grid (and on the
+  threshold being estimated at all), not exact. In the null simulation of
+  round 15 (data from the Pareto model, n = 2000, 200 replicates; see
+  \code{inst/sim/round15_gpd_sim.R}, intercept-only \code{formula_scale},
+  df = 1) the empirical size was 0.070 at the nominal 5\% and 0.025 at
+  1\%, with 95th and 99th percentiles of 5.4 and 7.8 against the
+  \eqn{\chi^2_1}'s 3.84 and 6.63: somewhat liberal. The scale's upper
+  bound (\code{evinf_control(kappa_ceiling = )}) binds in some null fits
+  (2 of 200 there), which puts the estimate on a boundary and makes the
+  statistic's null distribution a mixture rather than a \eqn{\chi^2};
+  without those fits the size was 0.061 at 5\% and 0.015 at 1\%. The statistic is
+  never negative: the Pareto model is nested in the gpd one at the same
+  \eqn{C_{EV}}, so if the gpd fit's log-likelihood is below the Pareto
+  refit's (a local optimum of the gpd fit), the gpd model is refitted at the
+  Pareto fit's \eqn{C_{EV}}, started from its estimates with
+  \code{Beta.Scale = 0}, and that fit is used; the result's
+  \code{gpd_refit} column says when this happened (with a message). A
+  parametric bootstrap of the statistic is not implemented.
 }
 \section{Parallel processing}{
 

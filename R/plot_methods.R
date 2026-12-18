@@ -44,7 +44,20 @@ evinf_scale_log1p <- function(axis = c("x", "y"),
 #'     line). With \code{evinf_control(n_starts > 1)}, every perturbed
 #'     start's trace is overlaid in grey behind the winning start's, in black
 #'     (traces are only stored per-start when \code{n_starts > 1}, to keep a
-#'     single-start object the same size as before this type existed).
+#'     single-start object the same size as before this type existed);
+#'   \code{"c_profile"} - the \eqn{C_{EV}} profile, as
+#'     \code{\link{plot_c_profile}} (round 15 G2), with the Pareto model's
+#'     profile overlaid for an \code{evinf_family(ev = "gpd")} fit;
+#'   \code{"ev_survival"} (round 15 G2) - the empirical survivor of the
+#'     exceedances (\eqn{y \ge C_{EV}}, points) against the fitted EV-state
+#'     survivor \eqn{P(Y \ge y \mid EV) = (\kappa_i/(y + \kappa_i -
+#'     C_{EV}))^{\alpha_i}} averaged over the exceedances' covariates (line), on
+#'     log-log axes. A Pareto EV state (\eqn{\kappa_i = C_{EV}}) is a straight
+#'     line there for constant \eqn{\alpha}; curvature near \eqn{C_{EV}} is
+#'     what the generalized Pareto's scale (\code{delta_0} in
+#'     \code{formula_scale}) captures. The exceedances include count-state
+#'     draws at or above \eqn{C_{EV}}, so this compares the tail's shape, not a
+#'     fit of the mixture. Works for Pareto fits too.
 #' @param variable Covariate to vary (required for \code{"states"} and
 #'   \code{"prediction"}).
 #' @param quantiles Quantiles to draw for \code{type = "prediction"}.
@@ -80,7 +93,8 @@ evinf_scale_log1p <- function(axis = c("x", "y"),
 #' plot(hks_mod, type = "prediction", variable = "troopLag")
 #' }
 plot.evzinb <- function(x, type = c("states", "prediction", "coefficients",
-                                    "ppc", "ppc_quantiles", "trace"),
+                                    "ppc", "ppc_quantiles", "trace",
+                                    "c_profile", "ev_survival"),
                         variable = NULL, quantiles = c(0.5, 0.95), ...) {
   rlang::check_installed("ggplot2", "for plot.evzinb() / plot.evinb()")
   type <- match.arg(type)
@@ -91,8 +105,60 @@ plot.evzinb <- function(x, type = c("states", "prediction", "coefficients",
     coefficients = evinf_plot_coefficients(x),
     ppc = evinf_plot_ppc(x),
     ppc_quantiles = evinf_plot_ppc_quantiles(x),
-    trace = evinf_plot_trace(x)
+    trace = evinf_plot_trace(x),
+    c_profile = plot_c_profile(x),
+    ev_survival = evinf_plot_ev_survival(x)
   )
+}
+
+# round15 G2: P(Y >= t | EV state) for t >= C_EV, (kappa / (t + kappa -
+# C_EV))^alpha; kappa = C_EV gives the Pareto's (C_EV / t)^alpha.
+evinf_ev_survivor <- function(t, C, kappa, alpha) {
+  (kappa / (t + kappa - C))^alpha
+}
+
+# round15 G2: the empirical survivor of the exceedances (y >= C_EV) against
+# the fitted EV-state survivor averaged over the exceedances' covariates, on
+# log-log axes.
+evinf_ev_survival_data <- function(x) {
+  C <- x$coef$C
+  y <- x$data$y
+  exc <- which(y >= C)
+  if (!length(exc)) {
+    stop("No observation is at or above C_EV; nothing to plot.", call. = FALSE)
+  }
+  ep <- evinf_ev_params(x)[exc, , drop = FALSE]
+  t <- sort(unique(y[exc]))
+  emp <- vapply(t, function(v) mean(y[exc] >= v), numeric(1))
+  grid <- unique(sort(c(t, exp(seq(log(C), log(max(y[exc])), length.out = 100)))))
+  fit <- vapply(grid, function(v) {
+    mean(evinf_ev_survivor(v, C, ep[, "kappa"], ep[, "alpha"]))
+  }, numeric(1))
+  list(empirical = tibble::tibble(t = t, survivor = emp, source = "empirical"),
+       fitted = tibble::tibble(t = grid, survivor = fit, source = "fitted EV state"),
+       C = C, n = length(exc))
+}
+
+evinf_plot_ev_survival <- function(x) {
+  d <- evinf_ev_survival_data(x)
+  gpd <- evinf_is_gpd(x)
+  ggplot2::ggplot(mapping = ggplot2::aes(.data$t, .data$survivor)) +
+    ggplot2::geom_point(data = d$empirical, size = 1) +
+    ggplot2::geom_line(data = d$fitted, colour = "firebrick") +
+    ggplot2::scale_x_log10() +
+    ggplot2::scale_y_log10() +
+    ggplot2::labs(
+      x = "y (log scale)", y = "P(Y >= y | Y >= C_EV) (log scale)",
+      title = paste0("EV-state survivor: ", d$n, " exceedances (y >= C_EV = ",
+                     d$C, ")"),
+      subtitle = paste0(
+        "points: empirical; line: fitted ",
+        if (gpd) "generalized Pareto" else "Pareto",
+        " EV state, averaged over the exceedances' covariates",
+        if (!gpd) " (a straight line on these axes)"
+      )
+    ) +
+    ggplot2::theme_minimal()
 }
 
 #' @rdname plot.evzinb

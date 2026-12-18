@@ -20,7 +20,10 @@ A list with elements \code{zc}, \code{pl_mult}, \code{nb}, \code{pl}
   (the extended numeric matrices), \code{offset}, \code{offset_zc},
   \code{offset_pl_mult} (length-\code{n} numeric, zero when not supplied),
   \code{weights} (length-\code{n} numeric, one when not supplied) and
-  \code{has_weights} (logical, \code{FALSE} when not supplied).
+  \code{has_weights} (logical, \code{FALSE} when not supplied). For an
+  \code{ev = "gpd"} fit (round14 A2: \code{x_obj$X.Scale} present) also
+  \code{sc}, the extended scale design, and \code{offset_sc}; both are
+  \code{NULL} otherwise.
 }
 \description{
 The C++ estimation routines (\code{log_lik_fun()}, \code{update_bfgs_fun()})

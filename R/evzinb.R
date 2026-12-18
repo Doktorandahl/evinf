@@ -1,6 +1,6 @@
 #' Running an extreme value and zero inflated negative binomial model
 #'
-#' @param formula_nb,formula_zi,formula_evi,formula_pareto Component formulas.
+#' @param formula_nb,formula_zi,formula_evi,formula_pareto,formula_scale Component formulas.
 #' @param data Data to run the model on.
 #' @param control An \code{evinf_control()} object.
 #' @param block Optional string naming a case-identifier column for block bootstrapping; included in the na.omit() so the returned block vector aligns with the model data.
@@ -24,6 +24,7 @@ run_evzinb <- function(
   formula_zi = NULL,
   formula_evi = NULL,
   formula_pareto = NULL,
+  formula_scale = NULL,
   data,
   control = evinf_control(),
   block = NULL,
@@ -57,6 +58,8 @@ run_evzinb <- function(
   formula_evi <- evinf_component_formula(formula_evi, formula_nb, "formula_evi")
   formula_pareto <- evinf_component_formula(formula_pareto, formula_nb, "formula_pareto",
                                             allow_offset = FALSE)
+  # round14 A2: the scale of an ev = "gpd" EV state (NULL otherwise).
+  formula_scale <- evinf_scale_formula(formula_scale, formula_nb, family)
   formula_zi <- evinf_component_formula(formula_zi, formula_nb, "formula_zi")
 
   # Restrict to the union of variables used by any component (plus the block
@@ -71,6 +74,7 @@ run_evzinb <- function(
     all.vars(formula_zi),
     all.vars(formula_evi),
     all.vars(formula_pareto),
+    all.vars(formula_scale),
     block,
     weights,
     time
@@ -93,6 +97,7 @@ run_evzinb <- function(
   d_zi <- evinf_design(formula_zi, model_data)
   d_evi <- evinf_design(formula_evi, model_data)
   d_pareto <- evinf_design(formula_pareto, model_data)
+  d_scale <- if (!is.null(formula_scale)) evinf_design(formula_scale, model_data)
   offset_nb <- d_nb$offset
   offset_zc <- d_zi$offset
   offset_pl_mult <- d_evi$offset
@@ -114,6 +119,12 @@ run_evzinb <- function(
   OBS.X.obj$X.multinom.PL <- d_evi$X
   OBS.X.obj$X.NB <- d_nb$X
   OBS.X.obj$X.PL <- d_pareto$X
+  # round14 A2: the scale design and offset of an ev = "gpd" fit (absent
+  # otherwise, so an ev = "pareto" fit's x.obj is unchanged).
+  if (!is.null(d_scale)) {
+    OBS.X.obj$X.Scale <- d_scale$X
+    OBS.X.obj$offset.sc <- d_scale$offset
+  }
   OBS.X.obj$offset.nb <- offset_nb
   OBS.X.obj$offset.zc <- offset_zc
   OBS.X.obj$offset.pl_mult <- offset_pl_mult
@@ -161,6 +172,9 @@ run_evzinb <- function(
 
   Ini.Val$Alpha.NB <- control$init.Alpha.NB
   Ini.Val$C <- control$init.C
+  if (!is.null(d_scale)) {
+    Ini.Val$Beta.Scale <- evinf_init_scale(control, ncol(d_scale$X) + 1L)
+  }
 
   # round10 G.1 (audit §5.10): n_starts <= 1 (the default) is this same
   # single em_fit() call, bit-identical to before evinf_run_starts() existed.
@@ -190,6 +204,10 @@ run_evzinb <- function(
   names(object$par.mat$Beta.multinom.ZC) <- c('(Intercept)', colnames(d_zi$X))
   names(object$par.mat$Beta.multinom.PL) <- c('(Intercept)', colnames(d_evi$X))
   names(object$par.mat$Beta.PL) <- c('(Intercept)', colnames(d_pareto$X))
+  if (!is.null(d_scale)) {
+    object$par.mat$Beta.Scale <- as.numeric(object$par.mat$Beta.Scale)
+    names(object$par.mat$Beta.Scale) <- c('(Intercept)', colnames(d_scale$X))
+  }
 
   # round9 E.1: Alpha.NB is not a parameter of a Poisson count state -- drop
   # it (absent, not NA) so coef()/vcov()/confint()/tidy()/glance() all show
@@ -216,12 +234,18 @@ run_evzinb <- function(
     evi = d_evi$xlevels,
     pareto = d_pareto$xlevels
   )
+  # round14 A2: for ev = "gpd" only; d_scale is NULL, and these add
+  # nothing, for ev = "pareto".
+  object$formulas$formula_scale <- formula_scale
+  object$terms$scale <- d_scale$terms
+  object$xlevels$scale <- d_scale$xlevels
   object$control <- control
   object$c_lim_default <- isTRUE(control$c_lim_default)
   object$has_offset <- isTRUE(d_nb$has_offset)
   object$offset_nb <- offset_nb
   object$offset_zc <- offset_zc
   object$offset_pl_mult <- offset_pl_mult
+  object$offset_sc <- d_scale$offset
   object$weights <- weights_vec
   object$has_weights <- !is.null(weights)
   object$data <- list()
@@ -251,6 +275,8 @@ run_evzinb <- function(
   object$x.multinom.zc <- NULL
   object$data$x.multinom.pl <- object$x.multinom.pl
   object$x.multinom.pl <- NULL
+  object$data$x.sc <- object$x.sc
+  object$x.sc <- NULL
 
   object$props <- object$par.mat$Props
   object$par.mat$Props <- NULL
@@ -411,6 +437,19 @@ run_evzinb <- function(
 #'   zero-truncates the count state; verified to match
 #'   \code{pscl::hurdle()}'s coefficients and log-likelihood to numerical
 #'   precision when the extreme-value state is unreachable.
+#' @param formula_scale Formula for the scale of the extreme-value state when
+#'   \code{family = evinf_family(ev = "gpd")} (evinf 1.1.0, experimental; see
+#'   \code{\link{evinf_family}}). It follows \code{family} in the argument
+#'   list, after the arguments evinf 0.8.10 had, so give it by name:
+#'   \eqn{\kappa_i = C_{EV} \exp(z_i'\delta)}, so that \eqn{\delta = 0} is the
+#'   Pareto model. \code{NULL} (the default) means \code{~ 1}, an
+#'   intercept-only scale. Unlike the other components it does \strong{not}
+#'   default to \code{formula_nb}: the scale and the Pareto shape
+#'   (\code{formula_pareto}) both describe the tail, and the same covariate
+#'   set on both is only weakly identified. May include an \code{offset()}
+#'   term (e.g. \code{offset(log(population))} for exceedances whose size
+#'   scales with exposure). Supplying it with \code{ev = "pareto"} is an
+#'   error.
 #' @param boot_seed Optional bootstrap seed for reproducibility. When supplied
 #'   it is used as-is; when \code{NULL} a seed is drawn and recorded, so
 #'   \code{object$boot_seeds} is always populated for a bootstrapped model
@@ -507,6 +546,18 @@ run_evzinb <- function(
 #' glance(hks_mod)
 #' predict(hks_mod, type = "harmonic")
 #' }
+#'
+#' # A generalized Pareto EV state (evinf 1.1.0, experimental; see
+#' # ?evinf_family) with the scale depending on x1, tested against the
+#' # Pareto model.
+#' \donttest{
+#' data(sim_evzinb)
+#' m_gpd <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, bootstrap = FALSE,
+#'             family = evinf_family(ev = "gpd"), formula_scale = ~ x1,
+#'             control = evinf_control(c_search = "ascent"))
+#' coef(m_gpd, component = "scale")
+#' lr_test(m_gpd, restrict = "pure_pareto")
+#' }
 evzinb <- function(
   formula_nb,
   formula_zi = NULL,
@@ -523,6 +574,7 @@ evzinb <- function(
   bootstrap_scheme = NULL,
   block_length = NULL,
   family = evinf_family(),
+  formula_scale = NULL,
   boot_seed = NULL,
   start_seed = NULL,
   control = evinf_control(),
@@ -567,6 +619,7 @@ evzinb <- function(
     formula_zi = formula_zi,
     formula_evi = formula_evi,
     formula_pareto = formula_pareto,
+    formula_scale = formula_scale,
     data = data,
     control = ctrl,
     block = block,
@@ -660,6 +713,11 @@ bootrun_evzinb <- function(
   OBS.X.obj$X.multinom.PL <- object$data$x.multinom.pl[boot_id, , drop = FALSE]
   OBS.X.obj$X.NB <- object$data$x.nb[boot_id, , drop = FALSE]
   OBS.X.obj$X.PL <- object$data$x.pl[boot_id, , drop = FALSE]
+  # round14 A2: the scale design of an ev = "gpd" fit.
+  if (!is.null(object$data$x.sc)) {
+    OBS.X.obj$X.Scale <- object$data$x.sc[boot_id, , drop = FALSE]
+    OBS.X.obj$offset.sc <- object$offset_sc[boot_id]
+  }
   OBS.X.obj$offset.nb <- if (is.null(object$offset_nb)) rep(0, length(boot_id)) else
     object$offset_nb[boot_id]
   OBS.X.obj$offset.zc <- if (is.null(object$offset_zc)) rep(0, length(boot_id)) else
@@ -684,6 +742,8 @@ bootrun_evzinb <- function(
   # control default.
   Ini.Val$Alpha.NB <- object$coef$Alpha.NB %||% object$control$init.Alpha.NB %||% 0.01
   Ini.Val$C <- object$coef$C
+  # round14 A3: warm-started like the other blocks (absent for ev = "pareto").
+  Ini.Val$Beta.Scale <- if (!is.null(object$coef$Beta.Scale)) as.numeric(object$coef$Beta.Scale)
   capture.output(
     evzinb_boot <- em_fit_search(OBS.Y, OBS.X.obj, Ini.Val, Control, model = "evzinb",
                           full_sample = FALSE, family = object$family %||% evinf_family())
@@ -713,6 +773,11 @@ bootrun_evzinb <- function(
     '(Intercept)',
     colnames(object$data$x.pl)
   )
+  if (!is.null(evzinb_boot$par.mat$Beta.Scale)) {
+    evzinb_boot$par.mat$Beta.Scale <- as.numeric(evzinb_boot$par.mat$Beta.Scale)
+    names(evzinb_boot$par.mat$Beta.Scale) <- c('(Intercept)', colnames(object$data$x.sc))
+  }
+  evzinb_boot$x.sc <- NULL
 
   evzinb_boot$props <- evzinb_boot$par.mat$Props
 

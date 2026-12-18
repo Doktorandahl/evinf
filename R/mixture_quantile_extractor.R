@@ -8,9 +8,12 @@
 # contribution: F_trunc(x) = (F(x) - f0) / (1 - f0), which is exactly 0 at
 # x = 0 (the count state has no mass there under a hurdle) -- pmax(.,0)
 # only guards floating-point noise at that boundary, not a real negative.
+# round15 E1: `kappa` (the per-row scale of an ev = "gpd" fit) uses the
+# discretised GPD's cdf pgpd_disc(); NULL (ev = "pareto") ppareto_disc(),
+# exactly as before.
 mixture_p <- function(x, pl_alphas, C, nb_mu, nb_alpha, probabilities,
                       family_count = c("nbinom", "poisson"),
-                      family_zero = c("mixture", "hurdle")) {
+                      family_zero = c("mixture", "hurdle"), kappa = NULL) {
   family_count <- match.arg(family_count)
   family_zero <- match.arg(family_zero)
   count_cdf <- if (family_count == "poisson") {
@@ -26,9 +29,14 @@ mixture_p <- function(x, pl_alphas, C, nb_mu, nb_alpha, probabilities,
     }
     count_cdf <- pmax((count_cdf - f0) / (1 - f0), 0)
   }
+  ev_cdf <- if (is.null(kappa)) {
+    ppareto_disc(x, C, pl_alphas)
+  } else {
+    pgpd_disc(x, C, kappa, pl_alphas)
+  }
   probabilities[, 1] +
     probabilities[, 2] * count_cdf +
-    probabilities[, 3] * ppareto_disc(x, C, pl_alphas)
+    probabilities[, 3] * ev_cdf
 }
 
 # Smallest integer q with the mixture CDF F(q) >= p, found per row by vectorised
@@ -51,14 +59,14 @@ mixture_p <- function(x, pl_alphas, C, nb_mu, nb_alpha, probabilities,
 mixture_quantile <- function(p, pl_alphas, C, nb_mu, nb_alpha, probabilities,
                              continuous = FALSE,
                              family_count = c("nbinom", "poisson"),
-                             family_zero = c("mixture", "hurdle")) {
+                             family_zero = c("mixture", "hurdle"), kappa = NULL) {
   family_count <- match.arg(family_count)
   family_zero <- match.arg(family_zero)
   n <- length(nb_mu)
   m <- length(p)
   Fp <- function(x) {
     mixture_p(x, pl_alphas, C, nb_mu, nb_alpha, probabilities,
-              family_count = family_count, family_zero = family_zero)
+              family_count = family_count, family_zero = family_zero, kappa = kappa)
   }
   p_mat <- matrix(rep(p, each = n), nrow = n, ncol = m)
   max_q <- 1e15

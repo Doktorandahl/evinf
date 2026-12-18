@@ -394,6 +394,11 @@ evinf_flag_degenerate <- function(boot, X.PL, control) {
   } else if (isFALSE(boot$converge)) {
     reason <- if (isFALSE(boot$c_converged)) {
       "C_EV profile did not settle within max.c.iter"
+    } else if (is.character(boot$degenerate_reason) &&
+               isTRUE(startsWith(boot$degenerate_reason, "EM did not converge"))) {
+      # round14 0.3: em_fit()'s own reason, which says why when it can
+      # (evinf_cap_reason()).
+      boot$degenerate_reason
     } else {
       "EM did not converge within max.no.em.steps"
     }
@@ -405,6 +410,9 @@ evinf_flag_degenerate <- function(boot, X.PL, control) {
       Beta.multinom.ZC = boot$coef$Beta.multinom.ZC,   # NULL for evinb
       Beta.multinom.PL = boot$coef$Beta.multinom.PL,
       Beta.PL          = boot$coef$Beta.PL,
+      # round15 0.4: the scale block of an ev = "gpd" fit (NULL, skipped,
+      # for ev = "pareto").
+      Beta.Scale       = boot$coef$Beta.Scale,
       Alpha.NB         = boot$coef$Alpha.NB
     )
     for (nm in names(comps)) {
@@ -456,6 +464,9 @@ evinf_boot_spec <- function(full_run) {
   spec$offset_nb <- full_run$offset_nb
   spec$offset_zc <- full_run$offset_zc
   spec$offset_pl_mult <- full_run$offset_pl_mult
+  # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
+  spec$data$x.sc <- full_run$data$x.sc
+  spec$offset_sc <- full_run$offset_sc
   spec$weights   <- full_run$weights
   spec$has_weights <- isTRUE(full_run$has_weights)  # round10 0.5
   spec$family    <- full_run$family

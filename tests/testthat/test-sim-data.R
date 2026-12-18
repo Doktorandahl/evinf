@@ -67,3 +67,37 @@ test_that("no test loads genevzinb / genevzinb2 from the package", {
   }, logical(1))
   expect_identical(basename(files)[hits], character(0))
 })
+
+test_that("evinf_bench_data(ev = 'gpd') draws a generalized Pareto tail (round14 D1)", {
+  # The default is the ev = "pareto" data, exactly.
+  expect_identical(evinf_bench_data(400, seed = 3),
+                   evinf_bench_data(400, seed = 3, ev = "pareto"))
+  # Same random numbers: at delta = 0 the GPD data are the Pareto data.
+  zero <- c("(Intercept)" = 0, x2 = 0)
+  expect_identical(evinf_bench_data(400, seed = 3, ev = "gpd", scale = zero),
+                   evinf_bench_data(400, seed = 3))
+  for (sc in c("bench", "example")) {
+    d <- evinf_bench_data(3000, seed = 4, scenario = sc, ev = "gpd", latent = TRUE)
+    dp <- evinf_bench_data(3000, seed = 4, scenario = sc, latent = TRUE)
+    expect_identical(d$state, dp$state)
+    expect_true(all(d$y[d$state == "evi"] >= 50))
+    expect_identical(d$y[d$state != "evi"], dp$y[dp$state != "evi"])
+    # kappa / C = exp(0.5 + 0.4 x2) > 1 on average: the GPD tail starts with
+    # less mass at C than the Pareto one.
+    expect_lt(mean(d$y[d$state == "evi"] == 50), mean(dp$y[dp$state == "evi"] == 50))
+  }
+  expect_error(evinf_bench_data(10, ev = "gpd", scale = c(z = 1)), "`scale` must be")
+})
+
+test_that("evinf_bench_data(ev = 'gpd') is what a gpd fit recovers (round14 D1)", {
+  skip_on_cran()
+  d <- evinf_bench_data(4000, seed = 5, ev = "gpd")
+  m <- suppressMessages(evzinb(y ~ x1 + x2 + x3, data = d, family = evinf_family(ev = "gpd"),
+                               formula_scale = ~ x2, bootstrap = FALSE,
+                               control = evinf_control(c.lim = c(49, 51))))
+  expect_identical(m$coef$C, 50)
+  expect_equal(unname(m$coef$Beta.Scale), c(0.5, 0.4), tolerance = 0.5)
+  expect_gt(m$log.lik, suppressMessages(evzinb(
+    y ~ x1 + x2 + x3, data = d, bootstrap = FALSE,
+    control = evinf_control(c.lim = c(49, 51))))$log.lik)
+})

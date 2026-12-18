@@ -6,8 +6,10 @@
 #' @param object a fitted model with bootstraps of class evzinb, evinb, nbboot, or zinbboot
 #' @param ... Arguments passed to methods, in particular \code{component}
 #'   (not for nbboot): one of \code{"count"}, \code{"zero"}, \code{"evi"},
-#'   \code{"pareto"} or \code{"all"}. The pre-0.9.4 names \code{"nb"}, \code{"zi"}
-#'   and \code{"evinf"} are still accepted with a deprecation warning.
+#'   \code{"pareto"} or \code{"all"}, and \code{"scale"} for an
+#'   \code{evinf_family(ev = "gpd")} fit. The pre-0.9.4 names \code{"nb"},
+#'   \code{"zi"} and \code{"evinf"} are still accepted with a deprecation
+#'   warning.
 #'
 #' @return A tibble with coefficient values, one row per bootstrap and component
 #' @export
@@ -48,7 +50,7 @@ coefficient_extractor <- function(object,...){
 #' @export
 coefficient_extractor.evzinb <- function(object, component = c('all','count','zero','evi','pareto'), exclude_degenerate = TRUE, ...){
 
-  component <- normalize_component(component, c('all','count','zero','evi','pareto'))
+  component <- normalize_component(component, evinf_component_choices(object, c('all','count','zero','evi','pareto')))
 
   object$bootstraps <- evinf_usable_bootstraps(object, exclude_degenerate)
 
@@ -56,6 +58,10 @@ coefficient_extractor.evzinb <- function(object, component = c('all','count','ze
   zero_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.multinom.ZC') %>% dplyr::bind_rows()
   evi_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.multinom.PL') %>% dplyr::bind_rows()
   pareto_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.PL') %>% dplyr::bind_rows()
+  # round14 A3: the scale block of an ev = "gpd" fit.
+  scale_boot <- if (evinf_is_gpd(object)) {
+    object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.Scale') %>% dplyr::bind_rows()
+  }
 
   if(component == 'count'){
     return(count_boot)
@@ -65,11 +71,14 @@ coefficient_extractor.evzinb <- function(object, component = c('all','count','ze
     return(evi_boot)
   }else if(component == 'pareto'){
     return(pareto_boot)
+  }else if(component == 'scale'){
+    return(scale_boot)
   }else{
     dplyr::bind_rows(count_boot %>% dplyr::mutate(.component = 'count'),
                      zero_boot %>% dplyr::mutate(.component = 'zero'),
                      evi_boot %>% dplyr::mutate(.component = 'evi'),
-                     pareto_boot %>% dplyr::mutate(.component = 'pareto'))
+                     pareto_boot %>% dplyr::mutate(.component = 'pareto'),
+                     if (!is.null(scale_boot)) scale_boot %>% dplyr::mutate(.component = 'scale'))
   }
 }
 
@@ -77,13 +86,17 @@ coefficient_extractor.evzinb <- function(object, component = c('all','count','ze
 #' @export
 coefficient_extractor.evinb <- function(object, component = c('all','count','evi','pareto'), exclude_degenerate = TRUE, ...){
 
-  component <- normalize_component(component, c('all','count','evi','pareto'))
+  component <- normalize_component(component, evinf_component_choices(object, c('all','count','evi','pareto')))
 
   object$bootstraps <- evinf_usable_bootstraps(object, exclude_degenerate)
 
   count_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.NB') %>% dplyr::bind_rows()
   evi_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.multinom.PL') %>% dplyr::bind_rows()
   pareto_boot <- object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.PL') %>% dplyr::bind_rows()
+  # round14 A3: the scale block of an ev = "gpd" fit.
+  scale_boot <- if (evinf_is_gpd(object)) {
+    object$bootstraps %>% purrr::map('coef') %>% purrr::map('Beta.Scale') %>% dplyr::bind_rows()
+  }
 
   if(component == 'count'){
     return(count_boot)
@@ -91,10 +104,13 @@ coefficient_extractor.evinb <- function(object, component = c('all','count','evi
     return(evi_boot)
   }else if(component == 'pareto'){
     return(pareto_boot)
+  }else if(component == 'scale'){
+    return(scale_boot)
   }else{
     dplyr::bind_rows(count_boot %>% dplyr::mutate(.component = 'count'),
                      evi_boot %>% dplyr::mutate(.component = 'evi'),
-                     pareto_boot %>% dplyr::mutate(.component = 'pareto'))
+                     pareto_boot %>% dplyr::mutate(.component = 'pareto'),
+                     if (!is.null(scale_boot)) scale_boot %>% dplyr::mutate(.component = 'scale'))
   }
 }
 

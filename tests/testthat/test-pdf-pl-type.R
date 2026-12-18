@@ -133,3 +133,21 @@ test_that("pdf.pl.type = 'exact' reaches a log-likelihood close to 'approx' on h
   )))
   expect_gte(m_exact$log.lik, m_approx$log.lik - 1e-6)
 })
+
+test_that("exact Pareto derivatives are the default (round14 0.2)", {
+  # round 13j Part D: "approx" stops short of the discrete MLE and adds about
+  # +0.02 to the Pareto-intercept bias, so "exact" is the default; "approx"
+  # stays available to reproduce earlier fits.
+  expect_identical(evinf_control()$pdf.pl.type, "exact")
+  expect_identical(evinf_control(pdf.pl.type = "approx")$pdf.pl.type, "approx")
+  ctl <- function(type) evinf::evinf_control(c_search = "ascent", c.lim = c(50, 1000),
+                                             init.C = 200, pdf.pl.type = type)
+  m_default <- fit_evzinb_fast(bootstrap = FALSE,
+                               control = evinf::evinf_control(c_search = "ascent",
+                                                              c.lim = c(50, 1000), init.C = 200))
+  m_exact <- fit_evzinb_fast(bootstrap = FALSE, control = ctl("exact"))
+  m_approx <- fit_evzinb_fast(bootstrap = FALSE, control = ctl("approx"))
+  expect_identical(m_default$coef, m_exact$coef)
+  expect_false(isTRUE(all.equal(m_default$coef$Beta.PL, m_approx$coef$Beta.PL)))
+  expect_gte(m_default$log.lik, m_approx$log.lik - 1e-6)
+})

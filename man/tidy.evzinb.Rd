@@ -23,7 +23,9 @@
 \item{x}{An evzinb object}
 
 \item{component}{Which component should be shown? One of \code{"count"},
-\code{"zi"}, \code{"evi"}, \code{"pareto"} or \code{"all"} (the default).}
+\code{"zi"}, \code{"evi"}, \code{"pareto"} or \code{"all"} (the default),
+and \code{"scale"} (the EV-state scale, \eqn{\log(\kappa / C_{EV})}) for
+an \code{evinf_family(ev = "gpd")} fit.}
 
 \item{coef_type}{Type of coefficients. Original are the coefficient estimates from the non-bootstrapped version of the model. 'bootstrap_mean' are the mean coefficients across bootstraps, and 'bootstrap_median' are the median coefficients across bootstraps}
 
@@ -37,7 +39,7 @@
 
 \item{conf_level}{Confidence level for the confidence interval}
 
-\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected.}
+\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j to 15b), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14--15b; for a gpd fit at \eqn{n = 2000}, about 96 extreme-value-state observations, 0.835 and 0.87), and \code{"normal"} came closer to nominal there (0.955 and 0.965); see \code{\link{evinf_family}}, section "When to use \code{ev = "gpd"}".}
 
 \item{approx_t_value}{Should approximate t-values be returned}
 

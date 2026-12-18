@@ -1,51 +1,63 @@
 ## R CMD check results
 
-0 errors | 1 warning | 3 notes
+0 errors | 1 warning | 3 notes (local `R CMD check --as-cran` of the 1.1.0
+tarball, macOS arm64, R 4.5, Apple clang 21)
 
 * The warning ("checking whether package 'evinf' can be installed") is a
   compiler-flag warning from R's own bundled header
-  (`R_ext/Boolean.h: unknown warning group '-Wfixed-enum-extension'`),
-  produced by this local machine's clang version not recognising a pragma
-  emitted by a newer R install; it does not originate in this package's
-  code and is not expected to reproduce on CRAN's build machines.
-* The "New maintainer" note is expected (see below); CRAN will contact the
-  old address to confirm.
-* The "checking HTML version of manual" note ("Skipping checking math
-  rendering: package 'V8' unavailable") is a local-machine limitation (V8
-  is not installed here) and is not expected to reproduce on CRAN's check
-  machines.
-* The "unable to verify current time" note (round12) is this local
-  machine's clock-verification service being unreachable from its network;
-  a known, environment-specific `R CMD check --as-cran` note unrelated to
-  the package, and not expected to reproduce on CRAN's own check machines.
+  (`R_ext/Boolean.h: unknown warning group '-Wfixed-enum-extension'`):
+  this machine's clang does not recognise a pragma emitted by a newer R
+  install. It does not come from this package's code and is not expected on
+  CRAN's build machines.
+* "CRAN incoming feasibility": new maintainer. The maintainer's e-mail
+  address has changed (see below); CRAN will contact the old address.
+* "checking for future file timestamps": "unable to verify current time" is
+  a local network limitation.
+* "checking HTML version of manual": "Skipping checking math rendering:
+  package 'V8' unavailable" is a local limitation.
 
-Full local run (round12): examples (including `--run-donttest`) in ~105s,
-tests in ~45s -- both essentially unchanged from round 11's ~90s/~43s
-despite the new `hurdle_comparison` tests, since bootstrap-heavy files stay
-`skip_on_cran()`-gated (everything still runs under CI, where
-`NOT_CRAN=true`; the full CI suite, including the new `hurdle_comparison`
-tests, is exercised there). Also verified on R 4.3 (the package's declared
-floor) via a dedicated CI job added this round -- see the R-version note
-below.
+Check time: about 195 s in all, of which examples with `--run-donttest`
+37 s and tests 90 s (bootstrap-heavy test files are `skip_on_cran()`; the
+full suite runs on CI with `NOT_CRAN=true`). The tarball is 1.8 MB;
+`inst/sim` holds four simulation scripts and no output files.
 
-## R-version note (round12)
+## Test environments
 
-`lr_test()` crashed on R < 4.4 (`stats::drop.terms()` errors when a model
-component's every term is dropped): fixed by building the emptied formula
-by hand in that case instead of relying on `drop.terms()`'s version-
-dependent tolerance for an empty result. Round 11 believed this already
-fixed based on a reproduction run on R 4.5.2, which is why a CI job pinned
-to the package's declared floor (`R (>= 4.1.0)`, tested here as R 4.3) was
-added alongside the existing `release`/`oldrel-1` jobs -- `oldrel-1` floats
-with each R release and does not itself guard the declared floor.
+* local: macOS arm64, R 4.5, `R CMD check --as-cran`
+* GitHub Actions, R CMD check: ubuntu-latest (R release, oldrel-1, and 4.3),
+  windows-latest (release), macos-latest (release)
+* R-hub: linux (R-devel), windows (R-devel)
 
 ## Changes since the last CRAN release (0.8.10)
 
-This is the first CRAN release since 0.8.10 (2024). 0.9.x, 0.10.0 and 0.11.0
-were development versions never released to CRAN, so everything below is,
-as far as CRAN is concerned, a change since 0.8.10 -- not a changelog for a
-single prior release. The full per-version detail is in `NEWS.md`; this is
-the arc:
+This is the first CRAN release since 0.8.10 (2024). 0.9.x, 0.10.0, 0.11.0
+and 1.0.0 were development versions never released to CRAN, so everything
+below is, as far as CRAN is concerned, a change since 0.8.10 -- not a
+changelog for a single prior release. The full per-version detail is in
+`NEWS.md` (the `# evinf 1.0.0` section records everything up to 1.0.0; the
+`# evinf 1.1.0` section what 1.1.0 adds); this is the arc:
+
+* **A generalized Pareto extreme-value state (new in 1.1.0,
+  experimental):** `evinf_family(ev = "gpd")` with a modelled scale
+  (`formula_scale`, after `family` in the argument list, so every
+  argument 0.8.10 had keeps its position), carried through prediction,
+  simulation, inference (`lr_test(restrict = "pure_pareto")`), tidiers,
+  diagnostics and plots. The default, `ev = "pareto"`, is the 0.8.10 model.
+* **The C_EV search:** C_EV is found by an exact profile of the
+  likelihood over a data-driven candidate range (`c_search = "profile"`,
+  the default) rather than the coordinate ascent alone, with the ascent
+  kept as an option and for bootstrap replicates. The EM's convergence
+  rule and M-step changed with it. **Default fits therefore differ from
+  0.8.10's.** `NEWS.md` gives the settings that restore the old search
+  (`c_search = "ascent"`, `c.lim = evinf_c_lim_legacy(y)`,
+  `max.diff.par = 0.01`); with the EM changes since, they come close to the
+  old fits but not bit-for-bit (`genevzinb2`: -254.0307 against -254.0339
+  at the same C_EV).
+* **Example data:** `sim_evzinb` and `sim_evinb`, with recorded true
+  parameters, replace `genevzinb`/`genevzinb2` in the examples; the latter
+  stay exported, superseded, and are removed in 1.2.0 at the earliest.
+* **Bootstrap intervals:** `confint()`/`predict()` take
+  `ci_type`/`type` (`"percentile"`, `"basic"`, `"normal"`, `"bc"`).
 
 * **Parallel backend:** `foreach`/`doParallel`/`doRNG` replaced by
   `future`/`furrr` (`multicore`/`ncores` arguments, `future::plan()`).
@@ -66,7 +78,8 @@ the arc:
 * **Panel/time-series resampling:** `bootstrap_scheme =` adds
   `"cluster"`/`"moving_block"`/`"stationary"` resampling (`block =`/
   `time =`) alongside the original i.i.d. bootstrap, with validation that
-  fires before fitting rather than surfacing as every replicate failing.
+  fires before fitting rather than surfacing as every replicate failing;
+  `add_bootstraps()` extends a fit's replicates.
 * **Diagnostics:** `evinf_control(n_starts = )` for multi-start EM fits
   (guards against the likelihood's local optima), `plot(type = "trace")`,
   and `check_evinf()`, a single diagnostic report over convergence,
@@ -94,7 +107,7 @@ the arc:
   declared R floor to catch this class of regression) -- and (round11) a
   `predict()` argument-validation pass that rejects unknown arguments and
   warns on ones irrelevant to the requested `type`. Default (unweighted)
-  fits are bit-identical to 0.8.10 on every model this was checked against.
+  fits matched 0.8.10 until the C_EV search changed (see above).
 * **Breaking changes:** `compare_fit()`'s paired-bootstrap sign convention
   flipped to `evinf - compared`; default `conf_level` for `predict()`/
   `marginal_effects()` changed from 0.9 to 0.95 (matching `confint()`/

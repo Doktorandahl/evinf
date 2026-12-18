@@ -12,7 +12,8 @@ NULL
 
 # Component -> $coef slot name.
 .evinf_coef_slots <- c(count = "Beta.NB", zero = "Beta.multinom.ZC",
-                       evi = "Beta.multinom.PL", pareto = "Beta.PL")
+                       evi = "Beta.multinom.PL", pareto = "Beta.PL",
+                       scale = "Beta.Scale")
 
 # Flatten one $coef list into a named vector: <component>_<term>, then alpha_nb
 # (round9 E.1: omitted entirely, not NA, when the fit has no Alpha.NB -- a
@@ -36,13 +37,14 @@ evinf_flatten_coef <- function(coefs, components) {
 }
 
 # The canonical component list for an object (count/zero/evi/pareto, no zero for
-# evinb).
+# evinb; round14 A3: then scale for an ev = "gpd" fit).
 evinf_components <- function(object) {
-  if (inherits(object, "evzinb")) {
+  base <- if (inherits(object, "evzinb")) {
     c("count", "zero", "evi", "pareto")
   } else {
     c("count", "evi", "pareto")
   }
+  evinf_component_choices(object, base)
 }
 
 # n x p matrix of bootstrap coefficient draws, columns in coef() order/names.
@@ -76,16 +78,18 @@ evinf_nobs <- function(object) {
 #'
 #' @param object A fitted \code{evzinb} / \code{evinb} model.
 #' @param component One of \code{"all"} (the default), \code{"count"},
-#'   \code{"zero"}, \code{"evi"}, \code{"pareto"}. Deprecated aliases \code{"nb"},
-#'   \code{"zi"}, \code{"evinf"} are accepted, with a warning; they will be
-#'   removed in a future release.
+#'   \code{"zero"}, \code{"evi"}, \code{"pareto"}, and for an
+#'   \code{evinf_family(ev = "gpd")} fit \code{"scale"} (the coefficients of
+#'   \eqn{\log(\kappa / C_{EV})}, named \code{scale_<term>}). Deprecated
+#'   aliases \code{"nb"}, \code{"zi"}, \code{"evinf"} are accepted, with a
+#'   warning; they will be removed in a future release.
 #' @param ... Unused.
 #' @return For \code{"all"}, a named numeric vector \code{<component>_<term>},
 #'   \code{alpha_nb}, \code{c_ev}; for a single component the plain named vector.
 #' @export
 coef.evzinb <- function(object, component = "all", ...) {
   component <- normalize_component(component,
-    c("all", "count", "zero", "evi", "pareto"))
+    evinf_component_choices(object, c("all", "count", "zero", "evi", "pareto")))
   if (component == "all") {
     return(evinf_flatten_coef(object$coef, evinf_components(object)))
   }
@@ -100,7 +104,8 @@ coef.evzinb <- function(object, component = "all", ...) {
 #' @rdname coef.evzinb
 #' @export
 coef.evinb <- function(object, component = "all", ...) {
-  component <- normalize_component(component, c("all", "count", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(object, c("all", "count", "evi", "pareto")))
   coef.evzinb(object, component = component, ...)
 }
 
@@ -192,6 +197,15 @@ vcov.evinb <- function(object, exclude_degenerate = TRUE, ...) {
 #' \code{"basic"} and \code{"bc"} do not improve on \code{"percentile"}.
 #' With a thin extreme-value component (about 50 rows in that state here),
 #' read the zero and extreme-value intervals as somewhat too narrow.
+#'
+#' For an \code{evinf_family(ev = "gpd")} fit, a replicate whose GPD scale
+#' ends at \code{kappa_floor} or \code{kappa_ceiling} (see
+#' \code{\link{evinf_control}}) is usable, but the bound truncates the
+#' bootstrap distribution of the scale and shape coefficients. When more than
+#' 10\% of the usable replicates sit at a bound, \code{confint()},
+#' \code{tidy(confint = "bootstrapped")}, \code{summary()} and
+#' \code{predict(type = "ev_params", confint = TRUE)} print a note naming the
+#' bound and the share (round 15b).
 #' @examples
 #' \donttest{
 #' data(sim_evzinb)
@@ -224,6 +238,10 @@ confint.evzinb <- function(object, parm, level = 0.95,
   ci <- evinf_boot_interval(est[parm], m[, parm, drop = FALSE], level, type)
   colnames(ci) <- labs
   rownames(ci) <- parm
+  # round15b B1 (D20): a gpd fit with many replicates at a scale bound.
+  if (evinf_is_gpd(object)) {
+    evinf_bound_message(object, exclude_degenerate)
+  }
   ci
 }
 
@@ -277,33 +295,39 @@ model.frame.evzinb <- function(formula, ...) formula$data$data
 model.frame.evinb <- function(formula, ...) formula$data$data
 
 .evinf_formula_slot <- c(count = "formula_nb", zero = "formula_zi",
-                         evi = "formula_evi", pareto = "formula_pareto")
+                         evi = "formula_evi", pareto = "formula_pareto",
+                         scale = "formula_scale")
 
 #' @rdname evinf-s3-accessors
 #' @export
 formula.evzinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "zero", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "zero", "evi", "pareto")))
   x$formulas[[.evinf_formula_slot[[component]]]]
 }
 #' @rdname evinf-s3-accessors
 #' @export
 formula.evinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "evi", "pareto")))
   x$formulas[[.evinf_formula_slot[[component]]]]
 }
 
 #' @rdname evinf-s3-accessors
 #' @export
 terms.evzinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "zero", "evi", "pareto"))
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "zero", "evi", "pareto")))
   x$terms[[switch(component, count = "nb", zero = "zi", evi = "evi",
-                  pareto = "pareto")]]
+                  pareto = "pareto", scale = "scale")]]
 }
 #' @rdname evinf-s3-accessors
 #' @export
 terms.evinb <- function(x, component = "count", ...) {
-  component <- normalize_component(component, c("count", "evi", "pareto"))
-  x$terms[[switch(component, count = "nb", evi = "evi", pareto = "pareto")]]
+  component <- normalize_component(component,
+    evinf_component_choices(x, c("count", "evi", "pareto")))
+  x$terms[[switch(component, count = "nb", evi = "evi", pareto = "pareto",
+                  scale = "scale")]]
 }
 
 
@@ -432,6 +456,10 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #'   pass that component's own \code{formula_*.} explicitly to change it too.
 #' @param ... Other arguments of \code{\link{evzinb}} / \code{\link{evinb}} to
 #'   change.
+#' @param formula_scale. For an \code{evinf_family(ev = "gpd")} fit, an optional
+#'   \code{\link[stats]{update.formula}}-style change to \code{formula_scale}
+#'   (round 15 F5). A gpd fit's refit keeps its family, scale formula and
+#'   \code{kappa_floor}/\code{kappa_ceiling}.
 #' @param evaluate If \code{TRUE} (default) re-fit; otherwise return the updated call.
 #'
 #' @details If \code{object}'s candidate range for \eqn{C_{EV}} was itself
@@ -450,29 +478,31 @@ simulate.evinb <- function(object, nsim = 1, seed = NULL, newdata = NULL, ...) {
 #' @return The updated fit, or the call.
 #' @export
 update.evzinb <- function(object, formula_nb., formula_zi., formula_evi.,
-                          formula_pareto., ..., evaluate = TRUE) {
+                          formula_pareto., ..., formula_scale., evaluate = TRUE) {
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     if (!missing(formula_zi.)) formula_zi.,
                     if (!missing(formula_evi.)) formula_evi.,
                     if (!missing(formula_pareto.)) formula_pareto.,
-                    list(...), evaluate, parent.frame())
+                    list(...), evaluate, parent.frame(),
+                    f_scale = if (!missing(formula_scale.)) formula_scale.)
 }
 
 #' @rdname update.evzinb
 #' @export
 update.evinb <- function(object, formula_nb., formula_evi., formula_pareto.,
-                         ..., evaluate = TRUE) {
+                         ..., formula_scale., evaluate = TRUE) {
   evinf_update_impl(object,
                     if (!missing(formula_nb.)) formula_nb.,
                     NULL,
                     if (!missing(formula_evi.)) formula_evi.,
                     if (!missing(formula_pareto.)) formula_pareto.,
-                    list(...), evaluate, parent.frame())
+                    list(...), evaluate, parent.frame(),
+                    f_scale = if (!missing(formula_scale.)) formula_scale.)
 }
 
 evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
-                              extras, evaluate, env) {
+                              extras, evaluate, env, f_scale = NULL) {
   cl <- object$call
   if (is.null(cl)) {
     stop("This model carries no stored call; refit with evinf >= 0.10.0.",
@@ -536,6 +566,16 @@ evinf_update_impl <- function(object, f_nb, f_zi, f_evi, f_pareto,
   }
   cl$formula_evi <- chg("evi", f_evi)
   cl$formula_pareto <- chg("pareto", f_pareto)
+  # round15 F5: an ev = "gpd" fit refits with its resolved family and scale
+  # formula (kappa_floor / kappa_ceiling travel in cl$control above). A
+  # Pareto fit's call is unchanged.
+  if (evinf_is_gpd(object)) {
+    cl$family <- object$family
+    cl$formula_scale <- chg("scale", f_scale)
+  } else if (!is.null(f_scale)) {
+    stop("update(): `formula_scale.` needs an evinf_family(ev = \"gpd\") fit.",
+         call. = FALSE)
+  }
 
   for (nm in names(extras)) {
     cl[[nm]] <- extras[[nm]]

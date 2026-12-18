@@ -85,6 +85,11 @@ em_fit <- function(y, x.obj, ini.val, control,
   est.obj <- NULL
 
   fixed_zc <- model == "evinb"
+  # round15 0.2 (D14): does the C_EV update weigh both scale conventions?
+  shift_on <- evinf_scale_shift_on(family, control)
+  # round15b A1: is the scale free and bounded on the rows with y >= C_EV?
+  # Then a C_EV update also keeps those rows feasible (evinf_c_update_both()).
+  bounded <- evinf_is_gpd(family) && !isTRUE(control$fix_scale)
   # round13f C1: when the log-likelihood is non-finite at every candidate
   # (e.g. the NB dispersion stepped below zero on data with no extreme tail),
   # the C_EV update keeps the current C_EV instead of stopping; this records
@@ -106,8 +111,18 @@ em_fit <- function(y, x.obj, ini.val, control,
                          keep_c = prel.val$C)
     log.lik.vec <- prof$profile$loglik
     c.pl.new <- prof$c_hat
-    c_trace <- c(c_trace, c.pl.new)
     c_profile_nonfinite <- isTRUE(prof$nonfinite)
+    # round15 0.2: an ev = "gpd" fit moves C_EV under the better of the two
+    # scale conventions (evinf_c_update_both()). round15b A1: at a feasible
+    # start for the new C_EV's bounded rows.
+    if (bounded && !c_profile_nonfinite) {
+      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control,
+                                   absolute = shift_on)
+      log.lik.vec <- upd_c$loglik
+      c.pl.new <- upd_c$c_hat
+      prel.val$Beta.Scale <- upd_c$par$Beta.Scale
+    }
+    c_trace <- c(c_trace, c.pl.new)
 
     c.abs.diff <- abs(c.pl.new - prel.val$C)
     prel.val$C <- c.pl.new
@@ -159,8 +174,15 @@ em_fit <- function(y, x.obj, ini.val, control,
                          keep_c = prel.val$C)
     log.lik.vec <- prof$profile$loglik
     c.pl.new <- prof$c_hat
-    c_trace <- c(c_trace, c.pl.new)
     c_profile_nonfinite <- isTRUE(prof$nonfinite)
+    if (bounded && !c_profile_nonfinite) {
+      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control,
+                                   absolute = shift_on)
+      log.lik.vec <- upd_c$loglik
+      c.pl.new <- upd_c$c_hat
+      prel.val$Beta.Scale <- upd_c$par$Beta.Scale
+    }
+    c_trace <- c(c_trace, c.pl.new)
 
     c.abs.diff <- abs(c.pl.new - prel.val$C)
     prel.val$C <- c.pl.new
@@ -233,9 +255,13 @@ em_fit <- function(y, x.obj, ini.val, control,
         "log-likelihood %.2f at the end is below %.2f at the starting values",
         ll_end, ll_start)
     } else if (!isTRUE(est.obj$converge)) {
-      stop_reason <- sprintf(
-        "EM did not converge within max.no.em.steps (%d) at C_EV = %g",
-        as.integer(control$max.no.em.steps), prel.val$C)
+      # round14 0.3: with why, when the last scaled check could say.
+      stop_reason <- if (!is.null(est.obj$cap_reason)) {
+        sprintf("%s; at C_EV = %g", est.obj$cap_reason, prel.val$C)
+      } else {
+        sprintf("EM did not converge within max.no.em.steps (%d) at C_EV = %g",
+                as.integer(control$max.no.em.steps), prel.val$C)
+      }
     }
     if (!is.null(stop_reason) && full_sample) {
       warning(
@@ -271,21 +297,29 @@ em_fit <- function(y, x.obj, ini.val, control,
   fv <- em_fitted_values(x.obj, final.val, final.val$Props, c.pl.new,
                         model = model, floor = control$alpha_pl_floor %||% 0.01)
 
+  # round15 E1: the R E-step has a GPD branch (equal to the C++ E-step,
+  # evinf_gpd_responsibilities(), to 1e-12), so both EV states share it.
   final.resp <- evinf_responsibilities(
     y, fv$mu.nb.vec, final.val$Alpha.NB, fv$alpha.pl.vec, c.pl.new, final.val$Props,
-    family = family
+    family = family,
+    kappa = if (evinf_is_gpd(family)) c.pl.new * evinf_kappa_ratio(ext, final.val$Beta.Scale)
   )
+  # The C++ E-step a gpd fit used before round15 E1 returned no row names;
+  # keep its $resp so (a Pareto fit's is untouched).
+  if (evinf_is_gpd(family)) rownames(final.resp) <- NULL
 
   # round9 E.1 (audit §5.5): Alpha.NB is not a free parameter for a Poisson
   # count state -- dropped from par.all entirely (not merely fixed), so
   # npar/AIC/BIC/LR degrees of freedom shrink by one and it never appears in
   # coef()/vcov()/confint()/tidy() downstream (evinf_flatten_coef()).
+  # round14 A3: an ev = "gpd" fit's scale block follows Beta.PL (and is
+  # absent, so c() adds nothing, for ev = "pareto").
   par.all <- if (family$count == "poisson") {
     c(final.val$Beta.multinom.ZC, final.val$Beta.multinom.PL, final.val$Beta.NB,
-      final.val$Beta.PL, final.val$C)
+      final.val$Beta.PL, final.val$Beta.Scale, final.val$C)
   } else {
     c(final.val$Beta.multinom.ZC, final.val$Beta.multinom.PL, final.val$Beta.NB,
-      final.val$Alpha.NB, final.val$Beta.PL, final.val$C)
+      final.val$Alpha.NB, final.val$Beta.PL, final.val$Beta.Scale, final.val$C)
   }
   n.par <- length(par.all)
 
@@ -297,7 +331,9 @@ em_fit <- function(y, x.obj, ini.val, control,
     final.val$Alpha.NB, final.val$Beta.PL, final.val$C,
     ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
     ext$offset_zc, ext$offset_pl_mult, ext$weights, evinf_family_count_code(family),
-    evinf_family_zero_code(family), ext$has_weights
+    evinf_family_zero_code(family), ext$has_weights,
+    # round14 B3: the scale block of an ev = "gpd" fit (NULL, unread, otherwise).
+    evinf_family_ev_code(family), ext$sc, final.val$Beta.Scale, ext$offset_sc
   )
   # round13f C1: also when the trace maximum is NaN (a non-finite step).
   loglik_recomputed <- isTRUE(is.finite(ll.at.par) &&
@@ -340,6 +376,17 @@ em_fit <- function(y, x.obj, ini.val, control,
     AIC              = 2 * n.par - 2 * func.val,
     loglik_recomputed = loglik_recomputed
   )
+  # round14 A2: the scale design of an ev = "gpd" fit (absent otherwise).
+  out$x.sc <- x.obj$X.Scale
+  # round14 C1: where the fitted scales sit relative to the floor (D6: within
+  # 1% of it counts as at the floor), and (round15 0.3) the ceiling.
+  # round15b A2: over the rows the bounds bind on (y >= C_EV,
+  # evinf_kappa_rows()); *_all over every row, whose kappa_i outside the
+  # bounds is a covariate extrapolation, not a fitted value.
+  if (evinf_is_gpd(family)) {
+    kd <- evinf_kappa_diagnostics(ext, final.val$Beta.Scale, y, final.val$C, control)
+    out[names(kd)] <- kd
+  }
   # Only on such a fit, so every other fit is unchanged.
   if (c_profile_nonfinite) {
     out$c_profile_nonfinite <- TRUE
@@ -360,3 +407,47 @@ em_fit <- function(y, x.obj, ini.val, control,
 # candidate (round13f C1).
 evinf_nonfinite_reason <-
   "log-likelihood NaN or infinite at every C_EV candidate; starting values kept"
+
+# round14 C1: kappa_i / C_EV = exp(z_i' Beta.Scale + offset_i) for every row.
+evinf_kappa_ratio <- function(ext, beta_sc) {
+  exp(drop(ext$sc %*% beta_sc) + ext$offset_sc)
+}
+
+# round15b A2: a gpd fit's stored scale diagnostics. kappa_ratio_range,
+# min/max_kappa_ratio and kappa_at_floor/kappa_at_ceiling (within 1% of the
+# bound, D6) describe the rows the bounds bind on, those with y >= C_EV;
+# min/max_kappa_ratio_all describe every row. With no row at or above C_EV
+# (possible only at a C_EV outside the data), the constrained fields are NA
+# and neither bound is hit.
+evinf_kappa_diagnostics <- function(ext, beta_sc, y, C, control) {
+  kr_all <- evinf_kappa_ratio(ext, beta_sc)
+  kr <- kr_all[evinf_kappa_rows(y, C)]
+  rng <- if (length(kr)) range(kr) else c(NA_real_, NA_real_)
+  list(
+    kappa_ratio_range = rng,
+    min_kappa_ratio = rng[1],
+    max_kappa_ratio = rng[2],
+    min_kappa_ratio_all = min(kr_all),
+    max_kappa_ratio_all = max(kr_all),
+    kappa_at_floor = isTRUE(rng[1] <= (control$kappa_floor %||% 0.1) * 1.01),
+    kappa_at_ceiling = isTRUE(rng[2] >= (control$kappa_ceiling %||% 1e3) / 1.01)
+  )
+}
+
+# round14 C1: posterior state probabilities of an ev = "gpd" fit, from the
+# C++ E-step at `par` (update_bfgs_fun() with no Newton steps). Since round 15
+# E2 the fit uses the R E-step; this is the reference it is tested against.
+evinf_gpd_responsibilities <- function(y, ext, par, C, family, control) {
+  upd <- update_bfgs_fun(
+    par$Beta.multinom.ZC, par$Beta.multinom.PL, par$Beta.NB, par$Alpha.NB,
+    par$Beta.PL, C, ext$zc, ext$pl_mult, ext$nb, ext$pl, y,
+    control$max.upd.par.nb, 0L, ext$offset, ext$offset_zc, ext$offset_pl_mult,
+    ext$weights, evinf_family_count_code(family), TRUE,
+    evinf_family_zero_code(family), ext$has_weights, 1L, ext$sc, par$Beta.Scale,
+    ext$offset_sc, control$kappa_floor %||% 0.1, FALSE,
+    control$kappa_ceiling %||% 1e3
+  )
+  resp <- upd$resp
+  colnames(resp) <- c("zero", "count", "evi")
+  resp
+}

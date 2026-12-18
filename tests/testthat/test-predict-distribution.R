@@ -3,12 +3,15 @@
 # all built on evinf_pmf()/evinf_cdf() (R/evinf_pmf.R) via the dedicated
 # functions in R/predict_distribution.R.
 
-fit_family <- function(count, zero, ...) {
+# round15 E: `ev = "gpd"` adds formula_scale = ~ x1 (the identities below
+# hold for both EV families).
+fit_family <- function(count, zero, ev = "pareto", ...) {
   genevzinb2 <- evinf_fixture_data("genevzinb2")
   suppressMessages(suppressWarnings(evzinb(
     y ~ x1 + x2, data = genevzinb2, bootstrap = TRUE, n_bootstraps = 4,
     boot_seed = 11, multicore = FALSE, verbose = FALSE,
-    family = evinf_family(count = count, zero = zero),
+    family = evinf_family(count = count, zero = zero, ev = ev),
+    formula_scale = if (ev == "gpd") ~ x1,
     control = .ascent_control(c.lim = c(50, 1000), init.C = 200), ...
   )))
 }
@@ -96,10 +99,10 @@ test_that("predict(type = 'distribution', confint = TRUE) errors (round10 H.2: n
   expect_error(predict(m, type = "distribution", confint = TRUE), "not available")
 })
 
-test_that("exceedance(threshold = 0) is exactly 1, and exceedance matches 1 - cdf from distribution, for every family (round10 H.4/H.7)", {
-  for (count in c("nbinom", "poisson")) {
+test_that("exceedance(threshold = 0) is exactly 1, and exceedance matches 1 - cdf from distribution, for every family (round10 H.4/H.7, round15 E)", {
+  for (ev in c("pareto", "gpd")) for (count in c("nbinom", "poisson")) {
     for (zero in c("mixture", "hurdle")) {
-      m <- fit_family(count, zero)
+      m <- fit_family(count, zero, ev = ev)
       thresholds <- c(0, 1, 25, 1000)
       e <- suppressWarnings(predict(m, type = "exceedance", threshold = thresholds))
       expect_equal(names(e), paste0("p_ge_", thresholds))
@@ -108,7 +111,7 @@ test_that("exceedance(threshold = 0) is exactly 1, and exceedance matches 1 - cd
       for (k in thresholds[thresholds > 0]) {
         Fkm1 <- evinf:::evinf_cdf(m, y = rep(k - 1, nrow(genevzinb2)))
         expect_equal(e[[paste0("p_ge_", k)]], 1 - Fkm1, tolerance = 1e-10,
-                    info = paste(count, zero, "k =", k))
+                    info = paste(ev, count, zero, "k =", k))
       }
     }
   }
@@ -146,12 +149,9 @@ test_that("predict(type = 'draws', parameter_uncertainty = TRUE) draws from usab
   expect_true(all(d1$y >= 0))
 })
 
-test_that("seeded predictive draws match predict(type = 'distribution')'s pmf (binned chi-square goodness-of-fit, round10 H.7)", {
-  # Not a mean comparison (review flagged the predictive mean only exists for
-  # alpha_pl > 1, with finite MC error only for alpha_pl > 2) -- a binned
-  # chi-square test against the full predictive distribution instead.
-  m <- fit_evzinb_fast(bootstrap = FALSE)
-  nd <- genevzinb2[1, ]
+# Binned chi-square p-value of seeded predictive draws against the model's
+# pmf at one row (round10 H.7; shared with round15 E's gpd version).
+draws_vs_pmf_pvalue <- function(m, nd) {
   n_draws <- 20000
   draws <- predict(m, type = "draws", newdata = nd, n_draws = n_draws, seed = 3)$y
 
@@ -179,7 +179,27 @@ test_that("seeded predictive draws match predict(type = 'distribution')'s pmf (b
   chisq <- sum((obs_c - exp_c)^2 / exp_c)
   df <- length(obs_c) - 1
   pval <- stats::pchisq(chisq, df, lower.tail = FALSE)
-  expect_true(pval > 0.001, info = paste("chisq =", chisq, "df =", df, "p =", pval))
+  structure(pval, info = paste("chisq =", chisq, "df =", df, "p =", pval))
+}
+
+test_that("seeded predictive draws match predict(type = 'distribution')'s pmf (binned chi-square goodness-of-fit, round10 H.7)", {
+  # Not a mean comparison (review flagged the predictive mean only exists for
+  # alpha_pl > 1, with finite MC error only for alpha_pl > 2) -- a binned
+  # chi-square test against the full predictive distribution instead.
+  m <- fit_evzinb_fast(bootstrap = FALSE)
+  pval <- draws_vs_pmf_pvalue(m, genevzinb2[1, ])
+  expect_true(pval > 0.001, info = attr(pval, "info"))
+})
+
+test_that("gpd draws match the gpd pmf by chi-square, for every family (round15 E)", {
+  for (count in c("nbinom", "poisson")) for (zero in c("mixture", "hurdle")) {
+    m <- fit_family(count, zero, ev = "gpd")
+    # The row with the largest kappa / C_EV, where the GPD is furthest from
+    # the Pareto.
+    i <- which.max(predict(m, type = "ev_params")$kappa_ratio)
+    pval <- draws_vs_pmf_pvalue(m, genevzinb2[i, ])
+    expect_true(pval > 0.001, info = paste(count, zero, attr(pval, "info")))
+  }
 })
 
 test_that("keep = passes identifier columns through for quantile (vector) / exceedance / draws / distribution (round10 H.6)", {

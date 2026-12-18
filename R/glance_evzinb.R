@@ -5,6 +5,14 @@
 #'
 #' @return A one-row tibble of goodness-of-fit statistics: number of observations
 #'   and parameters, family (round9 E.0, e.g. "nbinom/mixture" or "poisson/mixture"),
+#'   followed, for an \code{evinf_family(ev = "gpd")} fit only (round 15 F4),
+#'   by \code{ev_family} (\code{"gpd"}) and \code{min_kappa_ratio}/
+#'   \code{max_kappa_ratio}, the range of \eqn{\kappa_i / C_{EV}} over the
+#'   exceedances \eqn{y_i \ge C_{EV}}, the rows the scale bounds bind on
+#'   (round 15b; the fit stores the range over every row as
+#'   \code{$min_kappa_ratio_all}/\code{$max_kappa_ratio_all}) (a Pareto fit's
+#'   row has no such columns; its
+#'   \eqn{\kappa_i / C_{EV}} is 1),
 #'   alpha_NB (NA when the family has none, round9 E.1), C_EV, AIC, BIC,
 #'   log-likelihood, whether the EM
 #'   algorithm converged (\code{converged}) and whether the C_EV profile settled
@@ -79,7 +87,8 @@ glance.evzinb <- function(x, ...) {
     n_starts_at_best = starts$n_starts_at_best,
     median_boot_em_steps = boot_conv$median_boot_em_steps,
     n_boot_c_capped = boot_conv$n_boot_c_capped
-  )
+  ) %>%
+    evinf_glance_gpd(x)
 }
 
 #' EVZINB and EVINB glance functions
@@ -89,6 +98,14 @@ glance.evzinb <- function(x, ...) {
 #'
 #' @return A one-row tibble of goodness-of-fit statistics: number of observations
 #'   and parameters, family (round9 E.0, e.g. "nbinom/mixture" or "poisson/mixture"),
+#'   followed, for an \code{evinf_family(ev = "gpd")} fit only (round 15 F4),
+#'   by \code{ev_family} (\code{"gpd"}) and \code{min_kappa_ratio}/
+#'   \code{max_kappa_ratio}, the range of \eqn{\kappa_i / C_{EV}} over the
+#'   exceedances \eqn{y_i \ge C_{EV}}, the rows the scale bounds bind on
+#'   (round 15b; the fit stores the range over every row as
+#'   \code{$min_kappa_ratio_all}/\code{$max_kappa_ratio_all}) (a Pareto fit's
+#'   row has no such columns; its
+#'   \eqn{\kappa_i / C_{EV}} is 1),
 #'   alpha_NB (NA when the family has none, round9 E.1), C_EV, AIC, BIC,
 #'   log-likelihood, whether the EM
 #'   algorithm converged (\code{converged}) and whether the C_EV profile settled
@@ -163,7 +180,8 @@ glance.evinb <- function(x, ...) {
     n_starts_at_best = starts$n_starts_at_best,
     median_boot_em_steps = boot_conv$median_boot_em_steps,
     n_boot_c_capped = boot_conv$n_boot_c_capped
-  )
+  ) %>%
+    evinf_glance_gpd(x)
 }
 
 # Multi-start summary (round10 G.1): how many of object$starts's replicates
@@ -235,4 +253,18 @@ evinf_boot_counts <- function(x) {
   list(n_bootstraps = length(b) - n_failed - n_degen,
        n_failed_bootstraps = n_failed,
        n_degenerate_bootstraps = n_degen)
+}
+
+# round15 F4: an ev = "gpd" fit's glance() row gains, after `family`, the EV
+# family and the range of kappa / C_EV over the observations. A Pareto fit's
+# row is unchanged (no columns added).
+evinf_glance_gpd <- function(out, x) {
+  if (!evinf_is_gpd(x)) {
+    return(out)
+  }
+  # round15b A2: over the rows the bounds bind on (y >= C_EV), as the fit's
+  # stored min/max_kappa_ratio.
+  kr <- evinf_ev_params(x)[, "kappa_ratio"][evinf_kappa_rows(x$data$y, x$coef$C)]
+  dplyr::mutate(out, ev_family = "gpd", min_kappa_ratio = min(kr),
+                max_kappa_ratio = max(kr), .after = "family")
 }
