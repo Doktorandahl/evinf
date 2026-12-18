@@ -87,6 +87,9 @@ em_fit <- function(y, x.obj, ini.val, control,
   fixed_zc <- model == "evinb"
   # round15 0.2 (D14): does the C_EV update weigh both scale conventions?
   shift_on <- evinf_scale_shift_on(family, control)
+  # round15b A1: is the scale free and bounded on the rows with y >= C_EV?
+  # Then a C_EV update also keeps those rows feasible (evinf_c_update_both()).
+  bounded <- evinf_is_gpd(family) && !isTRUE(control$fix_scale)
   # round13f C1: when the log-likelihood is non-finite at every candidate
   # (e.g. the NB dispersion stepped below zero on data with no extreme tail),
   # the C_EV update keeps the current C_EV instead of stopping; this records
@@ -110,9 +113,11 @@ em_fit <- function(y, x.obj, ini.val, control,
     c.pl.new <- prof$c_hat
     c_profile_nonfinite <- isTRUE(prof$nonfinite)
     # round15 0.2: an ev = "gpd" fit moves C_EV under the better of the two
-    # scale conventions (evinf_c_update_both()).
-    if (shift_on && !c_profile_nonfinite) {
-      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control)
+    # scale conventions (evinf_c_update_both()). round15b A1: at a feasible
+    # start for the new C_EV's bounded rows.
+    if (bounded && !c_profile_nonfinite) {
+      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control,
+                                   absolute = shift_on)
       log.lik.vec <- upd_c$loglik
       c.pl.new <- upd_c$c_hat
       prel.val$Beta.Scale <- upd_c$par$Beta.Scale
@@ -170,8 +175,9 @@ em_fit <- function(y, x.obj, ini.val, control,
     log.lik.vec <- prof$profile$loglik
     c.pl.new <- prof$c_hat
     c_profile_nonfinite <- isTRUE(prof$nonfinite)
-    if (shift_on && !c_profile_nonfinite) {
-      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control)
+    if (bounded && !c_profile_nonfinite) {
+      upd_c <- evinf_c_update_both(prof, y, x.obj, prel.val, c.range, family, control,
+                                   absolute = shift_on)
       log.lik.vec <- upd_c$loglik
       c.pl.new <- upd_c$c_hat
       prel.val$Beta.Scale <- upd_c$par$Beta.Scale

@@ -58,11 +58,14 @@ em_fit_fixed_c <- function(y, x_obj, ini.val, control, fixed_zc = FALSE,
   # round14 C3: the M-step keeps every kappa_i >= kappa_floor * C_EV (and,
   # round15 0.3, <= kappa_ceiling * C_EV) but needs a feasible start; a start
   # below the floor (an offset, a jittered start) has its scale intercept
-  # raised until it is not, one above the ceiling lowered.
+  # raised until it is not, one above the ceiling lowered. round15b A1: the
+  # bounds bind on the rows with y >= C_EV only (evinf_kappa_rows()), at
+  # this fit's C_EV.
   if (!is.null(par$Beta.Scale)) {
     par$Beta.Scale <- evinf_feasible_scale(ext, par$Beta.Scale,
                                            control$kappa_floor %||% 0.1,
-                                           control$kappa_ceiling %||% 1e3)
+                                           control$kappa_ceiling %||% 1e3,
+                                           rows = evinf_kappa_rows(y, par$C))
   }
 
   max_abs_par_diff <- 100
@@ -326,9 +329,18 @@ evinf_numeric_se <- function(y, ext, par, fixed_zc, family, h = 1e-3,
 # least log(kappa_floor). round15 0.3: first lower it just enough that every
 # row's is at most log(kappa_ceiling); where the rows' spread exceeds
 # kappa_ceiling / kappa_floor both cannot hold, and the floor wins. A
-# feasible start is returned unchanged.
-evinf_feasible_scale <- function(ext, beta_sc, kappa_floor, kappa_ceiling = Inf) {
+# feasible start is returned unchanged. round15b A1: `rows` (logical, NULL
+# for all) are the rows the bounds bind on, those with y >= C_EV
+# (evinf_kappa_rows()); with none, the start is returned unchanged.
+evinf_feasible_scale <- function(ext, beta_sc, kappa_floor, kappa_ceiling = Inf,
+                                 rows = NULL) {
   t0 <- drop(ext$sc %*% beta_sc) + ext$offset_sc
+  if (!is.null(rows)) {
+    t0 <- t0[rows]
+  }
+  if (!length(t0)) {
+    return(beta_sc)
+  }
   over <- max(t0) - log(kappa_ceiling)
   if (over > 0) {
     beta_sc[1] <- beta_sc[1] - over

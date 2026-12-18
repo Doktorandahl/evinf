@@ -77,19 +77,27 @@
 #'   Pareto model; it is ignored for \code{ev = "pareto"}.
 #' @param kappa_floor For \code{evinf_family(ev = "gpd")} fits (round 14): the
 #'   smallest scale the extreme-value state may take, as a share of
-#'   \eqn{C_{EV}}: every observation's \eqn{\kappa_i \ge}
-#'   \code{kappa_floor} \eqn{\times C_{EV}}. A number in \eqn{(0, 1]},
+#'   \eqn{C_{EV}}: every exceedance's \eqn{\kappa_i \ge}
+#'   \code{kappa_floor} \eqn{\times C_{EV}}, where the exceedances are the
+#'   observations with \eqn{y_i \ge C_{EV}} (in a bootstrap replicate, the
+#'   resample's, counted with their multiplicity), the only ones with
+#'   extreme-value-state likelihood. A number in \eqn{(0, 1]},
 #'   default 0.1. As \eqn{\kappa \to 0} the generalized Pareto puts all its
 #'   mass at \eqn{C_{EV}}, so on data with a spike (heaping) at one value the
 #'   likelihood can be raised without bound by letting \eqn{\kappa} collapse
 #'   there; the floor rules that out. At \eqn{C_{EV} = 50} and
 #'   \eqn{\alpha = 1} it caps the EV state's mass at \eqn{C_{EV}} at about
 #'   0.17. The M-step never steps below it, and a fit that ends within 1\% of
-#'   it records \code{$kappa_at_floor = TRUE}. Ignored for
-#'   \code{ev = "pareto"}.
+#'   it records \code{$kappa_at_floor = TRUE}. Observations below
+#'   \eqn{C_{EV}} are not bounded: their \eqn{\kappa_i} never enters the
+#'   likelihood, and bounding it would let the covariate values of rows the
+#'   extreme-value state does not see truncate the scale coefficients (round
+#'   15b; until then every row was bounded). \code{predict()} does not clamp
+#'   them, and \code{\link{check_evinf}()} counts those outside the bounds.
+#'   Ignored for \code{ev = "pareto"}.
 #' @param kappa_ceiling For \code{evinf_family(ev = "gpd")} fits (round 15):
 #'   the largest scale the extreme-value state may take, as a multiple of
-#'   \eqn{C_{EV}}: every observation's \eqn{\kappa_i \le}
+#'   \eqn{C_{EV}}: every exceedance's \eqn{\kappa_i \le}
 #'   \code{kappa_ceiling} \eqn{\times C_{EV}}. A number in
 #'   \eqn{(1, \infty]}, default 1000; \code{Inf} disables it. As
 #'   \eqn{\kappa \to \infty} with \eqn{\alpha / \kappa} held fixed, the
@@ -98,8 +106,8 @@
 #'   light tail, or with few exceedances, the likelihood keeps rising toward
 #'   that limit, and without a ceiling the fit drifts there (both
 #'   coefficients growing without bound) until \code{max.no.em.steps}. The
-#'   ceiling stops it near the limit instead. Like the floor it binds on
-#'   every row and the M-step never steps above it. A fit that ends within
+#'   ceiling stops it near the limit instead. Like the floor it binds on the
+#'   exceedances only, and the M-step never steps above it. A fit that ends within
 #'   1\% of it records \code{$kappa_at_ceiling = TRUE}; such a fit, or
 #'   bootstrap replicate, is converged and usable, not degenerate: its EV
 #'   tail is close to geometric. (A reparametrisation in

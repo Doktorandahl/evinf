@@ -523,9 +523,17 @@ evinf_profile_screen <- function(y, x.obj, pars, cand, family, n = 5L,
     cand[top[is.finite(ll[top])]]
   }
   shift_on <- !is.null(control) && evinf_scale_shift_on(family, control)
+  # round15b A1: with the scale free, the relative convention is screened at
+  # the feasible start for each candidate's bounded rows (y >= C), the start
+  # its fit would use (evinf_profile_rel()).
+  bounded <- !is.null(control) && evinf_is_gpd(family) && !isTRUE(control$fix_scale)
   for (par in Filter(Negate(is.null), pars)) {
     prof <- em_profile_c(y, x.obj, par, cand, family = family, keep_c = par$C)
-    out <- c(out, top_of(prof$profile$loglik))
+    rel_ll <- prof$profile$loglik
+    if (bounded) {
+      rel_ll <- evinf_profile_rel(rel_ll, y, x.obj, par, cand, family, control)$loglik
+    }
+    out <- c(out, top_of(rel_ll))
     if (shift_on) {
       ll_abs <- evinf_profile_abs(y, x.obj, par, cand, family, control)
       if (!is.null(ll_abs)) {

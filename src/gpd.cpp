@@ -485,7 +485,9 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
   //   kappa_floor * c, or (round15 0.3) above kappa_ceiling * c, is halved
   //   until none does (kappa_infeasible counts the halvings). The ceiling
   //   keeps the fit off the exponential-tail limit kappa -> Inf; with
-  //   kappa_ceiling = Inf it never binds.
+  //   kappa_ceiling = Inf it never binds. round15b A1: "any observation"
+  //   is any row with y >= c (pl_idx below), the rows with EV-state
+  //   likelihood; the other rows' kappa_i are not bounded.
   // With fix_scale the scale block is held and beta_pl alone takes the exact
   // Newton step on h_ss (concave), which at beta_sc = 0 is the
   // ev = "pareto" exact M-step.
@@ -559,13 +561,15 @@ List update_bfgs_gpd(arma::vec gamma_z_in, arma::vec gamma_pl_in, arma::vec beta
       step = max_upd_par / maxabschange * step;
     }
 
-    if (!fix_scale) {
+    if (!fix_scale && n_pl_active > 0) {
       // e_i = log(kappa_i / (kappa_floor c)) >= 0 and
-      // h_i = log(kappa_ceiling c / kappa_i) >= 0 at a feasible point.
-      arma::vec t0 = x_sc_ext * beta_sc_old + offset_sc;
+      // h_i = log(kappa_ceiling c / kappa_i) >= 0 at a feasible point, over
+      // the rows with y_i >= c (round15b A1). With no such row the scale
+      // has no gradient and the step is zero.
+      arma::vec t0 = x_sc_sub * beta_sc_old + off_sc_sub;
       arma::vec e0 = t0 - log_floor;
       arma::vec h0 = log_ceiling - t0;
-      arma::vec ds = x_sc_ext * arma::vec(step.rows(n_pl, n_joint - 1));
+      arma::vec ds = x_sc_sub * arma::vec(step.rows(n_pl, n_joint - 1));
       int halvings = 0;
       while ((arma::any((e0 + ds) < 0) || arma::any((h0 - ds) < 0)) && halvings < 60) {
         step = 0.5 * step;

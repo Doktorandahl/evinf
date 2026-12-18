@@ -209,10 +209,13 @@ test_that("a bootstrapped gpd fit reports the scale block (round14 C, A3)", {
   expect_true(all(ci[sc, 1] <= ci[sc, 2]))
   ce <- coefficient_extractor(m, component = "scale")
   expect_gt(nrow(ce), 10)
-  # Every replicate respects the floor.
+  # Every replicate respects the floor on its resample's exceedances
+  # (round15b A1: the rows with y >= C_EV, with multiplicity).
   for (b in m$bootstraps) {
-    if (!inherits(b, "try-error") && !is.null(b$kappa_ratio_range)) {
-      expect_gte(b$kappa_ratio_range[1], 0.1 * (1 - 1e-12))
+    if (!inherits(b, "try-error") && !is.null(b$coef$Beta.Scale)) {
+      ex <- g2$y[b$boot_id] >= b$coef$C
+      kr <- exp(drop(cbind(1, g2$x1[b$boot_id][ex]) %*% b$coef$Beta.Scale))
+      expect_gte(min(kr), 0.1 * (1 - 1e-12))
     }
   }
 })

@@ -302,10 +302,12 @@ test_that("add_bootstraps() on a gpd fit draws what a fit with that seed draws (
   # never reused (audit N4), so the added batch is a fresh stream.
   m5 <- fit(5, 1)
   for (j in 1:3) expect_identical(m5$bootstraps[[j]]$coef, m$bootstraps[[j]]$coef)
-  # The replicates ran under the fit's own scale bounds.
-  expect_true(all(vapply(a$bootstraps[4:5], function(r)
-    max(exp(cbind(1, g2$x2[r$boot_id]) %*% r$coef$Beta.Scale)) <= 300 * (1 + 1e-8),
-    logical(1))))
+  # The replicates ran under the fit's own scale bounds, on their
+  # resample's exceedances (round15b A1).
+  expect_true(all(vapply(a$bootstraps[4:5], function(r) {
+    ex <- g2$y[r$boot_id] >= r$coef$C
+    max(exp(cbind(1, g2$x2[r$boot_id][ex]) %*% r$coef$Beta.Scale)) <= 300 * (1 + 1e-8)
+  }, logical(1))))
 })
 
 test_that("compare_models() takes a gpd fit; the competitors are unchanged (round15 F5)", {

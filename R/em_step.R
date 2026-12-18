@@ -186,7 +186,7 @@ em_step <- function(y, ext, par, control, fixed_zc = FALSE, family = evinf_famil
       d_sc <- as.numeric(upd$change_sc_bfgs)
       eta_int_pl <- evinf_kappa_eta_interval(
         control$eta.int, ext, sc_old, d_sc, control$kappa_floor %||% 0.1,
-        control$kappa_ceiling %||% 1e3
+        control$kappa_ceiling %||% 1e3, rows = evinf_kappa_rows(y, c_pl)
       )
       if (!anyNA(d_sc) && eta_int_pl[2] > eta_int_pl[1]) {
         obj_pl <- function(eta) {
@@ -297,15 +297,21 @@ evinf_step_lowers <- function(before, after) {
 # and h_i = log(kappa_ceiling) - t_i (both >= 0 at the feasible start) and
 # s_i = z_i' d_sc, row i needs e_i + eta s_i >= 0 and h_i - eta s_i >= 0.
 # Always contains 0. kappa_ceiling = Inf gives h_i = Inf, which never binds.
+# round15b A1: only the rows `rows` (logical, NULL for all) are bounded: those
+# with y >= C_EV, the rows with EV-state likelihood (evinf_kappa_rows()).
 evinf_kappa_eta_interval <- function(eta_int, ext, sc0, d_sc, kappa_floor,
-                                     kappa_ceiling = Inf) {
+                                     kappa_ceiling = Inf, rows = NULL) {
   if (anyNA(d_sc)) {
     return(c(0, 0))
   }
   t0 <- drop(ext$sc %*% sc0) + ext$offset_sc
+  s <- drop(ext$sc %*% d_sc)
+  if (!is.null(rows)) {
+    t0 <- t0[rows]
+    s <- s[rows]
+  }
   e <- pmax(t0 - log(kappa_floor), 0)
   h <- pmax(log(kappa_ceiling) - t0, 0)
-  s <- drop(ext$sc %*% d_sc)
   neg <- s < 0
   pos <- s > 0
   # the floor: s_i < 0 bounds eta above, s_i > 0 below; the ceiling the

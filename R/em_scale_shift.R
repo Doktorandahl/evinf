@@ -77,18 +77,90 @@ evinf_shift_scale <- function(par, C_from, C_to, x_obj) {
   par
 }
 
-# Is every row's kappa_i / C_EV, at scale coefficients `beta_sc`, inside
-# [kappa_floor, kappa_ceiling] (to rounding)?
-evinf_scale_feasible <- function(ext, beta_sc, control) {
+# round15b A1 (D19): the rows on which kappa_floor and kappa_ceiling bind,
+# those with y >= C_EV. Only they carry EV-state likelihood; every other
+# row's EV responsibility is zero, so its kappa_i never enters the fit, and
+# bounding it would let covariate values of rows below C_EV (hks: the
+# largest troopLag) truncate the scale coefficients. In a bootstrap
+# replicate, `y` is the resample's, so rows count with their multiplicity.
+evinf_kappa_rows <- function(y, C) {
+  y >= C
+}
+
+# Is every bounded row's kappa_i / C_EV, at scale coefficients `beta_sc`,
+# inside [kappa_floor, kappa_ceiling] (to rounding)? round15b A1: `rows`
+# (logical, NULL for all) are the bounded rows (evinf_kappa_rows()).
+evinf_scale_feasible <- function(ext, beta_sc, control, rows = NULL) {
   t <- drop(ext$sc %*% beta_sc) + ext$offset_sc
+  if (!is.null(rows)) {
+    t <- t[rows]
+  }
+  if (!length(t)) {
+    return(TRUE)
+  }
   min(t) >= log(control$kappa_floor %||% 0.1) - 1e-10 &&
     max(t) <= log(control$kappa_ceiling %||% 1e3) + 1e-10
+}
+
+# round15b A1: for each candidate C_EV in `cand`, the smallest and largest
+# t_i = log(kappa_i / C_EV) over the rows with y_i >= C (the rows bounded at
+# that candidate): a two-column matrix, Inf / -Inf where no row qualifies.
+evinf_t_range_by_c <- function(t, y, cand) {
+  o <- order(y, decreasing = TRUE)
+  lo <- cummin(t[o])
+  hi <- cummax(t[o])
+  # the number of rows with y >= C
+  k <- length(y) - findInterval(cand, sort(y), left.open = TRUE)
+  cbind(lo = ifelse(k > 0, lo[pmax(k, 1L)], Inf),
+        hi = ifelse(k > 0, hi[pmax(k, 1L)], -Inf))
+}
+
+# round15b A1: the shift of the scale intercept that evinf_feasible_scale()
+# would apply at each candidate C_EV, given t_i = log(kappa_i / C_EV) on
+# every row: lower the bounded rows to the ceiling, then raise them to the
+# floor (the floor wins). Zero where the bounded rows are already inside.
+evinf_projection_shift <- function(t, y, cand, control) {
+  r <- evinf_t_range_by_c(t, y, cand)
+  lf <- log(control$kappa_floor %||% 0.1)
+  lc <- log(control$kappa_ceiling %||% 1e3)
+  over <- pmax(r[, "hi"] - lc, 0)
+  short <- pmax(lf - (r[, "lo"] - over), 0)
+  out <- short - over
+  out[!is.finite(out)] <- 0
+  out
+}
+
+# round15b A1: the profile log-likelihood over `cand` under the relative
+# convention (kappa / C_EV held, em_profile_c()'s `rel_ll`), where a
+# candidate's bounded rows (y >= C) leave [kappa_floor, kappa_ceiling] at
+# `par` evaluated instead at the feasible start a fit there would use (the
+# scale intercept shifted by evinf_projection_shift()). Under round 15's
+# all-row bounds every candidate was feasible at a feasible `par`; now a
+# smaller C_EV brings rows into the bounded set. Returns the log-likelihood
+# and the shift per candidate.
+evinf_profile_rel <- function(rel_ll, y, x_obj, par, cand, family, control) {
+  ext <- em_extend_design(x_obj, length(y))
+  t <- drop(ext$sc %*% par$Beta.Scale) + ext$offset_sc
+  shift <- evinf_projection_shift(t, y, cand, control)
+  move <- shift != 0
+  if (any(move)) {
+    rel_ll[move] <- as.numeric(log_lik_profile_gpd_shift(
+      par$Beta.multinom.ZC, par$Beta.multinom.PL, par$Beta.NB, par$Alpha.NB,
+      par$Beta.PL, cand[move],
+      ext$zc, ext$pl_mult, ext$nb, ext$pl, y, ext$offset,
+      ext$offset_zc, ext$offset_pl_mult, ext$weights, evinf_family_count_code(family),
+      evinf_family_zero_code(family), ext$has_weights,
+      ext$sc, par$Beta.Scale, ext$offset_sc, 0L, shift[move]
+    ))
+  }
+  list(loglik = rel_ll, shift = shift)
 }
 
 # The profile log-likelihood over `cand` under the absolute convention: at
 # each candidate C, `par` with the scale intercept shifted by log(par$C / C)
 # (evinf_shift_scale()), every other parameter held. -Inf where the shifted
-# scale leaves [kappa_floor, kappa_ceiling]; NULL without an intercept.
+# scale leaves [kappa_floor, kappa_ceiling] on the rows bounded at C (round15b
+# A1: those with y >= C); NULL without an intercept.
 evinf_profile_abs <- function(y, x_obj, par, cand, family, control) {
   ext <- em_extend_design(x_obj, length(y))
   j <- evinf_scale_intercept(ext)
@@ -106,8 +178,9 @@ evinf_profile_abs <- function(y, x_obj, par, cand, family, control) {
     ext$sc, par$Beta.Scale, ext$offset_sc, j - 1L, shift
   ))
   t <- drop(ext$sc %*% par$Beta.Scale) + ext$offset_sc
-  bad <- min(t) + shift < log(control$kappa_floor %||% 0.1) - 1e-10 |
-    max(t) + shift > log(control$kappa_ceiling %||% 1e3) + 1e-10
+  r <- evinf_t_range_by_c(t, y, cand)
+  bad <- r[, "lo"] + shift < log(control$kappa_floor %||% 0.1) - 1e-10 |
+    r[, "hi"] + shift > log(control$kappa_ceiling %||% 1e3) + 1e-10
   ll[bad | !is.finite(ll)] <- -Inf
   ll
 }
@@ -116,19 +189,33 @@ evinf_profile_abs <- function(y, x_obj, par, cand, family, control) {
 # is em_profile_c()'s profile at `par` (kappa / C_EV held). Returns the
 # better of the two at each candidate (`loglik`), the maximiser (`c_hat`)
 # and the parameters to continue from there (`par`, its scale intercept
-# shifted when the absolute convention wins at c_hat).
-evinf_c_update_both <- function(rel, y, x_obj, par, cand, family, control) {
-  abs_ll <- evinf_profile_abs(y, x_obj, par, cand, family, control)
-  rel_ll <- rel$profile$loglik
+# shifted when the absolute convention wins at c_hat). round15b A1: the
+# relative convention is evaluated at the feasible start for each
+# candidate's bounded rows (evinf_profile_rel()), and the parameters carry
+# that start's shift when it wins; with `absolute = FALSE` (the shift off,
+# control$scale_shift = FALSE) only the relative convention is weighed.
+evinf_c_update_both <- function(rel, y, x_obj, par, cand, family, control,
+                                absolute = TRUE) {
+  pr <- evinf_profile_rel(rel$profile$loglik, y, x_obj, par, cand, family, control)
+  rel_ll <- pr$loglik
+  abs_ll <- if (absolute) evinf_profile_abs(y, x_obj, par, cand, family, control)
+  r <- replace(rel_ll, !is.finite(rel_ll), -Inf)
   if (is.null(abs_ll)) {
+    abs_ll <- rep(-Inf, length(cand))
+  }
+  both <- pmax(r, abs_ll)
+  if (all(!is.finite(both))) {
     return(list(loglik = rel_ll, c_hat = rel$c_hat, par = par, absolute = FALSE))
   }
-  r <- replace(rel_ll, !is.finite(rel_ll), -Inf)
-  both <- pmax(r, abs_ll)
   k <- which.max(both)
   c_hat <- cand[k]
   use_abs <- abs_ll[k] > r[k]
-  out_par <- if (use_abs) evinf_shift_scale(par, par$C, c_hat, x_obj) else par
+  out_par <- par
+  if (use_abs) {
+    out_par <- evinf_shift_scale(par, par$C, c_hat, x_obj)
+  } else if (pr$shift[k] != 0) {
+    out_par$Beta.Scale[1] <- out_par$Beta.Scale[1] + pr$shift[k]
+  }
   # Where neither convention is finite, keep em_profile_c()'s value (NaN or
   # -Inf), as the ascent records it.
   both[!is.finite(both)] <- rel_ll[!is.finite(both)]
@@ -147,10 +234,18 @@ evinf_start_at_c <- function(ini, C, y, x_obj, family, control) {
     return(rel)
   }
   ext <- em_extend_design(x_obj, length(y))
+  # round15b A1: both starts are compared at C's bounded rows (y >= C): the
+  # relative one made feasible there, as em_fit_fixed_c() would, and the
+  # shifted one only if it already is.
+  rows <- evinf_kappa_rows(y, C)
+  rel$Beta.Scale <- evinf_feasible_scale(ext, rel$Beta.Scale,
+                                         control$kappa_floor %||% 0.1,
+                                         control$kappa_ceiling %||% 1e3, rows = rows)
   shifted <- if (evinf_scale_intercept(ext) > 0L) {
     evinf_shift_scale(ini, ini$C, C, ext)
   }
-  if (is.null(shifted) || !evinf_scale_feasible(ext, shifted$Beta.Scale, control)) {
+  if (is.null(shifted) ||
+      !evinf_scale_feasible(ext, shifted$Beta.Scale, control, rows = rows)) {
     return(rel)
   }
   ll_rel <- evinf_loglik_at(y, x_obj, rel, family)
