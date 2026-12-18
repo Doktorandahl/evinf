@@ -7,13 +7,14 @@ Likelihood ratio test for individual variables of evzinb
 ``` r
 lr_test(
   object,
-  vars,
+  vars = NULL,
   single = TRUE,
   bootstrap = FALSE,
   multicore = NULL,
   ncores = NULL,
   exclude_degenerate = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  restrict = NULL
 )
 ```
 
@@ -69,11 +70,20 @@ lr_test(
 
   Logical. Should the function be verbose?
 
+- restrict:
+
+  `"pure_pareto"` (round 15 F1, for an `evinf_family(ev = "gpd")` fit)
+  tests the generalized Pareto EV state against the Pareto (\\\kappa_i =
+  C\_{EV}\\, i.e. every `Beta.Scale` coefficient 0) by refitting the
+  model with `ev = "pareto"`; its degrees of freedom are the columns of
+  the scale design. With `vars` too, both are reported, one row each.
+
 ## Value
 
-A tibble with one row per performed LR test, or, when
-`bootstrap = TRUE`, a list with the summary tibble (`results`) and the
-per-bootstrap statistics (`boot_results`).
+A tibble with one row per performed LR test (with
+`restrict = "pure_pareto"`, a row `vars = "pure_pareto"` and a column
+`gpd_refit`), or, when `bootstrap = TRUE`, a list with the summary
+tibble (`results`) and the per-bootstrap statistics (`boot_results`).
 
 ## Details
 
@@ -81,7 +91,29 @@ The likelihood ratio statistic is \\2(\ell\_{full} -
 \ell\_{restricted})\\ and is compared to a chi-square distribution with
 degrees of freedom equal to the number of design-matrix columns removed
 across all model components (so a restricted four-level factor
-contributes three degrees of freedom).
+contributes three degrees of freedom). Variables of an `ev = "gpd"`
+fit's `formula_scale` are restricted like any component's.
+
+**The pure-Pareto test** (`restrict = "pure_pareto"`). Both fits search
+\\C\_{EV}\\ over the same candidate grid, each at its own optimum, so
+the \\\chi^2\\ reference is conditional on that grid (and on the
+threshold being estimated at all), not exact. In the null simulation of
+round 15 (data from the Pareto model, n = 2000, 200 replicates; see
+`inst/sim/round15_gpd_sim.R`, intercept-only `formula_scale`, df = 1)
+the empirical size was 0.070 at the nominal 5% and 0.025 at 1%, with
+95th and 99th percentiles of 5.4 and 7.8 against the \\\chi^2_1\\'s 3.84
+and 6.63: somewhat liberal. The scale's upper bound
+(`evinf_control(kappa_ceiling = )`) binds in some null fits (2 of 200
+there), which puts the estimate on a boundary and makes the statistic's
+null distribution a mixture rather than a \\\chi^2\\; without those fits
+the size was 0.061 at 5% and 0.015 at 1%. The statistic is never
+negative: the Pareto model is nested in the gpd one at the same
+\\C\_{EV}\\, so if the gpd fit's log-likelihood is below the Pareto
+refit's (a local optimum of the gpd fit), the gpd model is refitted at
+the Pareto fit's \\C\_{EV}\\, started from its estimates with
+`Beta.Scale = 0`, and that fit is used; the result's `gpd_refit` column
+says when this happened (with a message). A parametric bootstrap of the
+statistic is not implemented.
 
 ## Parallel processing
 

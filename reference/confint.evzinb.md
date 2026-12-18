@@ -119,6 +119,17 @@ is 0.81 (0.72 at \\n = 3000\\). `"normal"` covers best overall;
 extreme-value component (about 50 rows in that state here), read the
 zero and extreme-value intervals as somewhat too narrow.
 
+For an `evinf_family(ev = "gpd")` fit, a replicate whose GPD scale ends
+at `kappa_floor` or `kappa_ceiling` (see
+[`evinf_control`](evinf_control.md)) is usable, but the bound truncates
+the bootstrap distribution of the scale and shape coefficients. When
+more than 10% of the usable replicates sit at a bound,
+[`confint()`](https://rdrr.io/r/stats/confint.html),
+`tidy(confint = "bootstrapped")`,
+[`summary()`](https://rdrr.io/r/base/summary.html) and
+`predict(type = "ev_params", confint = TRUE)` print a note naming the
+bound and the share (round 15b).
+
 ## Examples
 
 ``` r
@@ -134,8 +145,8 @@ m <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 15,
 # the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()
 confint(m, parm = c("count_x1", "alpha_nb", "c_ev"))
 #>               2.5 %     97.5 %
-#> count_x1  0.4555692  0.5791133
-#> alpha_nb  0.7525129  1.1546493
+#> count_x1  0.4555831  0.5791295
+#> alpha_nb  0.7525976  1.1547371
 #> c_ev     50.0000000 51.6500000
 # }
 ```

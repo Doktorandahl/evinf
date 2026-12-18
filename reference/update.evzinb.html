@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@
 <span>  <span class="va">formula_evi.</span>,</span>
 <span>  <span class="va">formula_pareto.</span>,</span>
 <span>  <span class="va">...</span>,</span>
+<span>  <span class="va">formula_scale.</span>,</span>
 <span>  evaluate <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -57,6 +58,7 @@
 <span>  <span class="va">formula_evi.</span>,</span>
 <span>  <span class="va">formula_pareto.</span>,</span>
 <span>  <span class="va">...</span>,</span>
+<span>  <span class="va">formula_scale.</span>,</span>
 <span>  evaluate <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -84,6 +86,13 @@ pass that component's own <code>formula_*.</code> explicitly to change it too.</
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Other arguments of <code><a href="evzinb.html">evzinb</a></code> / <code><a href="evinb.html">evinb</a></code> to
 change.</p></dd>
+
+
+<dt id="arg-formula-scale-">formula_scale.<a class="anchor" aria-label="anchor" href="#arg-formula-scale-"></a></dt>
+<dd><p>For an <code>evinf_family(ev = "gpd")</code> fit, an optional
+<code><a href="https://rdrr.io/r/stats/update.formula.html" class="external-link">update.formula</a></code>-style change to <code>formula_scale</code>
+(round 15 F5). A gpd fit's refit keeps its family, scale formula and
+<code>kappa_floor</code>/<code>kappa_ceiling</code>.</p></dd>
 
 
 <dt id="arg-evaluate">evaluate<a class="anchor" aria-label="anchor" href="#arg-evaluate"></a></dt>

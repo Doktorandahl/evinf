@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -152,6 +152,14 @@ is 0.81 (0.72 at \(n = 3000\)). <code>"normal"</code> covers best overall;
 <code>"basic"</code> and <code>"bc"</code> do not improve on <code>"percentile"</code>.
 With a thin extreme-value component (about 50 rows in that state here),
 read the zero and extreme-value intervals as somewhat too narrow.</p>
+<p>For an <code>evinf_family(ev = "gpd")</code> fit, a replicate whose GPD scale
+ends at <code>kappa_floor</code> or <code>kappa_ceiling</code> (see
+<code><a href="evinf_control.html">evinf_control</a></code>) is usable, but the bound truncates the
+bootstrap distribution of the scale and shape coefficients. When more than
+10% of the usable replicates sit at a bound, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
+<code>tidy(confint = "bootstrapped")</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and
+<code>predict(type = "ev_params", confint = TRUE)</code> print a note naming the
+bound and the share (round 15b).</p>
     </div>
 
     <div class="section level2">
@@ -168,8 +176,8 @@ read the zero and extreme-value intervals as somewhat too narrow.</p>
 <span class="r-in"><span><span class="co"># the Pareto shape (alpha_nb) and the threshold (c_ev) are in coef()/confint()</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">m</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"count_x1"</span>, <span class="st">"alpha_nb"</span>, <span class="st">"c_ev"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               2.5 %     97.5 %</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4555692  0.5791133</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.7525129  1.1546493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> count_x1  0.4555831  0.5791295</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> alpha_nb  0.7525976  1.1547371</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> c_ev     50.0000000 51.6500000</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

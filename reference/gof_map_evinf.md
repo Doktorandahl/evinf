@@ -48,7 +48,7 @@ has for
 
 ``` r
 gof_map_evinf()
-#> # A tibble: 14 × 3
+#> # A tibble: 17 × 3
 #>    raw                     clean                   fmt
 #>    <chr>                   <chr>                 <dbl>
 #>  1 nobs                    Observations              0
@@ -65,9 +65,12 @@ gof_map_evinf()
 #> 12 n_c_on_boundary         C_EV on boundary          0
 #> 13 converged               Converged                 0
 #> 14 c_converged             C_EV profile settled      0
+#> 15 ev_family               EV state                  0
+#> 16 min_kappa_ratio         min kappa/C_EV            2
+#> 17 max_kappa_ratio         max kappa/C_EV            2
 gof_map_evinf(extra = data.frame(raw = "n_em_steps", clean = "EM steps",
                                  fmt = 0))
-#> # A tibble: 15 × 3
+#> # A tibble: 18 × 3
 #>    raw                     clean                   fmt
 #>    <chr>                   <chr>                 <dbl>
 #>  1 nobs                    Observations              0
@@ -84,7 +87,10 @@ gof_map_evinf(extra = data.frame(raw = "n_em_steps", clean = "EM steps",
 #> 12 n_c_on_boundary         C_EV on boundary          0
 #> 13 converged               Converged                 0
 #> 14 c_converged             C_EV profile settled      0
-#> 15 n_em_steps              EM steps                  0
+#> 15 ev_family               EV state                  0
+#> 16 min_kappa_ratio         min kappa/C_EV            2
+#> 17 max_kappa_ratio         max kappa/C_EV            2
+#> 18 n_em_steps              EM steps                  0
 
 # \donttest{
 data(sim_evzinb)
@@ -120,9 +126,9 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> |                       |         | (0.032)  |
 #> +-----------------------+---------+----------+
-#> |                       | pareto  | 1.029    |
+#> |                       | pareto  | 1.005    |
 #> +-----------------------+---------+----------+
-#> |                       |         | (0.143)  |
+#> |                       |         | (0.136)  |
 #> +-----------------------+---------+----------+
 #> | x1                    | zero    | 0.014    |
 #> +-----------------------+---------+----------+
@@ -136,9 +142,9 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> |                       |         | (0.020)  |
 #> +-----------------------+---------+----------+
-#> |                       | pareto  | -0.247   |
+#> |                       | pareto  | -0.244   |
 #> +-----------------------+---------+----------+
-#> |                       |         | (0.107)  |
+#> |                       |         | (0.105)  |
 #> +-----------------------+---------+----------+
 #> | x2                    | zero    | 0.571    |
 #> +-----------------------+---------+----------+
@@ -152,9 +158,9 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> |                       |         | (0.033)  |
 #> +-----------------------+---------+----------+
-#> |                       | pareto  | 0.407    |
+#> |                       | pareto  | 0.399    |
 #> +-----------------------+---------+----------+
-#> |                       |         | (0.083)  |
+#> |                       |         | (0.081)  |
 #> +-----------------------+---------+----------+
 #> | x3                    | zero    | -0.091   |
 #> +-----------------------+---------+----------+
@@ -168,9 +174,9 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> |                       |         | (0.050)  |
 #> +-----------------------+---------+----------+
-#> |                       | pareto  | -0.251   |
+#> |                       | pareto  | -0.244   |
 #> +-----------------------+---------+----------+
-#> |                       |         | (0.188)  |
+#> |                       |         | (0.184)  |
 #> +-----------------------+---------+----------+
 #> | Observations          |         | 1000     |
 #> +-----------------------+---------+----------+
@@ -182,7 +188,7 @@ if (requireNamespace("modelsummary", quietly = TRUE) &&
 #> +-----------------------+---------+----------+
 #> | Obs. above C_EV       |         | 54       |
 #> +-----------------------+---------+----------+
-#> | logLik                |         | -2431.27 |
+#> | logLik                |         | -2431.26 |
 #> +-----------------------+---------+----------+
 #> | AIC                   |         | 4898.5   |
 #> +-----------------------+---------+----------+

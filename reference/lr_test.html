@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,13 +41,14 @@
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lr_test</span><span class="op">(</span></span>
 <span>  <span class="va">object</span>,</span>
-<span>  <span class="va">vars</span>,</span>
+<span>  vars <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  single <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  bootstrap <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  multicore <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exclude_degenerate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  restrict <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,10 +96,21 @@ not just those that errored. Default <code>TRUE</code>.</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical. Should the function be verbose?</p></dd>
 
+
+<dt id="arg-restrict">restrict<a class="anchor" aria-label="anchor" href="#arg-restrict"></a></dt>
+<dd><p><code>"pure_pareto"</code> (round 15 F1, for an
+<code>evinf_family(ev = "gpd")</code> fit) tests the generalized Pareto EV
+state against the Pareto (\(\kappa_i = C_{EV}\), i.e. every
+<code>Beta.Scale</code> coefficient 0) by refitting the model with
+<code>ev = "pareto"</code>; its degrees of freedom are the columns of the scale
+design. With <code>vars</code> too, both are reported, one row each.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A tibble with one row per performed LR test, or, when <code>bootstrap = TRUE</code>,
+    <p>A tibble with one row per performed LR test (with
+  <code>restrict = "pure_pareto"</code>, a row <code>vars = "pure_pareto"</code> and a
+  column <code>gpd_refit</code>), or, when <code>bootstrap = TRUE</code>,
   a list with the summary tibble (<code>results</code>) and the per-bootstrap statistics
   (<code>boot_results</code>).</p>
     </div>
@@ -107,7 +119,29 @@ not just those that errored. Default <code>TRUE</code>.</p></dd>
     <p>The likelihood ratio statistic is \(2(\ell_{full} - \ell_{restricted})\)
   and is compared to a chi-square distribution with degrees of freedom equal to
   the number of design-matrix columns removed across all model components (so a
-  restricted four-level factor contributes three degrees of freedom).</p>
+  restricted four-level factor contributes three degrees of freedom).
+  Variables of an <code>ev = "gpd"</code> fit's <code>formula_scale</code> are restricted
+  like any component's.</p>
+<p><strong>The pure-Pareto test</strong> (<code>restrict = "pure_pareto"</code>). Both fits
+  search \(C_{EV}\) over the same candidate grid, each at its own optimum,
+  so the \(\chi^2\) reference is conditional on that grid (and on the
+  threshold being estimated at all), not exact. In the null simulation of
+  round 15 (data from the Pareto model, n = 2000, 200 replicates; see
+  <code>inst/sim/round15_gpd_sim.R</code>, intercept-only <code>formula_scale</code>,
+  df = 1) the empirical size was 0.070 at the nominal 5% and 0.025 at
+  1%, with 95th and 99th percentiles of 5.4 and 7.8 against the
+  \(\chi^2_1\)'s 3.84 and 6.63: somewhat liberal. The scale's upper
+  bound (<code>evinf_control(kappa_ceiling = )</code>) binds in some null fits
+  (2 of 200 there), which puts the estimate on a boundary and makes the
+  statistic's null distribution a mixture rather than a \(\chi^2\);
+  without those fits the size was 0.061 at 5% and 0.015 at 1%. The statistic is
+  never negative: the Pareto model is nested in the gpd one at the same
+  \(C_{EV}\), so if the gpd fit's log-likelihood is below the Pareto
+  refit's (a local optimum of the gpd fit), the gpd model is refitted at the
+  Pareto fit's \(C_{EV}\), started from its estimates with
+  <code>Beta.Scale = 0</code>, and that fit is used; the result's
+  <code>gpd_refit</code> column says when this happened (with a message). A
+  parametric bootstrap of the statistic is not implemented.</p>
     </div>
     <div class="section level2">
     <h2 id="parallel-processing">Parallel processing<a class="anchor" aria-label="anchor" href="#parallel-processing"></a></h2>

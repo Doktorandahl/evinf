@@ -13,6 +13,7 @@ update(
   formula_evi.,
   formula_pareto.,
   ...,
+  formula_scale.,
   evaluate = TRUE
 )
 
@@ -23,6 +24,7 @@ update(
   formula_evi.,
   formula_pareto.,
   ...,
+  formula_scale.,
   evaluate = TRUE
 )
 ```
@@ -50,6 +52,13 @@ update(
 
   Other arguments of [`evzinb`](evzinb.md) / [`evinb`](evinb.md) to
   change.
+
+- formula_scale.:
+
+  For an `evinf_family(ev = "gpd")` fit, an optional
+  [`update.formula`](https://rdrr.io/r/stats/update.formula.html)-style
+  change to `formula_scale` (round 15 F5). A gpd fit's refit keeps its
+  family, scale formula and `kappa_floor`/`kappa_ceiling`.
 
 - evaluate:
 

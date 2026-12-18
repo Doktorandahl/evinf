@@ -12,7 +12,9 @@ gm_evzinb
 
 ## Format
 
-\## \`gm_evzinb\` A tibble with 11 rows and 3 columns:
+\## \`gm_evzinb\` A tibble with 17 rows and 3 columns (the last three,
+the EV state's, read from an `evinf_family(ev = "gpd")` fit's
+[`glance()`](https://generics.r-lib.org/reference/glance.html)):
 
 - raw:
 

@@ -29,6 +29,33 @@ A classed tibble (`"evinf_check"`) with columns `check`, `status`
 (`"ok"`, `"note"` or `"warning"`) and `detail` (a one-line description,
 with a suggestion for anything not `"ok"`).
 
+## Details
+
+For an `evinf_family(ev = "gpd")` fit (round 15) five more rows follow:
+
+- the scale \\\kappa_i\\ at its floor (`kappa_floor` in
+  [`evinf_control`](evinf_control.md); a warning) for any exceedance \\y
+  \ge C\_{EV}\\, the rows the bounds bind on (round 15b);
+
+- the scale at its ceiling (`kappa_ceiling`; a note: the EV tail is then
+  close to geometric) for any exceedance;
+
+- rows below \\C\_{EV}\\ whose \\\kappa_i\\ lies outside
+  `[kappa_floor, kappa_ceiling]` (a note, round 15b): they never enter
+  the EV likelihood, so the bounds do not apply to them, and their scale
+  is an extrapolation of the scale's covariates, which
+  [`predict()`](https://rdrr.io/r/stats/predict.html) does not clamp;
+
+- an EV-state mass at \\C\_{EV}\\, \\P(Y = C\_{EV} \mid EV) = 1 -
+  (\kappa_i/(\kappa_i + 1))^{\alpha_i}\\, above 0.25 for any row (a
+  note);
+
+- a flat \\C\_{EV}\\ profile (a note): the candidates of the stored
+  exact profile within 1.92 log-likelihood units of its maximum (the 95%
+  profile-likelihood interval, \\\chi^2_1(0.95)/2\\) span more than a
+  factor of 1.5 in \\C\_{EV}\\. Checked only when an exact profile is
+  stored (`c_search = "profile"`, the default).
+
 ## Examples
 
 ``` r
@@ -55,7 +82,7 @@ check_evinf(model)
 #> [ok]     C_EV on candidate-grid boundary                   
 #>          The fitted C_EV lies inside the candidate range.
 #> [ok]     Fitted Pareto shape (alpha_pl) not collapsed      
-#>          min(alpha_pl) = 0.48, above the floor.
+#>          min(alpha_pl) = 0.485, above the floor.
 #> [ok]     Bootstrap replicates usable                       
 #>          5 usable of 5 (0 failed, 0 degenerate).
 # }

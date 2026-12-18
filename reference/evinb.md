@@ -21,6 +21,7 @@ evinb(
   bootstrap_scheme = NULL,
   block_length = NULL,
   family = evinf_family(),
+  formula_scale = NULL,
   boot_seed = NULL,
   start_seed = NULL,
   control = evinf_control(),
@@ -189,6 +190,22 @@ evinb(
   coefficients and log-likelihood to numerical precision when the
   extreme-value state is unreachable.
 
+- formula_scale:
+
+  Formula for the scale of the extreme-value state when
+  `family = evinf_family(ev = "gpd")` (evinf 1.1.0, experimental; see
+  [`evinf_family`](evinf_family.md)). It follows `family` in the
+  argument list, after the arguments evinf 0.8.10 had, so give it by
+  name: \\\kappa_i = C\_{EV} \exp(z_i'\delta)\\, so that \\\delta = 0\\
+  is the Pareto model. `NULL` (the default) means `~ 1`, an
+  intercept-only scale. Unlike the other components it does **not**
+  default to `formula_nb`: the scale and the Pareto shape
+  (`formula_pareto`) both describe the tail, and the same covariate set
+  on both is only weakly identified. May include an
+  [`offset()`](https://rdrr.io/r/stats/offset.html) term (e.g.
+  `offset(log(population))` for exceedances whose size scales with
+  exposure). Supplying it with `ev = "pareto"` is an error.
+
 - boot_seed:
 
   Optional bootstrap seed for reproducibility. When supplied it is used
@@ -302,26 +319,45 @@ hks_mod <- evinb(
 )
 coef(hks_mod)
 #>          count_(Intercept)             count_troopLag 
-#>              -5.488796e+00              -2.441728e-01 
+#>              -5.488401e+00              -2.442033e-01 
 #>            count_policeLag count_militaryobserversLag 
-#>              -2.963759e+00               6.857175e+00 
+#>              -2.963464e+00               6.858028e+00 
 #>           count_epduration               count_lntpop 
-#>              -7.165177e-04               3.537893e-01 
+#>              -7.148171e-04               3.537594e-01 
 #>       count_brv_AllLag_log         count_osvAllLagDum 
-#>               3.177685e-01               2.378515e+00 
+#>               3.178123e-01               2.378155e+00 
 #>               count_incomp            evi_(Intercept) 
-#>               1.502317e+00              -1.833081e+01 
+#>               1.502186e+00              -1.833087e+01 
 #>               evi_troopLag              evi_policeLag 
-#>              -6.583386e-02              -4.967247e+00 
+#>              -6.581066e-02              -4.967170e+00 
 #>   evi_militaryobserversLag             evi_epduration 
-#>               2.896039e+00              -7.675441e-03 
+#>               2.895628e+00              -7.681410e-03 
 #>                 evi_lntpop         evi_brv_AllLag_log 
-#>               9.157911e-01               5.948759e-02 
+#>               9.158218e-01               5.942267e-02 
 #>           evi_osvAllLagDum                 evi_incomp 
-#>               8.474325e-01               2.982962e+00 
+#>               8.477851e-01               2.982927e+00 
 #>         pareto_(Intercept)     pareto_log1p(troopLag) 
-#>               1.584435e-01              -4.646235e-01 
+#>               1.562880e-01              -4.635229e-01 
 #>                   alpha_nb                       c_ev 
-#>               1.344699e+01               2.000000e+02 
+#>               1.344670e+01               2.000000e+02 
+# }
+
+# A generalized Pareto EV state (evinf 1.1.0, experimental; see
+# ?evinf_family) with the scale depending on x1, tested against the
+# Pareto model.
+# \donttest{
+data(sim_evinb)
+m_gpd <- evinb(y ~ x1 + x2 + x3, data = sim_evinb, bootstrap = FALSE,
+            family = evinf_family(ev = "gpd"), formula_scale = ~ x1,
+            control = evinf_control(c_search = "ascent"))
+#> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
+coef(m_gpd, component = "scale")
+#> (Intercept)          x1 
+#>   0.1977122  -0.1306852 
+lr_test(m_gpd, restrict = "pure_pareto")
+#> # A tibble: 1 × 7
+#>   vars        loglik_full loglik_restricted    df statistic  prob gpd_refit
+#>   <chr>             <dbl>             <dbl> <int>     <dbl> <dbl> <lgl>    
+#> 1 pure_pareto      -2715.            -2715.     2    0.0664 0.967 FALSE    
 # }
 ```

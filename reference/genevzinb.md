@@ -3,7 +3,8 @@
 **Superseded** by [`sim_evzinb`](sim_evzinb.md) and
 [`sim_evinb`](sim_evinb.md), which document their true parameters and
 are reproducible with [`evinf_bench_data()`](evinf_bench_data.md).
-`genevzinb` stays in evinf 1.0.0 and will be removed in 1.1.0.
+`genevzinb` stays in evinf 1.1.0, the first CRAN release since 0.8.10,
+and is removed in 1.2.0 at the earliest.
 
 A simulated dataset of 1,000 observations with one dependent and three
 independent variables generated using the EVZINB distribution. Its true

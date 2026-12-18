@@ -31,7 +31,9 @@ em_fitted_values(
 
 - par:
 
-  List of estimated parameters with elements `Beta.NB` and `Beta.PL`.
+  List of estimated parameters with elements `Beta.NB` and `Beta.PL`,
+  and `Beta.Scale` for an `ev = "gpd"` fit (whose tail summaries are
+  then those of the GPD; round 15 E3).
 
 - props:
 

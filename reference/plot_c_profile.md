@@ -1,6 +1,9 @@
 # Plot the log-likelihood profile over the candidate values of C_EV
 
-Plot the log-likelihood profile over the candidate values of C_EV
+For an `evinf_family(ev = "gpd")` fit whose search stored the Pareto
+anchor's profile (`c_search = "profile"`, round 15), the Pareto model's
+conditional profile is overlaid as a dotted line: the gap between the
+two is what the scale \\\kappa\\ buys at each \\C\_{EV}\\.
 
 ## Usage
 

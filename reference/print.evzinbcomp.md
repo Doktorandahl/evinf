@@ -79,11 +79,11 @@ print(compare_models(model, init_theta = 0.3))
 #>  model metric median_difference prop_evinf_better n_pairs
 #>     nb    aic         -353.3000                 1       5
 #>     nb    bic         -289.5000                 1       5
-#>     nb   rmse           -0.2859                 1       5
-#>     nb  rmsle           -0.1196                 1       5
-#>   zinb    aic         -329.9000                 1       5
+#>     nb   rmse           -0.2865                 1       5
+#>     nb  rmsle           -0.1181                 1       5
+#>   zinb    aic         -330.0000                 1       5
 #>   zinb    bic         -285.8000                 1       5
-#>   zinb   rmse           -0.2103                 1       5
-#>   zinb  rmsle           -0.1208                 1       5
+#>   zinb   rmse           -0.2121                 1       5
+#>   zinb  rmsle           -0.1193                 1       5
 # }
 ```

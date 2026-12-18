@@ -23,12 +23,19 @@ glance(x, ...)
 
 A one-row tibble of goodness-of-fit statistics: number of observations
 and parameters, family (round9 E.0, e.g. "nbinom/mixture" or
-"poisson/mixture"), alpha_NB (NA when the family has none, round9 E.1),
-C_EV, AIC, BIC, log-likelihood, whether the EM algorithm converged
-(`converged`) and whether the C_EV profile settled within `max.c.iter`
-(`c_converged`; `NA` for a model fitted before this field existed), the
-number of EM steps, the number of observations at or above C_EV, the
-smallest fitted Pareto shape (`min_alpha_pl`; see `alpha_pl_floor` in
+"poisson/mixture"), followed, for an `evinf_family(ev = "gpd")` fit only
+(round 15 F4), by `ev_family` (`"gpd"`) and `min_kappa_ratio`/
+`max_kappa_ratio`, the range of \\\kappa_i / C\_{EV}\\ over the
+exceedances \\y_i \ge C\_{EV}\\, the rows the scale bounds bind on
+(round 15b; the fit stores the range over every row as
+`$min_kappa_ratio_all`/`$max_kappa_ratio_all`) (a Pareto fit's row has
+no such columns; its \\\kappa_i / C\_{EV}\\ is 1), alpha_NB (NA when the
+family has none, round9 E.1), C_EV, AIC, BIC, log-likelihood, whether
+the EM algorithm converged (`converged`) and whether the C_EV profile
+settled within `max.c.iter` (`c_converged`; `NA` for a model fitted
+before this field existed), the number of EM steps, the number of
+observations at or above C_EV, the smallest fitted Pareto shape
+(`min_alpha_pl`; see `alpha_pl_floor` in
 [`evinf_control`](evinf_control.md)), `sum_weights` (round9 D.2: the sum
 of `weights =`, equal to `nobs` for an unweighted fit – this, not
 `nobs`, is what `aic`/`bic` and the model's degrees of freedom are

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,8 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'evzinb'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"states"</span>, <span class="st">"prediction"</span>, <span class="st">"coefficients"</span>, <span class="st">"ppc"</span>, <span class="st">"ppc_quantiles"</span>, <span class="st">"trace"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"states"</span>, <span class="st">"prediction"</span>, <span class="st">"coefficients"</span>, <span class="st">"ppc"</span>, <span class="st">"ppc_quantiles"</span>, <span class="st">"trace"</span>,</span>
+<span>    <span class="st">"c_profile"</span>, <span class="st">"ev_survival"</span><span class="op">)</span>,</span>
 <span>  variable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  quantiles <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.95</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -51,7 +52,8 @@
 <span><span class="co"># S3 method for class 'evinb'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"states"</span>, <span class="st">"prediction"</span>, <span class="st">"coefficients"</span>, <span class="st">"ppc"</span>, <span class="st">"ppc_quantiles"</span>, <span class="st">"trace"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"states"</span>, <span class="st">"prediction"</span>, <span class="st">"coefficients"</span>, <span class="st">"ppc"</span>, <span class="st">"ppc_quantiles"</span>, <span class="st">"trace"</span>,</span>
+<span>    <span class="st">"c_profile"</span>, <span class="st">"ev_survival"</span><span class="op">)</span>,</span>
 <span>  variable <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  quantiles <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.95</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -86,7 +88,20 @@
   line). With <code>evinf_control(n_starts &gt; 1)</code>, every perturbed
   start's trace is overlaid in grey behind the winning start's, in black
   (traces are only stored per-start when <code>n_starts &gt; 1</code>, to keep a
-  single-start object the same size as before this type existed).</p></dd>
+  single-start object the same size as before this type existed);
+<code>"c_profile"</code> - the \(C_{EV}\) profile, as
+  <code><a href="plot_c_profile.html">plot_c_profile</a></code> (round 15 G2), with the Pareto model's
+  profile overlaid for an <code>evinf_family(ev = "gpd")</code> fit;
+<code>"ev_survival"</code> (round 15 G2) - the empirical survivor of the
+  exceedances (\(y \ge C_{EV}\), points) against the fitted EV-state
+  survivor \(P(Y \ge y \mid EV) = (\kappa_i/(y + \kappa_i -
+  C_{EV}))^{\alpha_i}\) averaged over the exceedances' covariates (line), on
+  log-log axes. A Pareto EV state (\(\kappa_i = C_{EV}\)) is a straight
+  line there for constant \(\alpha\); curvature near \(C_{EV}\) is
+  what the generalized Pareto's scale (<code>delta_0</code> in
+  <code>formula_scale</code>) captures. The exceedances include count-state
+  draws at or above \(C_{EV}\), so this compares the tail's shape, not a
+  fit of the mixture. Works for Pareto fits too.</p></dd>
 
 
 <dt id="arg-variable">variable<a class="anchor" aria-label="anchor" href="#arg-variable"></a></dt>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,8 +78,10 @@
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Arguments passed to methods, in particular <code>component</code>
 (not for nbboot): one of <code>"count"</code>, <code>"zero"</code>, <code>"evi"</code>,
-<code>"pareto"</code> or <code>"all"</code>. The pre-0.9.4 names <code>"nb"</code>, <code>"zi"</code>
-and <code>"evinf"</code> are still accepted with a deprecation warning.</p></dd>
+<code>"pareto"</code> or <code>"all"</code>, and <code>"scale"</code> for an
+<code>evinf_family(ev = "gpd")</code> fit. The pre-0.9.4 names <code>"nb"</code>,
+<code>"zi"</code> and <code>"evinf"</code> are still accepted with a deprecation
+warning.</p></dd>
 
 
 <dt id="arg-component">component<a class="anchor" aria-label="anchor" href="#arg-component"></a></dt>
@@ -115,14 +117,14 @@ and <code>"evinf"</code> are still accepted with a deprecation warning.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>          1.07 0.490 -<span style="color: #BB0000;">0.359</span> 0.186</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>          1.12 0.498 -<span style="color: #BB0000;">0.299</span> 0.194</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>          1.13 0.501 -<span style="color: #BB0000;">0.270</span> 0.167</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>          1.13 0.501 -<span style="color: #BB0000;">0.270</span> 0.166</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>          1.13 0.464 -<span style="color: #BB0000;">0.299</span> 0.205</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>          1.06 0.519 -<span style="color: #BB0000;">0.323</span> 0.294</span>
 <span class="r-in"><span><span class="fu">coefficient_extractor</span><span class="op">(</span><span class="va">model</span>, component <span class="op">=</span> <span class="st">"zero"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   `(Intercept)`     x1    x2     x3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         -<span style="color: #BB0000;">1.19</span> 0.081<span style="text-decoration: underline;">4</span> 0.500 -<span style="color: #BB0000;">0.262</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         -<span style="color: #BB0000;">1.19</span> 0.081<span style="text-decoration: underline;">5</span> 0.500 -<span style="color: #BB0000;">0.262</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>         -<span style="color: #BB0000;">1.20</span> 0.108  0.491 -<span style="color: #BB0000;">0.689</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>         -<span style="color: #BB0000;">1.07</span> 0.203  0.541 -<span style="color: #BB0000;">0.539</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>         -<span style="color: #BB0000;">1.36</span> 0.273  0.666 -<span style="color: #BB0000;">0.272</span></span>
@@ -131,8 +133,8 @@ and <code>"evinf"</code> are still accepted with a deprecation warning.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   `(Intercept)`    x1      x2    x3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         -<span style="color: #BB0000;">2.99</span> 0.569  0.062<span style="text-decoration: underline;">6</span> 0.558</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>         -<span style="color: #BB0000;">3.68</span> 0.635 -<span style="color: #BB0000;">0.029</span><span style="color: #BB0000; text-decoration: underline;">7</span> 1.04 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         -<span style="color: #BB0000;">2.99</span> 0.569  0.062<span style="text-decoration: underline;">7</span> 0.558</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>         -<span style="color: #BB0000;">3.68</span> 0.635 -<span style="color: #BB0000;">0.029</span><span style="color: #BB0000; text-decoration: underline;">8</span> 1.04 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>         -<span style="color: #BB0000;">3.32</span> 0.910  0.250  0.726</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>         -<span style="color: #BB0000;">2.99</span> 0.633  0.181  0.731</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>         -<span style="color: #BB0000;">2.93</span> 0.570  0.323  0.238</span>
@@ -140,35 +142,35 @@ and <code>"evinf"</code> are still accepted with a deprecation warning.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 5 × 4</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   `(Intercept)`     x1    x2      x3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         1.03  -<span style="color: #BB0000;">0.240</span> 0.459 -<span style="color: #BB0000;">0.136</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>         1.25  -<span style="color: #BB0000;">0.417</span> 0.480 -<span style="color: #BB0000;">0.465</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>         0.890 -<span style="color: #BB0000;">0.378</span> 0.418 -<span style="color: #BB0000;">0.032</span><span style="color: #BB0000; text-decoration: underline;">0</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>         1.16  -<span style="color: #BB0000;">0.277</span> 0.365 -<span style="color: #BB0000;">0.317</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>         0.981 -<span style="color: #BB0000;">0.152</span> 0.273 -<span style="color: #BB0000;">0.435</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>         1.01  -<span style="color: #BB0000;">0.237</span> 0.449 -<span style="color: #BB0000;">0.134</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>         1.22  -<span style="color: #BB0000;">0.409</span> 0.469 -<span style="color: #BB0000;">0.453</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>         0.874 -<span style="color: #BB0000;">0.377</span> 0.409 -<span style="color: #BB0000;">0.027</span><span style="color: #BB0000; text-decoration: underline;">4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>         1.13  -<span style="color: #BB0000;">0.273</span> 0.357 -<span style="color: #BB0000;">0.304</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>         0.960 -<span style="color: #BB0000;">0.151</span> 0.268 -<span style="color: #BB0000;">0.425</span> </span>
 <span class="r-in"><span><span class="fu">coefficient_extractor</span><span class="op">(</span><span class="va">model</span>, component <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 20 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    `(Intercept)`      x1      x2      x3 .component</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>         1.07   0.490  -<span style="color: #BB0000;">0.359</span>   0.186  count     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>         1.12   0.498  -<span style="color: #BB0000;">0.299</span>   0.194  count     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>         1.13   0.501  -<span style="color: #BB0000;">0.270</span>   0.167  count     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>         1.13   0.501  -<span style="color: #BB0000;">0.270</span>   0.166  count     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>         1.13   0.464  -<span style="color: #BB0000;">0.299</span>   0.205  count     </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>         1.06   0.519  -<span style="color: #BB0000;">0.323</span>   0.294  count     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>        -<span style="color: #BB0000;">1.19</span>   0.081<span style="text-decoration: underline;">4</span>  0.500  -<span style="color: #BB0000;">0.262</span>  zero      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>        -<span style="color: #BB0000;">1.19</span>   0.081<span style="text-decoration: underline;">5</span>  0.500  -<span style="color: #BB0000;">0.262</span>  zero      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>        -<span style="color: #BB0000;">1.20</span>   0.108   0.491  -<span style="color: #BB0000;">0.689</span>  zero      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>        -<span style="color: #BB0000;">1.07</span>   0.203   0.541  -<span style="color: #BB0000;">0.539</span>  zero      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>        -<span style="color: #BB0000;">1.36</span>   0.273   0.666  -<span style="color: #BB0000;">0.272</span>  zero      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>        -<span style="color: #BB0000;">1.16</span>   0.123   0.528  -<span style="color: #BB0000;">0.460</span>  zero      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span>        -<span style="color: #BB0000;">2.99</span>   0.569   0.062<span style="text-decoration: underline;">6</span>  0.558  evi       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span>        -<span style="color: #BB0000;">3.68</span>   0.635  -<span style="color: #BB0000;">0.029</span><span style="color: #BB0000; text-decoration: underline;">7</span>  1.04   evi       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span>        -<span style="color: #BB0000;">2.99</span>   0.569   0.062<span style="text-decoration: underline;">7</span>  0.558  evi       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span>        -<span style="color: #BB0000;">3.68</span>   0.635  -<span style="color: #BB0000;">0.029</span><span style="color: #BB0000; text-decoration: underline;">8</span>  1.04   evi       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">13</span>        -<span style="color: #BB0000;">3.32</span>   0.910   0.250   0.726  evi       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">14</span>        -<span style="color: #BB0000;">2.99</span>   0.633   0.181   0.731  evi       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">15</span>        -<span style="color: #BB0000;">2.93</span>   0.570   0.323   0.238  evi       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span>         1.03  -<span style="color: #BB0000;">0.240</span>   0.459  -<span style="color: #BB0000;">0.136</span>  pareto    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span>         1.25  -<span style="color: #BB0000;">0.417</span>   0.480  -<span style="color: #BB0000;">0.465</span>  pareto    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">18</span>         0.890 -<span style="color: #BB0000;">0.378</span>   0.418  -<span style="color: #BB0000;">0.032</span><span style="color: #BB0000; text-decoration: underline;">0</span> pareto    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">19</span>         1.16  -<span style="color: #BB0000;">0.277</span>   0.365  -<span style="color: #BB0000;">0.317</span>  pareto    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">20</span>         0.981 -<span style="color: #BB0000;">0.152</span>   0.273  -<span style="color: #BB0000;">0.435</span>  pareto    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">16</span>         1.01  -<span style="color: #BB0000;">0.237</span>   0.449  -<span style="color: #BB0000;">0.134</span>  pareto    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">17</span>         1.22  -<span style="color: #BB0000;">0.409</span>   0.469  -<span style="color: #BB0000;">0.453</span>  pareto    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">18</span>         0.874 -<span style="color: #BB0000;">0.377</span>   0.409  -<span style="color: #BB0000;">0.027</span><span style="color: #BB0000; text-decoration: underline;">4</span> pareto    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">19</span>         1.13  -<span style="color: #BB0000;">0.273</span>   0.357  -<span style="color: #BB0000;">0.304</span>  pareto    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">20</span>         0.960 -<span style="color: #BB0000;">0.151</span>   0.268  -<span style="color: #BB0000;">0.425</span>  pareto    </span>
 <span class="r-in"><span><span class="co"># The competitors of compare_models(), from the same fit.</span></span></span>
 <span class="r-in"><span><span class="co"># init_theta starts glm.nb() near its estimate (about 0.29) rather than</span></span></span>
 <span class="r-in"><span><span class="co"># from a Poisson fit, which need not converge on every resample.</span></span></span>

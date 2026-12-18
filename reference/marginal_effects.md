@@ -233,8 +233,8 @@ marginal_effects(model, variables = c("x1", "g"))
 #> # A tibble: 3 × 7
 #>   variable contrast type     estimate std.error conf.low conf.high
 #>   <chr>    <chr>    <chr>       <dbl>     <dbl>    <dbl>     <dbl>
-#> 1 x1       dydx     harmonic    4.19      0.639    3.63       5.32
-#> 2 g        b - a    harmonic    2.47      1.18    -0.290      3.20
-#> 3 g        c - a    harmonic    0.546     0.741   -0.530      1.82
+#> 1 x1       dydx     harmonic    4.21      0.637    3.64       5.32
+#> 2 g        b - a    harmonic    2.46      1.18    -0.304      3.19
+#> 3 g        c - a    harmonic    0.534     0.741   -0.550      1.80
 # }
 ```

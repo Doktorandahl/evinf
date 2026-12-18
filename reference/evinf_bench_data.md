@@ -14,7 +14,9 @@ evinf_bench_data(
   model = c("evzinb", "evinb"),
   scenario = c("bench", "example"),
   params = NULL,
-  latent = FALSE
+  latent = FALSE,
+  ev = c("pareto", "gpd"),
+  scale = NULL
 )
 ```
 
@@ -56,6 +58,25 @@ evinf_bench_data(
 
   If `TRUE`, add a column `state` with each observation's true latent
   state (`"zero"`, `"count"` or `"evi"`).
+
+- ev:
+
+  The extreme-value state's distribution: `"pareto"` (the default; the
+  data are exactly those of earlier versions) or `"gpd"`, a discretised
+  generalized Pareto with the same threshold \\C\\ and shape, and scale
+  \\\kappa = C \exp(x'\delta)\\ (see
+  [`evinf_family()`](evinf_family.md)). The draws use the same random
+  numbers as the Pareto ones, so at \\\delta = 0\\ the two data sets are
+  identical.
+
+- scale:
+
+  The scale coefficients \\\delta\\ of `ev = "gpd"`: `NULL` for the
+  default \\\delta\\, `(Intercept)` 0.5 and `x2` 0.4 (so \\\kappa / C\\
+  has median about 1.65 and varies with a covariate the Pareto shape
+  does not use), or a numeric vector named from `"(Intercept)"`, `"x1"`,
+  `"x2"`, `"x3"`, overriding the coefficients it names. Ignored for
+  `ev = "pareto"`.
 
 ## Value
 
@@ -113,6 +134,8 @@ all.equal(evinf_bench_data(1000, seed = 1, scenario = "example"),
 # A heavier tail:
 d2 <- evinf_bench_data(500, scenario = "example",
                        params = list(beta_pl = c("(Intercept)" = 0)))
+# A generalized Pareto tail (scale varying with x2):
+d3 <- evinf_bench_data(500, seed = 2, ev = "gpd")
 # \donttest{
 m <- evzinb(y ~ x1 + x2 + x3, data = d, bootstrap = FALSE)
 #> evinf: using a data-driven candidate range for C_EV: [4, 26]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.

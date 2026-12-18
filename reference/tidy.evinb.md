@@ -66,7 +66,13 @@ tidy(
   The bootstrap interval for `confint = "bootstrapped"`: `"percentile"`
   (the default), `"basic"`, `"normal"` or `"bc"`; see
   [`confint.evzinb`](confint.evzinb.md) for what each assumes.
-  Bootstrapped p-values are unaffected.
+  Bootstrapped p-values are unaffected. In the package's simulations
+  (rounds 13j to 15b), percentile intervals undercovered the
+  Pareto-shape and GPD-scale intercepts (about 0.83–0.89, against 90%
+  intervals in 13j and 95% in 14–15b; for a gpd fit at \\n = 2000\\,
+  about 96 extreme-value-state observations, 0.835 and 0.87), and
+  `"normal"` came closer to nominal there (0.955 and 0.965); see
+  [`evinf_family`](evinf_family.md), section "When to use `ev = "gpd"`".
 
 - approx_t_value:
 
@@ -134,11 +140,11 @@ tidy(model)
 #>  4 evi     x3             0.549    0.268       2.05     0.2
 #>  5 count   (Intercept)    1.12     0.0452     24.7      0.2
 #>  6 count   x1             0.505    0.0174     29.1      0.2
-#>  7 count   x2            -0.333    0.0355     -9.36     0.2
+#>  7 count   x2            -0.333    0.0356     -9.36     0.2
 #>  8 count   x3             0.239    0.0591      4.05     0.2
-#>  9 pareto  (Intercept)    1.11     0.152       7.31     0.2
-#> 10 pareto  x1            -0.238    0.110      -2.17     0.2
-#> 11 pareto  x2             0.425    0.102       4.18     0.2
-#> 12 pareto  x3            -0.264    0.187      -1.41     0.2
+#>  9 pareto  (Intercept)    1.08     0.145       7.49     0.2
+#> 10 pareto  x1            -0.234    0.108      -2.16     0.2
+#> 11 pareto  x2             0.417    0.0986      4.23     0.2
+#> 12 pareto  x3            -0.258    0.182      -1.42     0.2
 # }
 ```

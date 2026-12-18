@@ -21,8 +21,10 @@ coef(object, component = "all", ...)
 - component:
 
   One of `"all"` (the default), `"count"`, `"zero"`, `"evi"`,
-  `"pareto"`. Deprecated aliases `"nb"`, `"zi"`, `"evinf"` are accepted,
-  with a warning; they will be removed in a future release.
+  `"pareto"`, and for an `evinf_family(ev = "gpd")` fit `"scale"` (the
+  coefficients of \\\log(\kappa / C\_{EV})\\, named `scale_<term>`).
+  Deprecated aliases `"nb"`, `"zi"`, `"evinf"` are accepted, with a
+  warning; they will be removed in a future release.
 
 - ...:
 

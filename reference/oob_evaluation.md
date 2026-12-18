@@ -67,6 +67,6 @@ model <- evzinb(y ~ x1 + x2 + x3, data = sim_evzinb, n_bootstraps = 5,
                                                        max.diff.par = 0.01))
 #> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.
 oob_evaluation(model)
-#> [1] 1.400469 1.410389 1.408082 1.444934 1.390021
+#> [1] 1.401885 1.411645 1.409104 1.446685 1.391506
 # }
 ```

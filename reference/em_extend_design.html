@@ -17,7 +17,7 @@ none was given."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,10 @@ intercept column, or <code>NULL</code>) and optionally <code>offset.nb</code>,
   (the extended numeric matrices), <code>offset</code>, <code>offset_zc</code>,
   <code>offset_pl_mult</code> (length-<code>n</code> numeric, zero when not supplied),
   <code>weights</code> (length-<code>n</code> numeric, one when not supplied) and
-  <code>has_weights</code> (logical, <code>FALSE</code> when not supplied).</p>
+  <code>has_weights</code> (logical, <code>FALSE</code> when not supplied). For an
+  <code>ev = "gpd"</code> fit (round14 A2: <code>x_obj$X.Scale</code> present) also
+  <code>sc</code>, the extended scale design, and <code>offset_sc</code>; both are
+  <code>NULL</code> otherwise.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

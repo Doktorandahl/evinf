@@ -23,12 +23,13 @@ evinf_control(
   no.m.bfgs.steps.multinomial = 3,
   no.m.bfgs.steps.nb = 3,
   no.m.bfgs.steps.pl = 3,
-  pdf.pl.type = c("approx", "exact"),
+  pdf.pl.type = c("exact", "approx"),
   eta.int = c(-1, 1),
   init.Beta.multinom.ZC = NULL,
   init.Beta.multinom.PL = NULL,
   init.Beta.NB = NULL,
   init.Beta.PL = NULL,
+  init.Beta.Scale = NULL,
   init.Alpha.NB = 0.01,
   init.C = NULL,
   alpha_floor = 0.001,
@@ -49,7 +50,9 @@ evinf_control(
   convergence = c("param_abs", "loglik_rel"),
   loglik_rel_tol = 1e-08,
   scaled_every = 100L,
-  scaled_tol = 0.01
+  scaled_tol = 0.01,
+  kappa_floor = 0.1,
+  kappa_ceiling = 1000
 )
 ```
 
@@ -108,23 +111,27 @@ evinf_control(
 - pdf.pl.type:
 
   Which Pareto-block derivatives the M-step uses for \\\beta\_{PL}\\:
-  `"approx"` (the default) uses the gradient/Hessian of the *continuous*
-  Pareto log-density; `"exact"` uses the gradient/Hessian of the
-  *discretised* Pareto log-pmf that the likelihood itself always uses
-  (this only changes the Newton step taken each M-step, not what is
-  being maximised). The two typically converge to nearly the same
-  estimates; `"exact"` can help when `"approx"`'s steps are poorly
-  scaled for a heavy-tailed fit.
+  `"exact"` (the default since evinf 1.1.0) uses the gradient/Hessian of
+  the *discretised* Pareto log-pmf that the likelihood itself always
+  uses; `"approx"` (the default before) uses the gradient/Hessian of the
+  *continuous* Pareto log-density. This only changes the Newton step
+  taken each M-step, not what is being maximised, but `"approx"`'s steps
+  aim at the continuous MLE, so its fits stop short of the discrete one:
+  in simulation they reach a slightly lower log-likelihood and add about
+  +0.02 to the upward small-sample bias of the Pareto intercept (round
+  13j, Part D). `"approx"` is kept to reproduce earlier fits.
 
 - eta.int:
 
   Interval for the eta line search, a numeric vector of length 2.
 
 - init.Beta.multinom.ZC, init.Beta.multinom.PL, init.Beta.NB,
-  init.Beta.PL:
+  init.Beta.PL, init.Beta.Scale:
 
   Optional starting values for the component coefficient vectors (`NULL`
-  starts at zero).
+  starts at zero). `init.Beta.Scale` is the scale block of an
+  `evinf_family(ev = "gpd")` fit (round 14), whose zero start is the
+  Pareto model; it is ignored for `ev = "pareto"`.
 
 - init.Alpha.NB:
 
@@ -255,16 +262,22 @@ evinf_control(
   other parameter held fixed), and the best `c_profile_refine`
   candidates of each are evaluated exactly too, in order away from the
   better of their two coarse neighbours, each started from the fit
-  before it; so is the ascent's own \\C\_{EV}\\. These fixed-\\C\_{EV}\\
-  fits stop at `max.diff.par`; the best three are then re-fitted at
-  `max.diff.par / 10`, each from its own fit, so that a near-tie between
-  them is not decided by where each EM happened to stop. The full fit
-  starts from the best point found. The candidates run in parallel
-  through the active future plan, unless the ascent was quick (see
-  `c_profile_parallel_min`). The exact profile is stored on the model
-  (see [`c_profile()`](c_profile.md)). Bootstrap replicates run the
-  ascent from the full-sample estimates by default, not the whole
-  search, to keep their cost bounded (see `c_boot_search`). With
+  before it; so is the ascent's own \\C\_{EV}\\. For an
+  `evinf_family(ev = "gpd")` fit, so is the \\C\_{EV}\\ of the Pareto
+  anchor (round 15): an ascent of the `ev = "pareto"` model, whose
+  \\C\_{EV}\\ is fitted from its estimates with the scale free, so that
+  the search never ends below the Pareto ascent. If the anchor's ascent
+  fails, the search runs without it and the fit records
+  `$pareto_anchor_failed = TRUE`; a `verbose` fit says so (round 15b).
+  These fixed-\\C\_{EV}\\ fits stop at `max.diff.par`; the best three
+  are then re-fitted at `max.diff.par / 10`, each from its own fit, so
+  that a near-tie between them is not decided by where each EM happened
+  to stop. The full fit starts from the best point found. The candidates
+  run in parallel through the active future plan, unless the ascent was
+  quick (see `c_profile_parallel_min`). The exact profile is stored on
+  the model (see [`c_profile()`](c_profile.md)). Bootstrap replicates
+  run the ascent from the full-sample estimates by default, not the
+  whole search, to keep their cost bounded (see `c_boot_search`). With
   `n_starts > 1` the profile search runs from the default start; each
   perturbed start jitters the coefficients it found, at the \\C\_{EV}\\
   it chose, and reruns its final fit (see `n_starts`).
@@ -372,6 +385,49 @@ evinf_control(
   fallback off; with `max.diff.par = 0.01` that is the rule before round
   13j.
 
+- kappa_floor:
+
+  For `evinf_family(ev = "gpd")` fits (round 14): the smallest scale the
+  extreme-value state may take, as a share of \\C\_{EV}\\: every
+  exceedance's \\\kappa_i \ge\\ `kappa_floor` \\\times C\_{EV}\\, where
+  the exceedances are the observations with \\y_i \ge C\_{EV}\\ (in a
+  bootstrap replicate, the resample's, counted with their multiplicity),
+  the only ones with extreme-value-state likelihood. A number in \\(0,
+  1\]\\, default 0.1. As \\\kappa \to 0\\ the generalized Pareto puts
+  all its mass at \\C\_{EV}\\, so on data with a spike (heaping) at one
+  value the likelihood can be raised without bound by letting \\\kappa\\
+  collapse there; the floor rules that out. At \\C\_{EV} = 50\\ and
+  \\\alpha = 1\\ it caps the EV state's mass at \\C\_{EV}\\ at about
+  0.17. The M-step never steps below it, and a fit that ends within 1%
+  of it records `$kappa_at_floor = TRUE`. Observations below \\C\_{EV}\\
+  are not bounded: their \\\kappa_i\\ never enters the likelihood, and
+  bounding it would let the covariate values of rows the extreme-value
+  state does not see truncate the scale coefficients (round 15b; until
+  then every row was bounded).
+  [`predict()`](https://rdrr.io/r/stats/predict.html) does not clamp
+  them, and [`check_evinf()`](check_evinf.md) counts those outside the
+  bounds. Ignored for `ev = "pareto"`.
+
+- kappa_ceiling:
+
+  For `evinf_family(ev = "gpd")` fits (round 15): the largest scale the
+  extreme-value state may take, as a multiple of \\C\_{EV}\\: every
+  exceedance's \\\kappa_i \le\\ `kappa_ceiling` \\\times C\_{EV}\\. A
+  number in \\(1, \infty\]\\, default 1000; `Inf` disables it. As
+  \\\kappa \to \infty\\ with \\\alpha / \kappa\\ held fixed, the
+  generalized Pareto tends to a geometric (exponential) tail, which the
+  \\(\alpha, \kappa)\\ parametrisation reaches only as a limit. On a
+  light tail, or with few exceedances, the likelihood keeps rising
+  toward that limit, and without a ceiling the fit drifts there (both
+  coefficients growing without bound) until `max.no.em.steps`. The
+  ceiling stops it near the limit instead. Like the floor it binds on
+  the exceedances only, and the M-step never steps above it. A fit that
+  ends within 1% of it records `$kappa_at_ceiling = TRUE`; such a fit,
+  or bootstrap replicate, is converged and usable, not degenerate: its
+  EV tail is close to geometric. (A reparametrisation in \\(\alpha /
+  \kappa, 1 / \alpha)\\, which contains the limit, is deferred.) Ignored
+  for `ev = "pareto"`.
+
 ## Value
 
 A list of class `"evinf_control"`.
@@ -399,7 +455,7 @@ evinf_control(max.no.em.steps = 300, c.lim = c(20, 500))
 #>   max.no.em.steps.warmup   5
 #>   c.lim                    20, 500
 #>   prune.c.range            FALSE
-#>   pdf.pl.type              approx
+#>   pdf.pl.type              exact
 #>   init.Alpha.NB            0.01
 #>   init.C                   NULL (data-driven)
 #>   c_search                 profile

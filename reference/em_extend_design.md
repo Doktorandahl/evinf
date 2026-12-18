@@ -31,7 +31,9 @@ em_extend_design(x_obj, n)
 A list with elements `zc`, `pl_mult`, `nb`, `pl` (the extended numeric
 matrices), `offset`, `offset_zc`, `offset_pl_mult` (length-`n` numeric,
 zero when not supplied), `weights` (length-`n` numeric, one when not
-supplied) and `has_weights` (logical, `FALSE` when not supplied).
+supplied) and `has_weights` (logical, `FALSE` when not supplied). For an
+`ev = "gpd"` fit (round14 A2: `x_obj$X.Scale` present) also `sc`, the
+extended scale design, and `offset_sc`; both are `NULL` otherwise.
 
 ## See also
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@
 <span>  <span class="va">object</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"harmonic"</span>, <span class="st">"explog"</span>, <span class="st">"counts"</span>, <span class="st">"pareto_alpha"</span>, <span class="st">"evinf"</span>, <span class="st">"count_state"</span>,</span>
-<span>    <span class="st">"states"</span>, <span class="st">"all"</span>, <span class="st">"quantile"</span>, <span class="st">"distribution"</span>, <span class="st">"exceedance"</span>, <span class="st">"draws"</span><span class="op">)</span>,</span>
+<span>    <span class="st">"states"</span>, <span class="st">"all"</span>, <span class="st">"quantile"</span>, <span class="st">"distribution"</span>, <span class="st">"exceedance"</span>, <span class="st">"draws"</span>, <span class="st">"ev_params"</span><span class="op">)</span>,</span>
 <span>  pred <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"original"</span>, <span class="st">"bootstrap_median"</span>, <span class="st">"bootstrap_mean"</span><span class="op">)</span>,</span>
 <span>  quantile <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  confint <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -80,7 +80,7 @@
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Character string, 'harmonic' for the harmonic mean and 'explog' for exponentiated expected log, 'counts' for predicted count of the negative binomial component, 'pareto_alpha' for the predicted pareto alpha value, 'states' for the predicted component states (prior), 'count_state' for predicted probability of the count state, 'evinf' for predicted probability of the pareto state, 'all' for all predicted values, 'quantile' for quantile prediction (scalar or vector, see `quantile`), 'distribution' for the full predictive distribution, 'exceedance' for exceedance probabilities (see `threshold`), and 'draws' for predictive draws (see `n_draws`).</p></dd>
+<dd><p>Character string, 'harmonic' for the harmonic mean and 'explog' for exponentiated expected log, 'counts' for predicted count of the negative binomial component, 'pareto_alpha' for the predicted pareto alpha value, 'states' for the predicted component states (prior), 'count_state' for predicted probability of the count state, 'evinf' for predicted probability of the pareto state, 'all' for all predicted values, 'quantile' for quantile prediction (scalar or vector, see `quantile`), 'distribution' for the full predictive distribution, 'exceedance' for exceedance probabilities (see `threshold`), 'draws' for predictive draws (see `n_draws`), and 'ev_params' for the EV state's parameters per row: the tail index `alpha`, the GPD scale `kappa` (`C_EV` for an `ev = "pareto"` fit), `kappa_ratio` (`kappa / C_EV`), and the shape `xi = 1/alpha` and scale `sigma = kappa/alpha` of the exceedances `Y - C_EV` in the usual EVT parametrisation.</p></dd>
 
 
 <dt id="arg-pred">pred<a class="anchor" aria-label="anchor" href="#arg-pred"></a></dt>
@@ -155,7 +155,7 @@ restored on exit.</p></dd>
 
 
 <dt id="arg-keep">keep<a class="anchor" aria-label="anchor" href="#arg-keep"></a></dt>
-<dd><p>(round10 H.6) Optional character vector of `newdata` column names to carry into the result (a join key for panel data); supported for `type` in `'quantile'` (vector), `'distribution'` (`format = 'long'`), `'exceedance'` and `'draws'`.</p></dd>
+<dd><p>(round10 H.6) Optional character vector of `newdata` column names to carry into the result (a join key for panel data); supported for `type` in `'quantile'` (vector), `'distribution'` (`format = 'long'`), `'exceedance'`, `'draws'` and `'ev_params'`.</p></dd>
 
 
 <dt id="arg-clamp-alpha-pl">clamp_alpha_pl<a class="anchor" aria-label="anchor" href="#arg-clamp-alpha-pl"></a></dt>
@@ -168,7 +168,7 @@ restored on exit.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A vector of predicted values for type 'harmonic', 'explog', 'counts', 'pareto_alpha','evinf', 'count_state', and 'quantile' (scalar), or a tibble for type 'states', 'all', 'quantile' (vector), 'distribution' (`format = 'long'`), 'exceedance', 'draws', or if confint=T; a matrix for 'distribution' with `format = 'matrix'`.</p>
+    <p>A vector of predicted values for type 'harmonic', 'explog', 'counts', 'pareto_alpha','evinf', 'count_state', and 'quantile' (scalar), or a tibble for type 'states', 'all', 'quantile' (vector), 'distribution' (`format = 'long'`), 'exceedance', 'draws', 'ev_params', or if confint=T; a matrix for 'distribution' with `format = 'matrix'`.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -180,6 +180,17 @@ restored on exit.</p></dd>
   closed-form approximation to the corresponding discretised-Pareto moments;
   this keeps existing point predictions unchanged but means they are not
   computed from exactly the same distribution as the rest of the model.</p>
+<p>For an <code>evinf_family(ev = "gpd")</code> fit every one of these uses the
+  discretised generalized Pareto instead, at the fitted per-row scale
+  \(\kappa_i\), under the same convention: the distribution, quantile,
+  exceedance, draw and residual computations are exact for the discretised
+  GPD, and <code>'harmonic'</code> and <code>'explog'</code> are the harmonic and
+  geometric means of the continuous GPD, \(Y = C + \kappa (e^T - 1)\)
+  with \(T \sim\) Exp(\(\alpha_{PL}\)). These have no closed form; they
+  are the Pareto's closed forms plus a correction integrated by
+  Gauss-Legendre quadrature (relative error below 1e-10), and equal the
+  Pareto's exactly at \(\kappa_i = C\). <code>clamp_alpha_pl</code> and the
+  <code>alpha_pl_floor</code> apply to \(\alpha_{PL}\) as for a Pareto fit.</p>
 <p><code>type = 'explog'</code> is \(C \cdot \exp(1/\alpha_{PL})\), which grows
   explosively as the fitted Pareto shape \(\alpha_{PL}\) approaches 0.
   Unlike <code>'harmonic'</code> and <code>'quantile'</code>, this path is exempt from
@@ -250,178 +261,202 @@ fixed plan.</p>
 <span class="r-in"><span>                                                      max.diff.par <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [3, 157]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    [1]  3.254296  8.261961  3.984564 14.018250 10.146738  4.813136 10.234157</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    [8] 18.713483  9.904729  4.024980 22.671778  7.282534  7.714412  2.893608</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [15] 10.397867  8.353326  6.109452 12.545735 11.103714  6.454925 10.187736</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [22]  8.024481  5.207352  2.214771 11.758685 10.042159  6.115185  3.057015</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [29]  7.864282 10.110269 20.692798  8.350846  8.071037  8.378906  2.123569</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [36]  4.037070  6.800241  4.749865 13.814654 13.353444  4.688577  6.893066</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [43] 10.067943  9.168301  2.920005  4.848587  9.559765 13.116124  7.330268</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [50] 14.029516  7.019452  3.710937  8.205163  2.151731 11.825480 28.272175</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [57]  3.786319  3.352416 10.041673  5.486668 36.949511  7.056806  7.306564</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [64]  9.648958  4.740407  9.004909  1.999625 19.066560 10.491427 19.724427</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [71] 10.115385  6.205827 12.381684  3.042774  2.084590  7.883176  5.902007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [78] 11.797230  8.159594  3.941840  3.520863  5.246496 16.238214  2.151620</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [85]  7.921213 11.318939  9.056887  4.970907  6.326110  6.365476  5.017841</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [92] 15.929424 11.788933  8.487139 22.148707 17.477823  3.169209  5.181012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [99]  4.499508  5.936411  5.520403 10.410337  2.632881  6.371188  3.640259</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [106] 22.790475 10.219903 11.677007  7.060809 14.061229  3.748363  3.790695</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [113] 12.515484  5.212853  6.463812  6.027212  7.824388  5.102254 11.501931</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [120]  6.959658  6.220434 20.184541  5.566145  5.505037  4.449900 10.768273</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [127]  5.513976  9.251177  4.187128  7.417021  7.417023  4.693616  8.935312</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [134]  4.300448  9.857067  1.859323  5.847282  6.463454  4.809124  9.015586</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [141]  2.342436 16.230979  2.724658  5.476547  2.515891  5.701791 22.511000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [148]  6.005279  2.263110  2.337622 15.582585  8.449367  4.102966  4.018544</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [155]  3.489189  5.392134 15.138669  5.823956  3.592835 28.282777  8.126282</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [162]  6.500428 10.343802 14.768856 11.433379 25.985172  4.268859  3.732448</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [169]  9.433974 10.166602 23.197740  6.460368  6.815425  4.404175  3.959422</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [176]  4.632983  9.423324 25.596833 12.258333 17.772966  2.041654 15.265932</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [183] 10.026613  3.756219  6.849329  4.026221 12.627736  3.677873  3.401521</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [190]  3.706698  4.292740 11.416073  6.366798  7.896401  3.988343  3.140316</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [197] 19.931274  4.812950  9.803649  7.339613  9.610373 12.538257 20.579965</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [204] 10.254857  1.862216 21.503642 12.951500 12.017912  7.587310  9.873633</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [211]  6.919288  9.412849  6.364009  3.812012  8.651856 18.634508  3.900050</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [218]  2.773511  7.369353  5.169655  2.193676  4.545382  5.547198  6.839206</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [225]  3.816302 15.452205  7.654043  2.154956  4.941802  9.940384  3.250300</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [232]  1.282479  5.339561  8.584822  6.572081  7.109518  7.652939  2.522935</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [239] 17.026126 11.260127  8.421944  8.333021  8.432462  5.783372 21.380896</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [246]  2.619474  5.138576  7.314959  7.851511 13.001762  9.017486  9.541255</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [253]  4.227094  4.035720 14.743277 18.146044  1.197502  7.861607 10.150775</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [260]  5.576392 10.564248  7.694580  5.574072 15.827624 16.625328  6.546920</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [267]  3.920387  3.006562  7.868889  3.942334  4.143426  6.397129  2.680982</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [274] 46.587250  4.916433 14.495832  1.349857  7.966538  2.503473  9.838710</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [281]  9.588403  3.899336 10.010371  4.475890  5.713594  4.595523  5.403776</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [288]  8.522591  9.374162 14.626521  3.772096 10.584028  9.119622  1.981012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [295] 19.120094  6.080652  9.878107 14.131150  5.782492  4.207198  9.061138</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [302]  2.462863 31.921223  8.154460 12.565906 20.173582 10.252336 14.167080</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [309]  4.881249  6.206680 11.363610  7.701351  4.068181  3.630462  5.453893</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [316] 11.089930  4.277779  4.432205  3.394175 10.018275 12.897941 18.793058</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [323]  9.161644  2.449423  7.060878  8.167705  5.912456 10.627890  6.924218</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [330] 14.555613  5.060092  3.701299  6.918819 13.918151  4.887136  8.238174</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [337] 18.138141  5.003775  6.739945  6.074182 19.260334  4.564332  7.095827</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [344]  4.136688  1.159165  3.022413 17.633743  5.731448  9.143762 31.021477</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [351] 27.227185 11.508564  6.915056  4.519478 26.646747 12.685240  5.029853</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [358]  5.893047  1.701647  5.739840  1.496249 15.523015  7.343329  7.416796</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [365]  4.100747  8.993623 10.234861 15.136685  6.017768  3.864640  6.361617</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [372]  6.886823  2.978018  4.808602  3.573870  5.325838  5.190991  5.156720</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [379]  4.422671 24.639984 14.848202 20.253840  5.340816  7.011091 10.283986</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [386]  8.144533  1.789249  8.038879  2.159884  3.564646 23.133715 13.020680</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [393] 16.041637  9.141480  7.918243  3.133804 26.033449  7.808760  5.310506</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [400]  8.474469 13.703254 16.784408  6.030614  7.462680  4.803789  7.741480</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [407]  4.208072  9.079502 18.425772  4.142500  5.805726 12.266744 11.856856</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [414]  4.764584  4.359007 11.727514 10.142636  4.120049  1.951851 13.270976</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [421] 11.620092  3.440067  4.324397  1.480942 10.289539 15.111760  2.601007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [428]  5.037040  6.167778  3.530969  1.858004 10.209367  1.689784  7.357229</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [435]  7.180506  4.904250  7.700423  8.333676  4.818937 10.601040  6.263721</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [442] 32.619602  5.815285 13.272011  8.056536  1.764497  3.206037  8.077100</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [449]  9.377972  2.097430 11.082906  5.715441  3.505805  2.102818  3.360668</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [456]  6.312016  7.268660  1.283498  4.124866  6.443131  6.603530 27.718101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [463] 10.957554  9.052969  6.464361  8.343668  4.259734  7.166544 21.275822</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [470] 19.451075  4.686829  3.886698 11.298047  8.486664 11.059969  4.106081</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [477]  5.698644  6.581458 20.159059  5.735633  4.986660  4.445775  6.033255</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [484]  4.411536 29.886247 32.299901  4.497904  2.908225  2.899076 10.823412</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [491]  4.035163 34.321849  5.162347  5.144729 39.000401  4.158545  7.145842</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [498]  3.538845  8.649424  3.932318  7.923762  5.529317  2.383438  6.654066</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [505]  9.366506 22.434524  2.124963  4.025342 11.341343  2.583236  1.901762</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [512]  4.902711  3.976969  8.379291  6.540705  6.643387  6.638070  6.137125</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [519]  6.835901  9.370874  7.670606  9.540357  2.549924 11.523211  9.249520</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [526]  2.201306  7.560296 11.734458 13.621771  7.652728  3.946384 15.001522</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [533] 16.249915  5.558071 12.728773  5.631405  6.923995 15.336228 12.031017</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [540]  4.002986  3.953819 10.649300  7.944515  7.406792 18.785651  5.362735</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [547]  3.493336  8.362596  1.977548  6.570771  7.932159  4.816592  2.364541</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [554]  4.170703 12.672038  3.293393  1.623374  8.926129  7.275738  6.570909</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [561]  3.826376  8.593373 13.170492  3.530303  6.553183 23.273408  5.975856</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [568]  7.160658  3.286789 15.182979  3.015049 14.312045 13.056076  5.894767</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [575] 16.281962 16.564669 10.315159 17.384172  1.818943  2.601459  4.625892</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [582]  8.140490 20.804694 18.085928  6.790089 12.566668 10.533194 10.344537</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [589]  6.627508  5.265974  7.723312  5.998171 19.020846  3.825495  2.210651</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [596] 10.657985  4.256836  7.902032 24.492773  3.506449  4.289949 20.663431</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [603] 13.327545 11.149182  5.274666  3.693358  2.157924  6.684032 26.241418</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [610]  5.979264  8.437294 15.962937  6.166715  4.565728 25.365811  3.619685</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [617]  5.027031  2.258056  7.275868  3.942108  7.049869  1.866047 26.587107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [624] 26.181817 13.020315  5.749789 11.312440  7.568994 10.073148 19.126943</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [631]  4.087768  5.935000  2.819558  6.937887  4.123845  3.391692  7.496589</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [638] 11.454211  4.446592 14.175460  1.112858  4.311576  8.410572  3.342571</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [645]  4.747293  2.490550  8.652369  3.236661  3.608235  4.445896  5.800285</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [652]  3.713330 25.839658  4.253180  9.696716  1.271429  9.077743 13.032709</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [659]  4.102800  7.847575  9.810023 15.647016  5.448681  2.975304  3.685487</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [666]  6.140716  4.833847  8.926410  5.193364 18.527234  3.097286  9.602383</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [673]  7.384968  2.563063 13.354037  2.295623  4.299313  3.031029  5.410020</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [680]  4.002515 16.310433  3.471370  8.978005  5.323180  2.848165  6.173917</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [687]  5.914374 10.828048 12.438109  4.344731 18.158773  9.371486  2.768639</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [694]  2.764191 11.397884  6.793721  2.967842 16.965720 10.923655  7.988509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [701]  4.563547 18.977557 12.489628  6.873664  3.530038  3.988680  2.201230</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [708]  4.402672 24.995927 21.004998 18.391648 13.649859  4.280183  2.125217</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [715]  7.772043  1.548765  6.987299 18.699890 10.241730 17.251985  9.651698</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [722]  4.706243 13.196487  7.730534  4.897149 11.835402  1.808718 13.012153</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [729]  7.568663  5.867956  5.356905 10.537292  3.777573  4.046282  9.966182</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [736]  6.862364 11.997262  8.603908 17.300790  9.982056  1.160141  3.244183</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [743] 11.752671  7.578951  4.276980  3.674965 18.107216  4.402702 17.256466</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [750] 16.794855  3.295692  4.964095  4.070985 13.427619  2.323282  2.042694</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [757] 34.959003 17.105444 22.213063  3.230747  5.516901 11.114060  2.880414</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [764]  7.528302  5.420018 15.880218 11.202203 16.743374  8.269650  4.036237</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [771] 11.181743  3.155911 16.059195 11.618629  7.739015  5.052904 10.955357</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [778]  8.890208  7.837455 18.449245  6.545112 22.091383  5.426114  7.057832</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [785] 19.046666  2.312546  7.933817  4.953321  8.173143  5.464527 11.440255</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [792] 17.211712 15.373327 11.959401  7.720024  3.658111  7.338819  2.169701</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [799]  0.991274 19.219797  2.589366  1.693686 15.673011  4.591262  6.040147</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [806]  6.240106  7.932069 13.308912 14.153318  1.865405 10.503447  8.794606</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [813] 12.755638  1.662172  7.208272 15.411326 13.403339  2.853267  3.040636</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [820] 12.060161  4.844136 13.386919  5.933710  5.103607  5.096499  5.822868</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [827]  2.531743 27.485816  3.549979  9.803755  6.957769 27.339596 19.912066</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [834]  5.064349  6.974870 14.933124 24.582785 10.710081  2.799260  3.437125</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [841] 21.535570  2.050311 39.811508  6.410467  3.702048  5.332658 13.682656</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [848]  9.336817  2.095570  6.438611  7.759945 10.264206  2.671118  1.175059</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [855]  7.350196  4.139973  4.245337  3.506017  7.171424  4.188744  9.325063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [862] 15.955158  2.917112 10.398596  6.992544 17.520592  7.145461  2.100793</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [869] 10.309327  5.334977 25.886510  7.342963  5.016889  6.576936  3.950611</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [876] 10.232243 11.254515 19.588811 10.801078  5.622605  3.512991 13.634175</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [883]  6.603908 13.503700 16.048288 14.492899  5.029832 19.532641  4.424982</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [890]  6.471967 11.696478  6.754097 13.507862  6.481439 12.279492  7.709316</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [897]  4.774442 10.329314  2.941498  3.629096  2.479596  9.074497  8.657819</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [904]  2.777400  8.116601  7.692157 15.403844  8.837442 16.586822  4.778592</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [911]  5.620464  4.480039  2.746413  8.087794 15.449219  8.096633  8.633356</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [918]  8.568667  6.786282 18.171457 11.852043 32.643288 10.173633  3.491143</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [925] 11.012159  4.547597  4.684204  7.415679 16.696105  8.594066 12.248054</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [932]  9.676303  4.394951  2.299114 14.752541 19.687007  7.762061  1.852810</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [939]  3.924810  2.716660  6.045628  7.933992 10.130188  9.150725  4.029968</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [946]  9.657624 24.503821 31.315030  5.811243  7.330848 19.101591  5.396138</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [953] 15.499166  9.865773  7.354287  6.168103 12.690805  6.447743  5.359809</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [960]  1.776286  5.403148  7.876190  1.930849 18.373143  3.803684  2.401522</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [967] 28.592608  1.252230 14.201866  5.809359 11.098626 10.504772  4.331410</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [974]  5.466654  1.530835  3.722234  5.570135 13.326231 25.804496  5.986147</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [981] 13.161992 11.183165  5.601149 11.354619  9.791186  8.321293  3.555591</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [988]  6.808585 12.461213 10.748480  3.847802  4.984360  7.077409 11.152485</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [995]  8.083555  4.610635  2.816659  5.012499  1.958143  3.867175</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    [1]  3.2643648  8.2967291  3.9929219 14.0691408 10.1823929  4.8204859</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    [7] 10.2768259 18.7169004  9.9241351  4.0380569 22.7252215  7.3040607</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [13]  7.7261864  2.8985064 10.4356126  8.3801778  6.1249625 12.5681915</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [19] 11.1272129  6.4799121 10.2181366  8.0545536  5.2250272  2.2213493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [25] 11.8031116 10.0609838  6.1283827  3.0669485  7.8792003 10.1501705</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [31] 20.7437834  8.3756613  8.0907747  8.4053525  2.1291303  4.0492193</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [37]  6.8212985  4.7657791 13.8806502 13.3994974  4.7033190  6.9176073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [43] 10.0907473  9.1895697  2.9290853  4.8665028  9.5988184 13.1637628</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [49]  7.3577836 14.0805512  7.0415769  3.7213679  8.2233737  2.1577798</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [55] 11.8732918 28.3463663  3.7986556  3.3597192 10.0873627  5.5012217</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [61] 36.8996838  7.0863146  7.3346010  9.6732450  4.7486175  9.0169214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [67]  2.0037043 19.0812277 10.5170766 19.7959851 10.1578018  6.2211468</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [73] 12.4226589  3.0508814  2.0903953  7.9010518  5.9114771 11.8082351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [79]  8.1911329  3.9524092  3.5315665  5.2613179 16.3018110  2.1566917</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [85]  7.9466193 11.3492642  9.0937621  4.9837627  6.3482450  6.3857300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [91]  5.0376760 15.9971215 11.8243486  8.5144343 22.2170705 17.4780339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [97]  3.1803711  5.2008330  4.5104797  5.9574985  5.5392003 10.4313554</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [103]  2.6407083  6.3893937  3.6503492 22.8785289 10.2428566 11.7017763</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [109]  7.0825705 14.1170626  3.7585915  3.8023630 12.5618833  5.2314754</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [115]  6.4754446  6.0498433  7.8440943  5.1152818 11.5402730  6.9705728</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [121]  6.2402570 20.2379160  5.5794207  5.5189128  4.4651143 10.7890559</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [127]  5.5294115  9.2575022  4.1966603  7.4380890  7.4486771  4.7034839</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [133]  8.9565459  4.3083284  9.8927445  1.8641198  5.8588127  6.4821214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [139]  4.8276618  9.0393739  2.3494366 16.2944818  2.7290023  5.4980470</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [145]  2.5227934  5.7176791 22.5567138  6.0215240  2.2691172  2.3422531</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [151] 15.5910449  8.4768305  4.1160036  4.0260872  3.4988037  5.4030791</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [157] 15.1930165  5.8421696  3.6033432 28.3367998  8.1468323  6.5258905</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [163] 10.3791132 14.8160874 11.4255342 26.0175666  4.2825582  3.7423919</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [169]  9.4524745 10.1964034 23.2635953  6.4774532  6.8389874  4.4194484</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [175]  3.9722113  4.6489993  9.4511901 25.7090988 12.2857884 17.8297972</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [181]  2.0473287 15.3181846 10.0576257  3.7656890  6.8741204  4.0399534</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [187] 12.6754685  3.6870511  3.4125832  3.7145869  4.3071314 11.4496599</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [193]  6.3811395  7.9274868  3.9938580  3.1477002 19.9984408  4.8262462</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [199]  9.8185419  7.3593189  9.6258943 12.5948042 20.5930245 10.2623256</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [205]  1.8674118 21.5988007 12.9931206 12.0564681  7.6171934  9.9176066</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [211]  6.9305214  9.4541140  6.3859734  3.8224202  8.6867483 18.7181785</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [217]  3.9129310  2.7798123  7.3964828  5.1857782  2.1979873  4.5614065</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [223]  5.5657637  6.8615578  3.8289954 15.5115149  7.6740621  2.1597312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [229]  4.9592645  9.9737608  3.2580491  1.2856514  5.3582322  8.6081519</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [235]  6.5859358  7.1377298  7.6779302  2.5295361 17.0770947 11.2741775</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [241]  8.4495643  8.3670667  8.4471546  5.7965834 21.4018171  2.6259586</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [247]  5.1587021  7.3383583  7.8759677 13.0255895  9.0488699  9.5819691</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [253]  4.2416543  4.0492152 14.7756616 18.1936832  1.1999265  7.8865660</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [259] 10.1885490  5.5867519 10.5947403  7.7127293  5.5863386 15.8653179</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [265] 16.6736882  6.5670268  3.9324402  3.0131415  7.8880846  3.9569884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [271]  4.1569915  6.4196742  2.6890700 46.5859234  4.9341601 14.5627279</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [277]  1.3525663  7.9956463  2.5094771  9.8700871  9.6036907  3.9114999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [283] 10.0533712  4.4930917  5.7328517  4.6094203  5.4218622  8.5564722</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [289]  9.4157834 14.6839948  3.7842667 10.6201911  9.1549756  1.9862535</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [295] 19.2101492  6.0988139  9.9039014 14.1871897  5.7979427  4.2203979</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [301]  9.0932431  2.4699503 31.9528691  8.1708728 12.6218126 20.2474998</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [307] 10.2760022 14.1941585  4.8942727  6.2280365 11.3952641  7.7340429</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [313]  4.0799677  3.6405434  5.4699514 11.1235984  4.2891874  4.4472305</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [319]  3.3998451 10.0616121 12.9366421 18.8737235  9.1910399  2.4531386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [325]  7.0847696  8.1889580  5.9358518 10.6536439  6.9337645 14.5880756</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [331]  5.0725505  3.7098409  6.9402489 13.9557744  4.8997069  8.2667904</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [337] 18.1656689  5.0205277  6.7622511  6.0938034 19.2588002  4.5773878</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [343]  7.1145240  4.1499943  1.1617330  3.0326980 17.6626057  5.7447979</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [349]  9.1728297 31.0474848 27.2269641 11.5570440  6.9369303  4.5338915</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [355] 26.6693372 12.7236595  5.0402869  5.9066624  1.7053289  5.7531159</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [361]  1.4984153 15.5496305  7.3562952  7.4348492  4.1147803  9.0170795</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [367] 10.2564428 15.1567512  6.0365789  3.8750507  6.3838562  6.9065830</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [373]  2.9867272  4.8244439  3.5863900  5.3423901  5.2092790  5.1714757</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [379]  4.4373155 24.7124747 14.8850377 20.2796133  5.3544319  7.0282482</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [385] 10.3230390  8.1716795  1.7923966  8.0576335  2.1666790  3.5735217</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [391] 23.1571374 13.0584617 16.0986062  9.1791532  7.9443080  3.1419795</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [397] 26.0651575  7.8400050  5.3278887  8.5064021 13.7681404 16.8454441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [403]  6.0487324  7.4816652  4.8154638  7.7598432  4.2206885  9.0944095</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [409] 18.4430674  4.1519271  5.8285244 12.3109018 11.8903788  4.7816250</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [415]  4.3701064 11.7664676 10.1768716  4.1336489  1.9570379 13.3292547</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [421] 11.6681963  3.4497252  4.3394591  1.4846445 10.3353960 15.1595699</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [427]  2.6055467  5.0537205  6.1847001  3.5408539  1.8614033 10.2526647</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [433]  1.6942008  7.3870551  7.2066587  4.9185104  7.7314937  8.3612778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [439]  4.8375323 10.6493990  6.2851050 32.5422484  5.8312088 13.3246573</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [445]  8.0719284  1.7673212  3.2167895  8.0810352  9.4122589  2.1024286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [451] 11.1120902  5.7342179  3.5151462  2.1077581  3.3706989  6.3284500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [457]  7.2929388  1.2864537  4.1391441  6.4677845  6.6236379 27.8294544</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [463] 10.9989887  9.0757506  6.4795870  8.3804942  4.2689604  7.1933831</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [469] 21.3372736 19.4810985  4.6944538  3.8944242 11.3074708  8.5066655</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [475] 11.1053244  4.1166226  5.7199703  6.6008003 20.1950384  5.7515075</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [481]  4.9988293  4.4578869  6.0532319  4.4241509 30.0123020 32.4240856</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [487]  4.5125752  2.9156690  2.9054740 10.8656710  4.0484906 34.3914516</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [493]  5.1770210  5.1627790 39.1920192  4.1715572  7.1657736  3.5516595</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [499]  8.6664960  3.9404146  7.9557952  5.5414837  2.3899435  6.6690172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [505]  9.4012627 22.5014715  2.1305393  4.0388062 11.3781554  2.5901996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [511]  1.9039277  4.9170753  3.9842579  8.4093547  6.5621978  6.6625955</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [517]  6.6588516  6.1592910  6.8576014  9.4105069  7.6797934  9.5763988</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [523]  2.5575288 11.5458156  9.2726132  2.2057924  7.5863321 11.7709756</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [529] 13.6604945  7.6859410  3.9586121 15.0697002 16.2319130  5.5797913</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [535] 12.7844208  5.6471033  6.9442297 15.4106323 12.0731940  4.0160258</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [541]  3.9659182 10.6841025  7.9677815  7.4200614 18.7923860  5.3784366</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [547]  3.5030742  8.3855514  1.9831176  6.5932139  7.9550233  4.8305749</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [553]  2.3712444  4.1830453 12.7238229  3.3027826  1.6280918  8.9559344</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [559]  7.2923842  6.5896847  3.8384441  8.6201716 13.2132312  3.5408810</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [565]  6.5697222 23.2672480  6.0004471  7.1871743  3.2969050 15.2287471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [571]  3.0227896 14.3216122 13.1065055  5.9160310 16.3154991 16.6085099</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [577] 10.3612107 17.4528623  1.8225388  2.6081958  4.6346375  8.1748751</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [583] 20.8159633 18.1229328  6.8142713 12.6231722 10.5457672 10.3860919</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [589]  6.6496103  5.2826129  7.7442168  6.0119244 19.0890152  3.8393041</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [595]  2.2137025 10.6811937  4.2729708  7.9179805 24.4527232  3.5157126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [601]  4.3028161 20.7325867 13.3576290 11.1916978  5.2894394  3.7062231</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [607]  2.1630965  6.7096718 26.3378312  5.9990062  8.4712657 15.9608778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [613]  6.1893491  4.5743507 25.4634777  3.6314149  5.0398950  2.2621397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [619]  7.2996034  3.9553967  7.0739938  1.8701563 26.6442426 26.2395643</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [625] 13.0630799  5.7592392 11.3630931  7.5918706 10.0820098 19.1908555</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [631]  4.0994162  5.9435316  2.8282334  6.9523588  4.1315431  3.4013897</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [637]  7.5252229 11.4911420  4.4610599 14.2019249  1.1151671  4.3244463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [643]  8.4383754  3.3525424  4.7634373  2.4953279  8.6836658  3.2434957</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [649]  3.6201335  4.4596439  5.8175145  3.7220233 25.9116214  4.2621471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [655]  9.7306318  1.2744923  9.1035649 13.0634576  4.1090289  7.8758872</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [661]  9.8469574 15.6962424  5.4634474  2.9831811  3.6922078  6.1513304</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [667]  4.8425384  8.9523649  5.2109934 18.6051247  3.1040085  9.6424535</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [673]  7.4005085  2.5684180 13.3869246  2.3010842  4.3054834  3.0402468</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [679]  5.4294461  4.0168212 16.3644611  3.4835495  9.0126646  5.3417520</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [685]  2.8554782  6.1955874  5.9212420 10.8580188 12.4904453  4.3584126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [691] 18.1845834  9.3929255  2.7752092  2.7726395 11.4348595  6.8109402</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [697]  2.9714048 16.9719545 10.9722618  8.0080449  4.5811263 19.0343481</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [703] 12.4921884  6.9027493  3.5366621  3.9991192  2.2063181  4.4146495</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [709] 25.0045880 21.0288962 18.4804172 13.6848433  4.2940484  2.1311709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [715]  7.7917146  1.5512752  6.9959838 18.7943581 10.2676195 17.3012441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [721]  9.6693647  4.7232072 13.2559068  7.7581637  4.9108998 11.8493467</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [727]  1.8134675 13.0665436  7.5923353  5.8913072  5.3779656 10.5672930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [733]  3.7843701  4.0607601 10.0067559  6.8817525 12.0510381  8.6095680</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [739] 17.3595319 10.0254810  1.1627322  3.2551803 11.7938982  7.6070750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [745]  4.2916567  3.6857862 18.1435977  4.4191566 17.3079862 16.8463197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [751]  3.3057488  4.9798019  4.0761028 13.4665235  2.3293228  2.0489082</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [757] 34.9623959 17.1470600 22.1891984  3.2405830  5.5332719 11.1606961</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [763]  2.8865307  7.5550299  5.4390545 15.9301676 11.2497173 16.8137066</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [769]  8.2829614  4.0493107 11.1834525  3.1643087 16.1014359 11.6660185</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [775]  7.7671151  5.0662397 10.9901974  8.9221346  7.8551211 18.4920946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [781]  6.5582449 22.1036061  5.4409498  7.0797566 19.0608621  2.3184053</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [787]  7.9541613  4.9686514  8.2003085  5.4802609 11.4497262 17.2327504</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [793] 15.3667968 12.0140810  7.7431825  3.6715091  7.3517010  2.1757566</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [799]  0.9932685 19.2611725  2.5964572  1.6975980 15.7237229  4.6073566</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [805]  6.0583157  6.2660307  7.9481831 13.3703337 14.1920854  1.8696912</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [811] 10.5388018  8.8220551 12.7983843  1.6667706  7.2325573 15.4812566</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [817] 13.4514947  2.8615191  3.0491322 12.0954697  4.8587296 13.4461765</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [823]  5.9546008  5.1212928  5.1150210  5.8417874  2.5379670 27.6248574</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [829]  3.5602551  9.8254169  6.9744608 27.3915202 19.9302553  5.0841609</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [835]  6.9929515 15.0012356 24.7138027 10.7419151  2.8066871  3.4447928</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [841] 21.6465814  2.0535629 39.9943316  6.4355056  3.7137016  5.3514077</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [847] 13.7390855  9.3739295  2.0991534  6.4604120  7.7819932 10.3099618</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [853]  2.6785268  1.1775109  7.3577227  4.1472448  4.2540211  3.5138537</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [859]  7.1912350  4.2018866  9.3534639 16.0032401  2.9258814 10.4059853</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [865]  7.0139135 17.5978515  7.1746505  2.1052314 10.3396106  5.3499383</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [871] 25.9486662  7.3633129  5.0258944  6.5974511  3.9619413 10.2607271</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [877] 11.2770980 19.6003653 10.8333831  5.6453892  3.5209195 13.6695268</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [883]  6.6307386 13.5120055 16.1062913 14.5517167  5.0436558 19.6245281</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [889]  4.4408492  6.4920926 11.7187904  6.7783101 13.5489113  6.4970105</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [895] 12.3240879  7.7390007  4.7890951 10.3704232  2.9440517  3.6401761</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [901]  2.4845984  9.1080117  8.6946820  2.7844160  8.1431884  7.6952978</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [907] 15.4286364  8.8732029 16.6067377  4.7931322  5.6383825  4.4915171</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [913]  2.7516362  8.1019208 15.5065660  8.1060448  8.6536182  8.5954791</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [919]  6.8014081 18.2300383 11.9027297 32.7392103 10.2101040  3.5037210</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [925] 11.0487681  4.5626438  4.6901414  7.4407435 16.7341028  8.6112116</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [931] 12.3018301  9.7079163  4.4094999  2.3037234 14.7575170 19.7584147</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [937]  7.7937363  1.8577523  3.9373097  2.7245477  6.0608178  7.9615032</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [943] 10.1588071  9.1856394  4.0374605  9.6857245 24.5161055 31.4103029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [949]  5.8320910  7.3542379 19.1466737  5.4110733 15.5133806  9.8972298</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [955]  7.3648783  6.1867670 12.7509680  6.4705338  5.3811152  1.7815066</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [961]  5.4188994  7.9053115  1.9330305 18.4531247  3.8128596  2.4081305</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [967] 28.5736106  1.2550197 14.2411758  5.8327930 11.1367014 10.5326325</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [973]  4.3461687  5.4839308  1.5338020  3.7298420  5.5906768 13.3548024</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [979] 25.9082473  6.0032204 13.1889778 11.2012899  5.6106788 11.3743673</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [985]  9.8076193  8.3543210  3.5644371  6.8374194 12.5124943 10.7978232</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [991]  3.8593224  5.0028060  7.1019421 11.1850880  8.1166786  4.6236910</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [997]  2.8249091  5.0238687  1.9632057  3.8768249</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'all'</span>, quantile <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="co"># all available predicted values</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1,000 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    harmonic explog   q90 pr_count pr_evi pr_pareto count pareto_alpha</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     3.25   3.28     4    0.970 0.030<span style="text-decoration: underline;">2</span>    0.030<span style="text-decoration: underline;">2</span>  1.52        5.71 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     8.26   8.45    13    0.913 0.087<span style="text-decoration: underline;">2</span>    0.087<span style="text-decoration: underline;">2</span>  2.94        3.58 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     3.98   4.07     7    0.980 0.019<span style="text-decoration: underline;">6</span>    0.019<span style="text-decoration: underline;">6</span>  2.67        2.56 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>    14.0   14.7     53    0.884 0.116     0.116   6.37        2.27 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>    10.1   10.6     17    0.917 0.083<span style="text-decoration: underline;">4</span>    0.083<span style="text-decoration: underline;">4</span>  4.47        2.22 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     4.81   4.97     9    0.982 0.017<span style="text-decoration: underline;">7</span>    0.017<span style="text-decoration: underline;">7</span>  3.51        1.82 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    10.2   10.6     50    0.898 0.102     0.102   3.79        2.93 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    18.7   22.9     39    0.917 0.083<span style="text-decoration: underline;">3</span>    0.083<span style="text-decoration: underline;">3</span> 10.6         0.868</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     9.90  10.5     17    0.951 0.049<span style="text-decoration: underline;">0</span>    0.049<span style="text-decoration: underline;">0</span>  6.18        1.56 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     4.02   4.06     6    0.963 0.036<span style="text-decoration: underline;">9</span>    0.036<span style="text-decoration: underline;">9</span>  1.88        4.99 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     3.26   3.29     4    0.970 0.030<span style="text-decoration: underline;">2</span>    0.030<span style="text-decoration: underline;">2</span>  1.52        5.50 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     8.30   8.50    13    0.913 0.087<span style="text-decoration: underline;">2</span>    0.087<span style="text-decoration: underline;">2</span>  2.94        3.48 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     3.99   4.08     7    0.980 0.019<span style="text-decoration: underline;">6</span>    0.019<span style="text-decoration: underline;">6</span>  2.67        2.50 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>    14.1   14.8     53    0.884 0.116     0.116   6.37        2.22 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>    10.2   10.7     17    0.917 0.083<span style="text-decoration: underline;">4</span>    0.083<span style="text-decoration: underline;">4</span>  4.47        2.18 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     4.82   4.99     9    0.982 0.017<span style="text-decoration: underline;">7</span>    0.017<span style="text-decoration: underline;">7</span>  3.51        1.79 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>    10.3   10.6     50    0.898 0.102     0.102   3.79        2.86 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>    18.7   22.9     39    0.917 0.083<span style="text-decoration: underline;">3</span>    0.083<span style="text-decoration: underline;">3</span> 10.6         0.867</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     9.92  10.6     17    0.951 0.049<span style="text-decoration: underline;">0</span>    0.049<span style="text-decoration: underline;">0</span>  6.18        1.54 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     4.04   4.08     6    0.963 0.036<span style="text-decoration: underline;">9</span>    0.036<span style="text-decoration: underline;">9</span>  1.88        4.82 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 990 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'quantile'</span>, quantile <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.5</span>, <span class="fl">.9</span>, <span class="fl">.99</span><span class="op">)</span><span class="op">)</span> <span class="co"># several quantiles (H.3)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1,000 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      q50   q90   q99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     1     4    60</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     2    13    91</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>     1     4    61</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>     2    13    93</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>     2     7    65</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     6    53   147</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     4    17   129</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>     6    53   150</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>     4    17   132</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>     3     9    68</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     3    50   110</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     9    39   575</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     5    17   138</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     1     6    64</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>     3    50   112</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>     9    39   576</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>     5    17   140</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>     1     6    65</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 990 more rows</span></span>
 <span class="r-in"><span><span class="co"># The full predictive distribution (H.2). The tail is heavy, so the default</span></span></span>
 <span class="r-in"><span><span class="co"># support reaches max_support for some rows: give a few rows and a support.</span></span></span>
@@ -444,16 +479,16 @@ fixed plan.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1,000 × 2</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    p_ge_10 p_ge_100</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  0.033<span style="text-decoration: underline;">7</span> 0.000<span style="text-decoration: underline;">579</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  0.125  0.007<span style="text-decoration: underline;">30</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  0.050<span style="text-decoration: underline;">1</span> 0.003<span style="text-decoration: underline;">33</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  0.319  0.024<span style="text-decoration: underline;">2</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  0.194  0.017<span style="text-decoration: underline;">9</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  0.084<span style="text-decoration: underline;">3</span> 0.005<span style="text-decoration: underline;">00</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>  0.176  0.013<span style="text-decoration: underline;">4</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>  0.033<span style="text-decoration: underline;">7</span> 0.000<span style="text-decoration: underline;">669</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>  0.125  0.007<span style="text-decoration: underline;">82</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>  0.050<span style="text-decoration: underline;">1</span> 0.003<span style="text-decoration: underline;">46</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>  0.319  0.024<span style="text-decoration: underline;">9</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>  0.194  0.018<span style="text-decoration: underline;">4</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>  0.084<span style="text-decoration: underline;">3</span> 0.005<span style="text-decoration: underline;">10</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>  0.176  0.014<span style="text-decoration: underline;">0</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>  0.479  0.045<span style="text-decoration: underline;">7</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>  0.257  0.016<span style="text-decoration: underline;">7</span>  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>  0.045<span style="text-decoration: underline;">4</span> 0.001<span style="text-decoration: underline;">17</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>  0.257  0.016<span style="text-decoration: underline;">9</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>  0.045<span style="text-decoration: underline;">4</span> 0.001<span style="text-decoration: underline;">31</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 990 more rows</span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, type<span class="op">=</span><span class="st">'draws'</span>, n_draws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span> <span class="co"># predictive draws (H.5)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 100,000 × 3</span></span>

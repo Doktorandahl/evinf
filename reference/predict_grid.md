@@ -105,9 +105,9 @@ predict_grid(model, "x1", type = "harmonic")
 #>  3 x1       -2.73 harmonic     1.18       NA        NA
 #>  4 x1       -2.59 harmonic     1.28       NA        NA
 #>  5 x1       -2.45 harmonic     1.38       NA        NA
-#>  6 x1       -2.31 harmonic     1.49       NA        NA
+#>  6 x1       -2.31 harmonic     1.50       NA        NA
 #>  7 x1       -2.17 harmonic     1.62       NA        NA
-#>  8 x1       -2.03 harmonic     1.75       NA        NA
+#>  8 x1       -2.03 harmonic     1.76       NA        NA
 #>  9 x1       -1.89 harmonic     1.90       NA        NA
 #> 10 x1       -1.76 harmonic     2.06       NA        NA
 #> # ℹ 40 more rows
@@ -132,7 +132,7 @@ predict_grid(hks_mod, "troopLag", type = "states")
 #>  3 troopLag 0     pr_evi     0.0341       NA        NA
 #>  4 troopLag 0.596 pr_zero    0.765        NA        NA
 #>  5 troopLag 0.596 pr_count   0.201        NA        NA
-#>  6 troopLag 0.596 pr_evi     0.0340       NA        NA
+#>  6 troopLag 0.596 pr_evi     0.0339       NA        NA
 #>  7 troopLag 1.19  pr_zero    0.760        NA        NA
 #>  8 troopLag 1.19  pr_count   0.206        NA        NA
 #>  9 troopLag 1.19  pr_evi     0.0338       NA        NA

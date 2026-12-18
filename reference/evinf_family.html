@@ -13,7 +13,7 @@ evzinb() / evinb()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evinf</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,7 +48,11 @@ truncated-count state, a geometric count) do not add more arguments to
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">evinf_family</span><span class="op">(</span>count <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nbinom"</span>, <span class="st">"poisson"</span><span class="op">)</span>, zero <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hurdle"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">evinf_family</span><span class="op">(</span></span>
+<span>  count <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nbinom"</span>, <span class="st">"poisson"</span><span class="op">)</span>,</span>
+<span>  zero <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hurdle"</span><span class="op">)</span>,</span>
+<span>  ev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pareto"</span>, <span class="st">"gpd"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -70,11 +74,23 @@ state) or <code>"hurdle"</code> (the zero state owns every zero and the count
 state is zero-truncated; <code><a href="evzinb.html">evzinb()</a></code> only – <code><a href="evinb.html">evinb()</a></code> has no
 zero state to hurdle over and errors if asked for one).</p></dd>
 
+
+<dt id="arg-ev">ev<a class="anchor" aria-label="anchor" href="#arg-ev"></a></dt>
+<dd><p>The extreme-value state's distribution above \(C_{EV}\):
+<code>"pareto"</code> (the default; the discretised Pareto with
+\(P(Y \ge y) = (C_{EV} / y)^{\alpha}\)) or <code>"gpd"</code> (a discretised
+generalized Pareto, \(P(Y \ge y) = (\kappa / (y - C_{EV} +
+\kappa))^{\alpha}\), with a scale \(\kappa = C_{EV} \exp(z'\delta)\)
+modelled by <code>formula_scale</code> in <code><a href="evzinb.html">evzinb()</a></code> /
+<code><a href="evinb.html">evinb()</a></code>; \(\delta = 0\) is the Pareto model).
+<code>"gpd"</code> is <strong>experimental</strong> in evinf 1.1.0; see the section
+below.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"evinf_family"</code>: a list with elements
-  <code>count</code> and <code>zero</code>.</p>
+  <code>count</code>, <code>zero</code> and <code>ev</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -101,6 +117,146 @@ zero state to hurdle over and errors if asked for one).</p></dd>
   zeros can also arise from the count state, so the two models' zero
   components are not a reparameterisation of each other.</p>
     </div>
+    <div class="section level2">
+    <h2 id="the-generalized-pareto-ev-state-ev-gpd-evinf-">The generalized Pareto EV state (<code>ev = "gpd"</code>, evinf 1.1.0)<a class="anchor" aria-label="anchor" href="#the-generalized-pareto-ev-state-ev-gpd-evinf-"></a></h2>
+
+
+<p><strong>The model.</strong> Above the threshold \(u = C_{EV}\) the EV state
+  is a discretised generalized Pareto,
+  $$P(Y \ge y \mid EV, x_i) = \left(\frac{\kappa_i}{y - u +
+  \kappa_i}\right)^{\alpha_i}, \quad y \ge u,$$
+  with the shape \(\alpha_i = \exp(x_i'\beta_{PL})\)
+  (<code>formula_pareto</code>, as for the Pareto) and the scale
+  \(\kappa_i = u \exp(z_i'\delta + \mathrm{offset}_i)\)
+  (<code>formula_scale</code>, intercept-only by default; component
+  <code>"scale"</code> in <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>/<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, block <code>Beta.Scale</code>).
+  In extreme-value notation the shape is \(\xi = 1/\alpha\) and the scale
+  \(\sigma = \kappa/\alpha\); <code>predict(type = "ev_params")</code> returns
+  all of them per row.</p>
+<p><strong>A deliberate restriction: \(\xi &gt; 0\).</strong> The log link on
+  \(\alpha\) keeps \(\xi = 1/\alpha &gt; 0\): a bounded tail
+  (\(\xi &lt; 0\)) and an exactly exponential one (\(\xi = 0\)) are
+  excluded. That is substantively right for counts such as fatalities, and
+  it avoids the non-regular likelihood of a support endpoint that depends
+  on the parameters. The exponential tail is reached only as a limit
+  (\(\kappa \to \infty\) with \(\alpha/\kappa\) fixed), and
+  <code>kappa_ceiling</code> is where a fit stops near it (see the bounds
+  below).</p>
+<p><strong>Nesting.</strong> At \(\delta = 0\), \(\kappa_i = u\) and the
+  survivor is \((u/y)^{\alpha_i}\): the Pareto EV state of
+  <code>ev = "pareto"</code>, exactly, so \(\beta_{PL}\) keeps its meaning and
+  <code><a href="lr_test.html">lr_test</a>(restrict = "pure_pareto")</code> tests the Pareto against
+  the generalized Pareto.</p>
+<p><strong>What the coefficients mean.</strong> In continuous approximation the
+  EV state's exceedance quantiles are
+  $$y_p - u = \kappa_i \left[(1 - p)^{-1/\alpha_i} - 1\right].$$
+  A one-unit change in a covariate acts as follows:</p><table class="table table"><tr><td>block</td><td>effect</td><td>analogy</td></tr><tr><td>\(\delta_k\) (scale, <code>formula_scale</code>)</td><td>multiplies <em>every</em> exceedance quantile \(y_p - u\), and the mean excess at \(u\), by \(\exp(\delta_k)\), holding \(\alpha\) fixed</td><td>an accelerated-failure-time effect on the excess: events above the threshold are uniformly, proportionally larger</td></tr><tr><td>\(\beta_{PL,k}\) (tail, <code>formula_pareto</code>)</td><td>multiplies \(\alpha\) by \(\exp(\beta_{PL,k})\); the effect on quantiles grows with \(p\), so it moves catastrophic events much more than moderately large ones</td><td>as in the Pareto model, now net of scale</td></tr></table><p>This splits "does X make extreme events worse?" into two questions:
+  <em>are extreme events bigger across the board</em> (the scale), and
+  <em>are catastrophic events more likely relative to merely large ones</em>
+  (the tail)? The Pareto model can only answer the second, and absorbs any
+  answer to the first into it.</p>
+<p><strong>The mean-excess reading.</strong> For \(\alpha &gt; 1\), the EV state's
+  mean excess over a level \(v \ge u\) is
+  $$E[Y - v \mid Y &gt; v, EV] = \frac{\kappa + v - u}{\alpha - 1}.$$
+  Under the Pareto (\(\kappa = u\)) the mean-excess line
+  \(v/(\alpha - 1)\) runs through the origin; the generalized Pareto lets
+  it have a non-zero intercept. The scale intercept \(\delta_0\) thus
+  tests whether the mean-excess line runs through the origin, a quantity
+  familiar from mean-excess plots.</p>
+<p><strong>Reading the scale level.</strong> \(\kappa/C_{EV}\) sets how fast the
+  tail settles into its power law above the threshold:</p><table class="table table"><tr><td>\(\kappa / C_{EV}\)</td><td>survivor on log-log axes</td><td>reading</td></tr><tr><td>\(= 1\) (\(\delta = 0\))</td><td>a straight line from \(C_{EV}\)</td><td>the Pareto: the power law starts at the threshold</td></tr><tr><td>\(&lt; 1\)</td><td>falls steeply just above \(C_{EV}\), then straightens</td><td>many EV-state values near the threshold, more mass at \(C_{EV}\) itself</td></tr><tr><td>\(&gt; 1\)</td><td>flat just above \(C_{EV}\), steepening later</td><td>EV-state values spread well above the threshold before the power law takes over</td></tr><tr><td>large (at <code>kappa_ceiling</code>)</td><td>bending down throughout</td><td>close to a geometric (exponential) tail, rate \(\alpha/\kappa\): no power law in range</td></tr></table><p>The median excess over \(C_{EV}\) in the EV state is
+  \(\kappa_i(2^{1/\alpha_i} - 1)\), proportional to \(\kappa_i\). The
+  shape \(\alpha_i\) still governs the far tail (moments exist below
+  \(\alpha_i\)). <code>plot(type = "ev_survival")</code> draws the fitted
+  survivor against the data.</p>
+<p><strong>Bounds on the scale.</strong> <code><a href="evinf_control.html">evinf_control</a>(kappa_floor =
+  0.1)</code> keeps \(\kappa_i \ge 0.1\, C_{EV}\): as \(\kappa \to 0\) the EV
+  state collapses onto a spike at \(C_{EV}\)
+  (\(P(Y = C_{EV} \mid EV) = 1 - (\kappa/(\kappa + 1))^{\alpha} \to 1\)),
+  which the likelihood can chase on a heaped threshold value; the floor
+  caps that mass (about 0.17 at \(C_{EV} = 50\), \(\alpha = 1\)).
+  <code>kappa_ceiling = 1e3</code> keeps \(\kappa_i \le 1000\, C_{EV}\): with
+  \(\alpha/\kappa\) fixed and \(\kappa \to \infty\) the generalized
+  Pareto tends to a geometric tail, which this parametrisation reaches only
+  as a limit, so without a bound the fit drifts along it. Both bounds are
+  relative to \(C_{EV}\) and bind on the exceedances only, the rows with
+  \(y_i \ge C_{EV}\) (in a bootstrap replicate, the resample's, with
+  their multiplicity): only they carry EV-state likelihood. A row below
+  \(C_{EV}\) never enters the EV likelihood, so its \(\kappa_i\) is an
+  extrapolation of the scale's covariates; bounding it would let the
+  covariate values of rows the EV state does not see truncate the scale
+  coefficients. (Until round 15b every row was bounded: on <code>hks</code> with
+  <code>formula_scale = ~ log1p(troopLag)</code>, 57% of the usable bootstrap
+  replicates then sat at the ceiling, every one of them through one to
+  four rows below \(C_{EV}\) with the largest troop deployments.)
+  <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> does not clamp such rows; <code><a href="check_evinf.html">check_evinf()</a></code>
+  counts them. A fit at either bound is converged and usable, and
+  <code><a href="check_evinf.html">check_evinf()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> report it;
+  when more than 10% of the usable bootstrap replicates sit at a bound,
+  the bootstrap intervals say so (see <code><a href="confint.evzinb.html">confint.evzinb</a></code>).</p>
+<p><strong>The jump at the threshold is kept.</strong> The model is a mixture, not
+  a splice: the count state has mass above \(C_{EV}\) too, and the jump
+  of the mixture's pmf at \(C_{EV}\) is the EV state's mass at its lower
+  edge, \(\pi_{EV} f_{EV}(C_{EV})\), for a Pareto and a generalized Pareto
+  alike. The jump is kept because it is what identifies \(C_{EV}\) in the
+  profile, and what distinguishes the EV state from the count state's
+  tail. (A spliced model, with every observation above the threshold in
+  the tail and the density continuous there, would give up the EV state
+  and its covariate-dependent membership; a smooth-onset EV state is a
+  larger redesign.) As a consequence <code>ev = "pareto"</code> reproduces evinf
+  1.0.0 exactly and the states keep the meaning they have in the Pareto
+  model.</p>
+<p><strong>Status: experimental.</strong> <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> marks a gpd fit as such.
+  Its estimation, prediction, simulation, inference and diagnostics are
+  complete and tested, but the defaults (the bounds, the intercept-only
+  scale, the \(C_{EV}\) search) have been checked on simulations and
+  <code>hks</code> only; they may change in a later release as experience with
+  real data accumulates. The scale and \(C_{EV}\) trade off against each
+  other, so a gpd fit's \(C_{EV}\) profile is flatter than the Pareto's
+  (<code><a href="check_evinf.html">check_evinf()</a></code> flags a flat one), and the bootstrap intervals of a
+  gpd fit undercover somewhat (see the next section, and <code>ci_type</code> in
+  <code><a href="tidy.evzinb.html">tidy.evzinb</a></code>). The default family stays
+  <code>ev = "pareto"</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="when-to-use-ev-gpd-">When to use <code>ev = "gpd"</code><a class="anchor" aria-label="anchor" href="#when-to-use-ev-gpd-"></a></h2>
+
+
+<p>The numbers below come from the package's own simulations (rounds 14,
+  15 and 15b; <code>inst/sim/round15_gpd_sim.R</code>) and from <code>hks</code>; they
+  describe those designs, not every data set.</p>
+<p><strong>The scale is weakly identified with few EV-state observations.</strong>
+  Design: <code><a href="evinf_bench_data.html">evinf_bench_data</a>(n, ev = "gpd")</code>, \(C_{EV} = 50\),
+  shape \(\beta_{PL} = (0.6, 0.15)\) on <code>x1</code>, scale
+  \(\delta = (0.5, 0.4)\) on <code>x2</code>, fitted with the default profile
+  search, 200 replicates, 95% bootstrap intervals. At \(n = 2000\)
+  (about 96 EV-state observations) the shape and scale intercepts were
+  biased upward by +0.22 and +0.24 on average (medians +0.09 and +0.11),
+  and percentile intervals covered them in 0.835 and 0.87 of replicates,
+  the scale slope in 0.91; <code>"normal"</code> intervals covered 0.955, 0.965
+  and 0.92. At \(n = 10000\) (about 470) the intercepts' bias was +0.04
+  and +0.06, and normal intervals covered 0.925–0.97 (percentile
+  0.87–0.925; round 15, before the bounds moved to the exceedances, which
+  changed the \(n = 2000\) figures by at most 0.015).</p>
+<p><strong>An unneeded scale costs precision.</strong> On data from the Pareto
+  model (the same design with \(\delta = 0\), \(n = 2000\)), a gpd fit
+  with <code>formula_scale = ~ 1</code> biased the shape intercept by +0.20
+  (percentile coverage 0.86), against +0.01 (0.93) for the Pareto fit.</p>
+<p><strong>A covariate on the scale needs many exceedances.</strong> On <code>hks</code>
+  (about 100 observations at or above \(C_{EV} = 195\)),
+  <code>formula_scale = ~ log1p(troopLag)</code> gives a scale slope of 1.18, but
+  in 54% of the usable bootstrap replicates the slope runs on (median
+  3.1) until one to four exceedances with the largest deployments reach
+  <code>kappa_ceiling</code>; the bootstrap intervals then say so.</p>
+<p><strong>Suggested order.</strong> Fit the Pareto model first; test it with
+  <code><a href="lr_test.html">lr_test</a>(m_gpd, restrict = "pure_pareto")</code>, whose size was
+  0.065–0.070 at a nominal 5% in the null design above (somewhat
+  liberal); add covariates to the scale only with many exceedances; and
+  prefer <code>"normal"</code> bootstrap intervals (<code>type</code> in
+  <code><a href="confint.evzinb.html">confint.evzinb()</a></code>, <code>ci_type</code> in <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>), which
+  covered closer to nominal than <code>"percentile"</code> in these
+  simulations.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -108,10 +264,44 @@ zero state to hurdle over and errors if asked for one).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;evinf_family&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   count: nbinom</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   zero:  mixture</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ev:    pareto</span>
 <span class="r-in"><span><span class="fu">evinf_family</span><span class="op">(</span>count <span class="op">=</span> <span class="st">"poisson"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;evinf_family&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   count: poisson</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   zero:  mixture</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ev:    pareto</span>
+<span class="r-in"><span><span class="fu">evinf_family</span><span class="op">(</span>ev <span class="op">=</span> <span class="st">"gpd"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;evinf_family&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   count: nbinom</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   zero:  mixture</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ev:    gpd</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="co"># A generalized Pareto EV state with an intercept-only scale.</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sim_evzinb</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">m_gpd</span> <span class="op">&lt;-</span> <span class="fu"><a href="evzinb.html">evzinb</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span>, data <span class="op">=</span> <span class="va">sim_evzinb</span>, bootstrap <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>                family <span class="op">=</span> <span class="fu">evinf_family</span><span class="op">(</span>ev <span class="op">=</span> <span class="st">"gpd"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                control <span class="op">=</span> <span class="fu"><a href="evinf_control.html">evinf_control</a></span><span class="op">(</span>c_search <span class="op">=</span> <span class="st">"ascent"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> evinf: using a data-driven candidate range for C_EV: [4, 141]. Pass `c.lim` / `control = evinf_control(c.lim = ...)` to override.</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">m_gpd</span>, component <span class="op">=</span> <span class="st">"scale"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0.1952024 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">m_gpd</span>, type <span class="op">=</span> <span class="st">"ev_params"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   alpha kappa kappa_ratio    xi sigma</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span>  5.96  60.8        1.22 0.168  10.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span>  3.70  60.8        1.22 0.270  16.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span>  2.71  60.8        1.22 0.369  22.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span>  2.30  60.8        1.22 0.435  26.4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span>  2.31  60.8        1.22 0.433  26.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span>  1.94  60.8        1.22 0.515  31.3</span>
+<span class="r-in"><span><span class="fu"><a href="lr_test.html">lr_test</a></span><span class="op">(</span><span class="va">m_gpd</span>, restrict <span class="op">=</span> <span class="st">"pure_pareto"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 7</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vars        loglik_full loglik_restricted    df statistic  prob gpd_refit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> pure_pareto      -<span style="color: #BB0000; text-decoration: underline;">2</span><span style="color: #BB0000;">431.</span>            -<span style="color: #BB0000; text-decoration: underline;">2</span><span style="color: #BB0000;">431.</span>     1    0.064<span style="text-decoration: underline;">7</span> 0.799 FALSE    </span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -43,9 +43,10 @@ coefficient_extractor(object, ...)
 - ...:
 
   Arguments passed to methods, in particular `component` (not for
-  nbboot): one of `"count"`, `"zero"`, `"evi"`, `"pareto"` or `"all"`.
-  The pre-0.9.4 names `"nb"`, `"zi"` and `"evinf"` are still accepted
-  with a deprecation warning.
+  nbboot): one of `"count"`, `"zero"`, `"evi"`, `"pareto"` or `"all"`,
+  and `"scale"` for an `evinf_family(ev = "gpd")` fit. The pre-0.9.4
+  names `"nb"`, `"zi"` and `"evinf"` are still accepted with a
+  deprecation warning.
 
 - component:
 
@@ -80,14 +81,14 @@ coefficient_extractor(model, component = "count")
 #>           <dbl> <dbl>  <dbl> <dbl>
 #> 1          1.07 0.490 -0.359 0.186
 #> 2          1.12 0.498 -0.299 0.194
-#> 3          1.13 0.501 -0.270 0.167
+#> 3          1.13 0.501 -0.270 0.166
 #> 4          1.13 0.464 -0.299 0.205
 #> 5          1.06 0.519 -0.323 0.294
 coefficient_extractor(model, component = "zero")
 #> # A tibble: 5 × 4
 #>   `(Intercept)`     x1    x2     x3
 #>           <dbl>  <dbl> <dbl>  <dbl>
-#> 1         -1.19 0.0814 0.500 -0.262
+#> 1         -1.19 0.0815 0.500 -0.262
 #> 2         -1.20 0.108  0.491 -0.689
 #> 3         -1.07 0.203  0.541 -0.539
 #> 4         -1.36 0.273  0.666 -0.272
@@ -96,8 +97,8 @@ coefficient_extractor(model, component = "evi")
 #> # A tibble: 5 × 4
 #>   `(Intercept)`    x1      x2    x3
 #>           <dbl> <dbl>   <dbl> <dbl>
-#> 1         -2.99 0.569  0.0626 0.558
-#> 2         -3.68 0.635 -0.0297 1.04 
+#> 1         -2.99 0.569  0.0627 0.558
+#> 2         -3.68 0.635 -0.0298 1.04 
 #> 3         -3.32 0.910  0.250  0.726
 #> 4         -2.99 0.633  0.181  0.731
 #> 5         -2.93 0.570  0.323  0.238
@@ -105,35 +106,35 @@ coefficient_extractor(model, component = "pareto")
 #> # A tibble: 5 × 4
 #>   `(Intercept)`     x1    x2      x3
 #>           <dbl>  <dbl> <dbl>   <dbl>
-#> 1         1.03  -0.240 0.459 -0.136 
-#> 2         1.25  -0.417 0.480 -0.465 
-#> 3         0.890 -0.378 0.418 -0.0320
-#> 4         1.16  -0.277 0.365 -0.317 
-#> 5         0.981 -0.152 0.273 -0.435 
+#> 1         1.01  -0.237 0.449 -0.134 
+#> 2         1.22  -0.409 0.469 -0.453 
+#> 3         0.874 -0.377 0.409 -0.0274
+#> 4         1.13  -0.273 0.357 -0.304 
+#> 5         0.960 -0.151 0.268 -0.425 
 coefficient_extractor(model, component = "all")
 #> # A tibble: 20 × 5
 #>    `(Intercept)`      x1      x2      x3 .component
 #>            <dbl>   <dbl>   <dbl>   <dbl> <chr>     
 #>  1         1.07   0.490  -0.359   0.186  count     
 #>  2         1.12   0.498  -0.299   0.194  count     
-#>  3         1.13   0.501  -0.270   0.167  count     
+#>  3         1.13   0.501  -0.270   0.166  count     
 #>  4         1.13   0.464  -0.299   0.205  count     
 #>  5         1.06   0.519  -0.323   0.294  count     
-#>  6        -1.19   0.0814  0.500  -0.262  zero      
+#>  6        -1.19   0.0815  0.500  -0.262  zero      
 #>  7        -1.20   0.108   0.491  -0.689  zero      
 #>  8        -1.07   0.203   0.541  -0.539  zero      
 #>  9        -1.36   0.273   0.666  -0.272  zero      
 #> 10        -1.16   0.123   0.528  -0.460  zero      
-#> 11        -2.99   0.569   0.0626  0.558  evi       
-#> 12        -3.68   0.635  -0.0297  1.04   evi       
+#> 11        -2.99   0.569   0.0627  0.558  evi       
+#> 12        -3.68   0.635  -0.0298  1.04   evi       
 #> 13        -3.32   0.910   0.250   0.726  evi       
 #> 14        -2.99   0.633   0.181   0.731  evi       
 #> 15        -2.93   0.570   0.323   0.238  evi       
-#> 16         1.03  -0.240   0.459  -0.136  pareto    
-#> 17         1.25  -0.417   0.480  -0.465  pareto    
-#> 18         0.890 -0.378   0.418  -0.0320 pareto    
-#> 19         1.16  -0.277   0.365  -0.317  pareto    
-#> 20         0.981 -0.152   0.273  -0.435  pareto    
+#> 16         1.01  -0.237   0.449  -0.134  pareto    
+#> 17         1.22  -0.409   0.469  -0.453  pareto    
+#> 18         0.874 -0.377   0.409  -0.0274 pareto    
+#> 19         1.13  -0.273   0.357  -0.304  pareto    
+#> 20         0.960 -0.151   0.268  -0.425  pareto    
 # The competitors of compare_models(), from the same fit.
 # init_theta starts glm.nb() near its estimate (about 0.29) rather than
 # from a Poisson fit, which need not converge on every resample.
