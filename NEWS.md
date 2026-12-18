@@ -65,7 +65,8 @@ types, tidiers, diagnostics and the bug fixes). This section lists what
     geometric (exponential) tail, which the model reaches only as a limit;
     on light tails, or with few exceedances, fits drifted toward it until
     `max.no.em.steps` and were flagged degenerate. The ceiling
-    (`kappa_i / C_EV <= kappa_ceiling` on every row; `Inf` disables it)
+    (`kappa_i / C_EV <= kappa_ceiling`; `Inf` disables it; since round 15b
+    on the exceedances only, see below)
     stops them near the limit: such fits are converged and usable, and
     record `$kappa_at_ceiling`, alongside `$min_kappa_ratio` and
     `$max_kappa_ratio`. On genevzinb2, 17 of 20 gpd bootstrap replicates
@@ -109,8 +110,8 @@ types, tidiers, diagnostics and the bug fixes). This section lists what
     the three rows. `update()` (new argument `formula_scale.`),
     `add_bootstraps()` and `compare_models()` carry the gpd model (F5).
   - **`check_evinf()`** (G1) reports, for a gpd fit, the scale at
-    `kappa_floor` (a warning, saying whether exceedances are among the
-    rows there), at `kappa_ceiling`, an EV-state mass above 0.25 at C_EV,
+    `kappa_floor` (a warning) or at `kappa_ceiling` on the exceedances
+    (since round 15b), an EV-state mass above 0.25 at C_EV,
     and a flat C_EV profile (the 95% profile set spans more than a factor
     of 1.5).
   - **`plot(type = "ev_survival")`** (G2) draws the exceedances' empirical
@@ -118,6 +119,38 @@ types, tidiers, diagnostics and the bug fixes). This section lists what
     Pareto and gpd fits alike. `plot(type = "c_profile")` is
     `plot_c_profile()`, which now overlays the Pareto model's profile on a
     gpd fit's.
+
+  **Round 15b** settles where the scale bounds bind, and what users see when
+  they do:
+
+  - *The bounds bind on the exceedances only.* `kappa_floor` and
+    `kappa_ceiling` now constrain the rows with `y >= C_EV`, the only rows
+    with EV-state likelihood (in a bootstrap replicate, the resample's
+    rows, with multiplicity), at the C_EV of the fit in progress. Round 15
+    bounded every row, so a row below C_EV with an extreme scale covariate
+    could put a fit at a bound: on hks with `formula_scale =
+    ~ log1p(troopLag)`, every one of the 57% of usable bootstrap replicates
+    at the ceiling got there through one to four rows below C_EV with the
+    largest troop deployments, and in the simulations 92-98% of the
+    replicates at a bound did. `$kappa_at_floor`, `$kappa_at_ceiling`,
+    `$min_kappa_ratio`, `$max_kappa_ratio` and `glance()`'s columns
+    describe the exceedances; new `$min_kappa_ratio_all` and
+    `$max_kappa_ratio_all` cover every row. `predict()` does not clamp a
+    row below C_EV whose scale lies outside the bounds (a covariate
+    extrapolation); `check_evinf()` counts such rows in a new note row.
+    Intercept-only scales (the default) are unaffected.
+  - *A note when bootstrap intervals are truncated at a bound.* When more
+    than 10% of the usable replicates of a gpd fit sit at a scale bound,
+    `confint()`, `tidy(confint = "bootstrapped")`, `summary()` and
+    `predict(type = "ev_params", confint = TRUE)` say so, naming the bound
+    and the share.
+  - A gpd profile search whose Pareto anchor fails records
+    `$pareto_anchor_failed = TRUE`, and a verbose fit says so.
+  - `?evinf_family` gains what the coefficients mean (the scale as an
+    accelerated-failure-time effect on the excess, the shape as the tail),
+    the mean-excess reading of the scale intercept, the `xi > 0`
+    restriction, the reason the jump at C_EV is kept, and a section on when
+    to use `ev = "gpd"`.
 
 * `genevzinb` and `genevzinb2` stay exported, superseded by `sim_evzinb`
   and `sim_evinb`, in 1.1.0; they are removed in 1.2.0 at the earliest (the
