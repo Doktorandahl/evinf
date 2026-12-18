@@ -119,6 +119,10 @@ types, tidiers, diagnostics and the bug fixes). This section lists what
     `plot_c_profile()`, which now overlays the Pareto model's profile on a
     gpd fit's.
 
+* `genevzinb` and `genevzinb2` stay exported, superseded by `sim_evzinb`
+  and `sim_evinb`, in 1.1.0; they are removed in 1.2.0 at the earliest (the
+  1.0.0 entry below said 1.1.0).
+
 ## Not implemented, by design
 
 * **A covariate-dependent threshold.** C_EV is one value for all rows. The
