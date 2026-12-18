@@ -1,7 +1,7 @@
 ## R CMD check results
 
-0 errors | 1 warning | 2 notes (local `R CMD check --as-cran`, macOS arm64,
-R 4.5, Apple clang 21)
+0 errors | 1 warning | 3 notes (local `R CMD check --as-cran` of the 1.1.0
+tarball, macOS arm64, R 4.5, Apple clang 21)
 
 * The warning ("checking whether package 'evinf' can be installed") is a
   compiler-flag warning from R's own bundled header
@@ -9,24 +9,24 @@ R 4.5, Apple clang 21)
   this machine's clang does not recognise a pragma emitted by a newer R
   install. It does not come from this package's code and is not expected on
   CRAN's build machines.
-* "CRAN incoming feasibility": the maintainer's e-mail address has changed
-  (see below; CRAN will contact the old address), and the development
-  version number `1.0.0.9000` is flagged as large; the submitted version
-  is 1.1.0.
+* "CRAN incoming feasibility": new maintainer. The maintainer's e-mail
+  address has changed (see below); CRAN will contact the old address.
+* "checking for future file timestamps": "unable to verify current time" is
+  a local network limitation.
 * "checking HTML version of manual": "Skipping checking math rendering:
   package 'V8' unavailable" is a local limitation.
 
-Check time: 172 s in all, of which examples with `--run-donttest` 37 s and
-tests 80 s (bootstrap-heavy test files are `skip_on_cran()`; the full suite
-runs on CI with `NOT_CRAN=true`). The tarball is 1.7 MB; `inst/sim` holds
-four simulation scripts and no output files.
+Check time: about 195 s in all, of which examples with `--run-donttest`
+37 s and tests 90 s (bootstrap-heavy test files are `skip_on_cran()`; the
+full suite runs on CI with `NOT_CRAN=true`). The tarball is 1.8 MB;
+`inst/sim` holds four simulation scripts and no output files.
 
 ## Test environments
 
-* local: macOS arm64 (R 4.5.x)
-* GitHub Actions: ubuntu-latest (R release, oldrel-1, 4.3 -- the declared
-  floor's CI job), windows-latest (release), macos-latest (release)
-* R-hub: linux, windows, macos (R-devel)
+* local: macOS arm64, R 4.5, `R CMD check --as-cran`
+* GitHub Actions, R CMD check: ubuntu-latest (R release, oldrel-1, and 4.3),
+  windows-latest (release), macos-latest (release)
+* R-hub: linux (R-devel), windows (R-devel)
 
 ## Changes since the last CRAN release (0.8.10)
 
