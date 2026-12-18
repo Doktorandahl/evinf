@@ -62,14 +62,48 @@
 #'   \eqn{\sigma = \kappa/\alpha}; \code{predict(type = "ev_params")} returns
 #'   all of them per row.
 #'
+#'   \strong{A deliberate restriction: \eqn{\xi > 0}.} The log link on
+#'   \eqn{\alpha} keeps \eqn{\xi = 1/\alpha > 0}: a bounded tail
+#'   (\eqn{\xi < 0}) and an exactly exponential one (\eqn{\xi = 0}) are
+#'   excluded. That is substantively right for counts such as fatalities, and
+#'   it avoids the non-regular likelihood of a support endpoint that depends
+#'   on the parameters. The exponential tail is reached only as a limit
+#'   (\eqn{\kappa \to \infty} with \eqn{\alpha/\kappa} fixed), and
+#'   \code{kappa_ceiling} is where a fit stops near it (see the bounds
+#'   below).
+#'
 #'   \strong{Nesting.} At \eqn{\delta = 0}, \eqn{\kappa_i = u} and the
 #'   survivor is \eqn{(u/y)^{\alpha_i}}: the Pareto EV state of
 #'   \code{ev = "pareto"}, exactly, so \eqn{\beta_{PL}} keeps its meaning and
 #'   \code{\link{lr_test}(restrict = "pure_pareto")} tests the Pareto against
 #'   the generalized Pareto.
 #'
-#'   \strong{Reading the scale.} \eqn{\kappa/C_{EV}} sets how fast the tail
-#'   settles into its power law above the threshold:
+#'   \strong{What the coefficients mean.} In continuous approximation the
+#'   EV state's exceedance quantiles are
+#'   \deqn{y_p - u = \kappa_i \left[(1 - p)^{-1/\alpha_i} - 1\right].}{y_p - u = kappa_i [(1 - p)^(-1/alpha_i) - 1].}
+#'   A one-unit change in a covariate acts as follows:
+#'   \tabular{lll}{
+#'     block \tab effect \tab analogy \cr
+#'     \eqn{\delta_k} (scale, \code{formula_scale}) \tab multiplies \emph{every} exceedance quantile \eqn{y_p - u}, and the mean excess at \eqn{u}, by \eqn{\exp(\delta_k)}, holding \eqn{\alpha} fixed \tab an accelerated-failure-time effect on the excess: events above the threshold are uniformly, proportionally larger \cr
+#'     \eqn{\beta_{PL,k}} (tail, \code{formula_pareto}) \tab multiplies \eqn{\alpha} by \eqn{\exp(\beta_{PL,k})}; the effect on quantiles grows with \eqn{p}, so it moves catastrophic events much more than moderately large ones \tab as in the Pareto model, now net of scale \cr
+#'   }
+#'   This splits "does X make extreme events worse?" into two questions:
+#'   \emph{are extreme events bigger across the board} (the scale), and
+#'   \emph{are catastrophic events more likely relative to merely large ones}
+#'   (the tail)? The Pareto model can only answer the second, and absorbs any
+#'   answer to the first into it.
+#'
+#'   \strong{The mean-excess reading.} For \eqn{\alpha > 1}, the EV state's
+#'   mean excess over a level \eqn{v \ge u} is
+#'   \deqn{E[Y - v \mid Y > v, EV] = \frac{\kappa + v - u}{\alpha - 1}.}{E[Y - v | Y > v, EV] = (kappa + v - u) / (alpha - 1).}
+#'   Under the Pareto (\eqn{\kappa = u}) the mean-excess line
+#'   \eqn{v/(\alpha - 1)} runs through the origin; the generalized Pareto lets
+#'   it have a non-zero intercept. The scale intercept \eqn{\delta_0} thus
+#'   tests whether the mean-excess line runs through the origin, a quantity
+#'   familiar from mean-excess plots.
+#'
+#'   \strong{Reading the scale level.} \eqn{\kappa/C_{EV}} sets how fast the
+#'   tail settles into its power law above the threshold:
 #'   \tabular{lll}{
 #'     \eqn{\kappa / C_{EV}} \tab survivor on log-log axes \tab reading \cr
 #'     \eqn{= 1} (\eqn{\delta = 0}) \tab a straight line from \eqn{C_{EV}} \tab the Pareto: the power law starts at the threshold \cr
@@ -77,12 +111,11 @@
 #'     \eqn{> 1} \tab flat just above \eqn{C_{EV}}, steepening later \tab EV-state values spread well above the threshold before the power law takes over \cr
 #'     large (at \code{kappa_ceiling}) \tab bending down throughout \tab close to a geometric (exponential) tail, rate \eqn{\alpha/\kappa}: no power law in range \cr
 #'   }
-#'   A positive scale coefficient moves a row's exceedances away from the
-#'   threshold at a given shape: the median excess over \eqn{C_{EV}} in the
-#'   EV state is \eqn{\kappa_i(2^{1/\alpha_i} - 1)}, proportional to
-#'   \eqn{\kappa_i}. The shape \eqn{\alpha_i} still governs the far tail
-#'   (moments exist below \eqn{\alpha_i}). \code{plot(type = "ev_survival")}
-#'   draws the fitted survivor against the data.
+#'   The median excess over \eqn{C_{EV}} in the EV state is
+#'   \eqn{\kappa_i(2^{1/\alpha_i} - 1)}, proportional to \eqn{\kappa_i}. The
+#'   shape \eqn{\alpha_i} still governs the far tail (moments exist below
+#'   \eqn{\alpha_i}). \code{plot(type = "ev_survival")} draws the fitted
+#'   survivor against the data.
 #'
 #'   \strong{Bounds on the scale.} \code{\link{evinf_control}(kappa_floor =
 #'   0.1)} keeps \eqn{\kappa_i \ge 0.1\, C_{EV}}: as \eqn{\kappa \to 0} the EV
@@ -94,17 +127,34 @@
 #'   \eqn{\alpha/\kappa} fixed and \eqn{\kappa \to \infty} the generalized
 #'   Pareto tends to a geometric tail, which this parametrisation reaches only
 #'   as a limit, so without a bound the fit drifts along it. Both bounds are
-#'   relative to \eqn{C_{EV}}; a fit at either is converged and usable, and
-#'   \code{\link{check_evinf}()}, \code{glance()} and \code{summary()} report
-#'   it.
+#'   relative to \eqn{C_{EV}} and bind on the exceedances only, the rows with
+#'   \eqn{y_i \ge C_{EV}} (in a bootstrap replicate, the resample's, with
+#'   their multiplicity): only they carry EV-state likelihood. A row below
+#'   \eqn{C_{EV}} never enters the EV likelihood, so its \eqn{\kappa_i} is an
+#'   extrapolation of the scale's covariates; bounding it would let the
+#'   covariate values of rows the EV state does not see truncate the scale
+#'   coefficients. (Until round 15b every row was bounded: on \code{hks} with
+#'   \code{formula_scale = ~ log1p(troopLag)}, 57\% of the usable bootstrap
+#'   replicates then sat at the ceiling, every one of them through one to
+#'   four rows below \eqn{C_{EV}} with the largest troop deployments.)
+#'   \code{predict()} does not clamp such rows; \code{\link{check_evinf}()}
+#'   counts them. A fit at either bound is converged and usable, and
+#'   \code{check_evinf()}, \code{glance()} and \code{summary()} report it;
+#'   when more than 10\% of the usable bootstrap replicates sit at a bound,
+#'   the bootstrap intervals say so (see \code{\link{confint.evzinb}}).
 #'
-#'   \strong{The jump at the threshold is kept.} The EV state is a mixture
-#'   component with positive mass at its lower edge \eqn{C_{EV}}, as in evinf
-#'   1.0.0, and the mixture's density can jump there: the EV state is not
-#'   spliced onto the count state, and its onset is not smoothed. The
-#'   generalized Pareto only changes the EV state's shape above the
-#'   threshold, so \code{ev = "pareto"} reproduces 1.0.0 exactly and the
-#'   states keep the meaning they have in the Pareto model.
+#'   \strong{The jump at the threshold is kept.} The model is a mixture, not
+#'   a splice: the count state has mass above \eqn{C_{EV}} too, and the jump
+#'   of the mixture's pmf at \eqn{C_{EV}} is the EV state's mass at its lower
+#'   edge, \eqn{\pi_{EV} f_{EV}(C_{EV})}, for a Pareto and a generalized Pareto
+#'   alike. The jump is kept because it is what identifies \eqn{C_{EV}} in the
+#'   profile, and what distinguishes the EV state from the count state's
+#'   tail. (A spliced model, with every observation above the threshold in
+#'   the tail and the density continuous there, would give up the EV state
+#'   and its covariate-dependent membership; a smooth-onset EV state is a
+#'   larger redesign.) As a consequence \code{ev = "pareto"} reproduces evinf
+#'   1.0.0 exactly and the states keep the meaning they have in the Pareto
+#'   model.
 #'
 #'   \strong{Status: experimental.} \code{print()} marks a gpd fit as such.
 #'   Its estimation, prediction, simulation, inference and diagnostics are
