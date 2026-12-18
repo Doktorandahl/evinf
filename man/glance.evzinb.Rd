@@ -17,7 +17,10 @@ A one-row tibble of goodness-of-fit statistics: number of observations
   followed, for an \code{evinf_family(ev = "gpd")} fit only (round 15 F4),
   by \code{ev_family} (\code{"gpd"}) and \code{min_kappa_ratio}/
   \code{max_kappa_ratio}, the range of \eqn{\kappa_i / C_{EV}} over the
-  observations (a Pareto fit's row has no such columns; its
+  exceedances \eqn{y_i \ge C_{EV}}, the rows the scale bounds bind on
+  (round 15b; the fit stores the range over every row as
+  \code{$min_kappa_ratio_all}/\code{$max_kappa_ratio_all}) (a Pareto fit's
+  row has no such columns; its
   \eqn{\kappa_i / C_{EV}} is 1),
   alpha_NB (NA when the family has none, round9 E.1), C_EV, AIC, BIC,
   log-likelihood, whether the EM

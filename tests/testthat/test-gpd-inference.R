@@ -196,8 +196,10 @@ test_that("glance() gains ev_family and the kappa/C_EV range for gpd only (round
   i <- match("family", names(g))
   expect_identical(names(g)[i + 1:3], c("ev_family", "min_kappa_ratio", "max_kappa_ratio"))
   expect_identical(g$ev_family, "gpd")
-  kr <- predict(m, type = "ev_params")$kappa_ratio
+  # round15b A2: over the exceedances (y >= C_EV), the rows the bounds bind on.
+  kr <- predict(m, type = "ev_params")$kappa_ratio[m$data$y >= m$coef$C]
   expect_equal(c(g$min_kappa_ratio, g$max_kappa_ratio), range(kr))
+  expect_equal(c(g$min_kappa_ratio, g$max_kappa_ratio), c(m$min_kappa_ratio, m$max_kappa_ratio))
   p <- gpd_inf_fit(ev = "pareto")
   expect_false(any(c("ev_family", "min_kappa_ratio") %in% names(glance(p))))
   gm <- gof_map_evinf()

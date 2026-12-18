@@ -380,13 +380,12 @@ em_fit <- function(y, x.obj, ini.val, control,
   out$x.sc <- x.obj$X.Scale
   # round14 C1: where the fitted scales sit relative to the floor (D6: within
   # 1% of it counts as at the floor), and (round15 0.3) the ceiling.
+  # round15b A2: over the rows the bounds bind on (y >= C_EV,
+  # evinf_kappa_rows()); *_all over every row, whose kappa_i outside the
+  # bounds is a covariate extrapolation, not a fitted value.
   if (evinf_is_gpd(family)) {
-    kr <- evinf_kappa_ratio(ext, final.val$Beta.Scale)
-    out$kappa_ratio_range <- range(kr)
-    out$min_kappa_ratio <- min(kr)
-    out$max_kappa_ratio <- max(kr)
-    out$kappa_at_floor <- min(kr) <= (control$kappa_floor %||% 0.1) * 1.01
-    out$kappa_at_ceiling <- max(kr) >= (control$kappa_ceiling %||% 1e3) / 1.01
+    kd <- evinf_kappa_diagnostics(ext, final.val$Beta.Scale, y, final.val$C, control)
+    out[names(kd)] <- kd
   }
   # Only on such a fit, so every other fit is unchanged.
   if (c_profile_nonfinite) {
@@ -412,6 +411,27 @@ evinf_nonfinite_reason <-
 # round14 C1: kappa_i / C_EV = exp(z_i' Beta.Scale + offset_i) for every row.
 evinf_kappa_ratio <- function(ext, beta_sc) {
   exp(drop(ext$sc %*% beta_sc) + ext$offset_sc)
+}
+
+# round15b A2: a gpd fit's stored scale diagnostics. kappa_ratio_range,
+# min/max_kappa_ratio and kappa_at_floor/kappa_at_ceiling (within 1% of the
+# bound, D6) describe the rows the bounds bind on, those with y >= C_EV;
+# min/max_kappa_ratio_all describe every row. With no row at or above C_EV
+# (possible only at a C_EV outside the data), the constrained fields are NA
+# and neither bound is hit.
+evinf_kappa_diagnostics <- function(ext, beta_sc, y, C, control) {
+  kr_all <- evinf_kappa_ratio(ext, beta_sc)
+  kr <- kr_all[evinf_kappa_rows(y, C)]
+  rng <- if (length(kr)) range(kr) else c(NA_real_, NA_real_)
+  list(
+    kappa_ratio_range = rng,
+    min_kappa_ratio = rng[1],
+    max_kappa_ratio = rng[2],
+    min_kappa_ratio_all = min(kr_all),
+    max_kappa_ratio_all = max(kr_all),
+    kappa_at_floor = isTRUE(rng[1] <= (control$kappa_floor %||% 0.1) * 1.01),
+    kappa_at_ceiling = isTRUE(rng[2] >= (control$kappa_ceiling %||% 1e3) / 1.01)
+  )
 }
 
 # round14 C1: posterior state probabilities of an ev = "gpd" fit, from the

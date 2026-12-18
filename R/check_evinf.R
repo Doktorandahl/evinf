@@ -11,14 +11,18 @@
 #' \code{\link{evinf_control}}), and, for the block bootstrap schemes, the
 #' out-of-bag row fraction.
 #'
-#' For an \code{evinf_family(ev = "gpd")} fit (round 15) four more rows follow:
+#' For an \code{evinf_family(ev = "gpd")} fit (round 15) five more rows follow:
 #' \itemize{
 #'   \item the scale \eqn{\kappa_i} at its floor (\code{kappa_floor} in
-#'     \code{\link{evinf_control}}; a warning, saying whether the rows at the
-#'     floor include exceedances \eqn{y \ge C_{EV}} or only rows below
-#'     \eqn{C_{EV}}, which never enter the EV likelihood but share the floor);
+#'     \code{\link{evinf_control}}; a warning) for any exceedance
+#'     \eqn{y \ge C_{EV}}, the rows the bounds bind on (round 15b);
 #'   \item the scale at its ceiling (\code{kappa_ceiling}; a note: the EV tail
-#'     is then close to geometric);
+#'     is then close to geometric) for any exceedance;
+#'   \item rows below \eqn{C_{EV}} whose \eqn{\kappa_i} lies outside
+#'     \code{[kappa_floor, kappa_ceiling]} (a note, round 15b): they never
+#'     enter the EV likelihood, so the bounds do not apply to them, and their
+#'     scale is an extrapolation of the scale's covariates, which
+#'     \code{predict()} does not clamp;
 #'   \item an EV-state mass at \eqn{C_{EV}},
 #'     \eqn{P(Y = C_{EV} \mid EV) = 1 - (\kappa_i/(\kappa_i + 1))^{\alpha_i}},
 #'     above 0.25 for any row (a note);
@@ -235,41 +239,59 @@ evinf_check_gpd_rows <- function(object) {
   kf <- object$control$kappa_floor %||% 0.1
   kc <- object$control$kappa_ceiling %||% 1e3
 
-  # The floor (the same 1% tolerance as the fit's kappa_at_floor flag). It
-  # binds on every row, so covariate values of rows below C_EV, which never
-  # enter the EV likelihood, can reach it.
-  at_floor <- kr <= kf * 1.01
+  # round15b A1/A2: the bounds bind on the rows with y >= C_EV only (the
+  # rows with EV-state likelihood), so the floor and ceiling rows look at
+  # those (the same 1% tolerance as the fit's kappa_at_floor and
+  # kappa_at_ceiling flags), and a third row counts the other rows whose
+  # kappa lies outside the bounds: a covariate extrapolation, not a fit.
+  exc <- y >= C
+  kr_exc <- kr[exc]
+  n_exc <- sum(exc)
+  plural <- function(k, one, many) if (k == 1) one else many
+  at_floor <- kr_exc <= kf * 1.01
   if (any(at_floor)) {
-    n_exc <- sum(at_floor & y >= C)
+    k <- sum(at_floor)
     add("GPD scale (kappa) above its floor", "warning", paste0(
-      sum(at_floor), " row", if (sum(at_floor) != 1) "s have" else " has",
-      " kappa / C_EV at the floor (kappa_floor = ", kf, "); ",
-      if (n_exc > 0) {
-        paste0(n_exc, " of them ", if (n_exc != 1) "are exceedances" else "is an exceedance",
-               " (y >= C_EV), so the floor binds in the EV likelihood itself")
-      } else {
-        paste0("none of them is an exceedance (y >= C_EV): the floor is reached ",
-               "through the covariate values of rows that never enter the EV ",
-               "likelihood")
-      },
-      ". Consider a larger lower limit for C_EV (c.lim in evinf_control()) or ",
+      k, " of the ", n_exc, " exceedances (y >= C_EV) ", plural(k, "has", "have"),
+      " kappa / C_EV at the floor (kappa_floor = ", kf, "): the EV state puts ",
+      "much of its mass on C_EV itself, which a heaped C_EV value can drive. ",
+      "Consider a larger lower limit for C_EV (c.lim in evinf_control()) or ",
       "a smaller kappa_floor."))
   } else {
     add("GPD scale (kappa) above its floor", "ok", paste0(
-      "min kappa / C_EV = ", signif(min(kr), 3), ", above kappa_floor = ", kf, "."))
+      "min kappa / C_EV over the exceedances (y >= C_EV) = ", signif(min(kr_exc), 3),
+      ", above kappa_floor = ", kf, "."))
   }
 
-  at_ceiling <- kr >= kc / 1.01
+  at_ceiling <- kr_exc >= kc / 1.01
   if (any(at_ceiling)) {
+    k <- sum(at_ceiling)
     add("GPD scale (kappa) below its ceiling", "note", paste0(
       "The EV tail is close to geometric (exponential); the scale is at ",
-      "kappa_ceiling (kappa / C_EV = ", kc, ") for ", sum(at_ceiling), " row",
-      if (sum(at_ceiling) != 1) "s", ". Compare with the Pareto fit ",
+      "kappa_ceiling (kappa / C_EV = ", kc, ") for ", k, " of the ", n_exc,
+      " exceedances (y >= C_EV). Compare with the Pareto fit ",
       "(lr_test(restrict = \"pure_pareto\")) and with a count-only model ",
       "(compare_models())."))
   } else {
     add("GPD scale (kappa) below its ceiling", "ok", paste0(
-      "max kappa / C_EV = ", signif(max(kr), 3), ", below kappa_ceiling = ", kc, "."))
+      "max kappa / C_EV over the exceedances (y >= C_EV) = ", signif(max(kr_exc), 3),
+      ", below kappa_ceiling = ", kc, "."))
+  }
+
+  kr_below <- kr[!exc]
+  out_below <- kr_below < kf | kr_below > kc
+  if (any(out_below)) {
+    k <- sum(out_below)
+    add("GPD scale inside its bounds below C_EV", "note", paste0(
+      k, plural(k, " row", " rows"), " below C_EV ", plural(k, "has", "have"),
+      " kappa / C_EV outside [", kf, ", ", kc, "] (from ", signif(min(kr_below), 3),
+      " to ", signif(max(kr_below), 3), "). The bounds bind only on the ",
+      "exceedances, which alone carry EV-state likelihood; on ",
+      plural(k, "this row", "these rows"), " kappa extrapolates the scale's ",
+      "covariates beyond the exceedances' values, and predict() does not clamp it."))
+  } else {
+    add("GPD scale inside its bounds below C_EV", "ok", paste0(
+      "Every row below C_EV has kappa / C_EV inside [", kf, ", ", kc, "]."))
   }
 
   # P(Y = C_EV | EV state) = 1 - (kappa / (kappa + 1))^alpha: the spike at

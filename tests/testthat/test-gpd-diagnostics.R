@@ -11,7 +11,7 @@ gpd_diag_fit <- function(..., formula_scale = ~ x2, ev = "gpd", bootstrap = FALS
 }
 row_of <- function(ch, check) ch[ch$check == check, ]
 
-test_that("check_evinf() reports the scale at its floor, saying whether exceedances are there (round15 G1)", {
+test_that("check_evinf() reports the scale at its floor on the exceedances (round15 G1, round15b A2)", {
   m <- gpd_diag_fit()
   ok <- row_of(check_evinf(m), "GPD scale (kappa) above its floor")
   if (!isTRUE(m$kappa_at_floor)) expect_identical(ok$status, "ok")
@@ -19,22 +19,27 @@ test_that("check_evinf() reports the scale at its floor, saying whether exceedan
   x2 <- m$data$data$x2
   C <- m$coef$C
   # The floor reached only on a row below C_EV: kappa/C = 0.1 at the
-  # smallest x2 among the non-exceedances, above it everywhere else.
+  # smallest x2 among the non-exceedances, above it everywhere else. Since
+  # round 15b the bounds bind on the exceedances only, so the floor row is
+  # ok and the row below C_EV is counted as outside the bounds.
   j <- which(y < C)[which.min(x2[y < C])]
   stopifnot(all(x2[-j] > x2[j]))
   m1 <- m
-  m1$coef$Beta.Scale <- c(log(0.1) - 2 * x2[j], 2)
+  m1$coef$Beta.Scale <- c(log(0.1) - 2 * x2[j] - 0.5, 2)
   r1 <- row_of(check_evinf(m1), "GPD scale (kappa) above its floor")
-  expect_identical(r1$status, "warning")
-  expect_match(r1$detail, "1 row has kappa / C_EV at the floor")
-  expect_match(r1$detail, "none of them is an exceedance")
-  expect_match(r1$detail, "smaller kappa_floor")
+  expect_identical(r1$status, "ok")
+  expect_match(r1$detail, "over the exceedances")
+  rb <- row_of(check_evinf(m1), "GPD scale inside its bounds below C_EV")
+  expect_identical(rb$status, "note")
+  expect_match(rb$detail, "^[0-9]+ rows? below C_EV ha(s|ve) kappa / C_EV outside")
   # ... and on every row, exceedances included.
   m2 <- m
   m2$coef$Beta.Scale <- c(log(0.1), 0)
   r2 <- row_of(check_evinf(m2), "GPD scale (kappa) above its floor")
   expect_identical(r2$status, "warning")
-  expect_match(r2$detail, paste0(sum(y >= C), " of them are exceedances"))
+  expect_match(r2$detail, paste0(sum(y >= C), " of the ", sum(y >= C), " exceedances"))
+  expect_match(r2$detail, "smaller kappa_floor")
+  expect_identical(row_of(check_evinf(m2), "GPD scale inside its bounds below C_EV")$status, "ok")
 })
 
 test_that("check_evinf() notes the scale at its ceiling (round15 G1)", {

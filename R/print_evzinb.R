@@ -357,7 +357,8 @@ evinf_print_ev_derived <- function(d, digits) {
 evinf_print_kappa_notes <- function(x) {
   if (isTRUE(x$kappa_at_floor)) {
     cat('\n Note: the GPD scale is at its floor (kappa / C_EV = ',
-        x$control$kappa_floor %||% 0.1, ') for at least one observation.', sep = '')
+        x$control$kappa_floor %||% 0.1, ') for at least one exceedance (y >= C_EV).',
+        sep = '')
   }
   if (isTRUE(x$kappa_at_ceiling)) {
     cat('\n Note: the GPD scale is at its ceiling (kappa / C_EV = ',
