@@ -85,7 +85,7 @@ inflation, count and Pareto components.}
 \item{no.m.bfgs.steps.multinomial, no.m.bfgs.steps.nb, no.m.bfgs.steps.pl}{Number of BFGS steps per M-step for the multinomial, count and Pareto blocks.}
 
 \item{pdf.pl.type}{Which Pareto-block derivatives the M-step uses for
-\eqn{\beta_{PL}}: \code{"exact"} (the default since evinf 1.0.0.9000)
+\eqn{\beta_{PL}}: \code{"exact"} (the default since evinf 1.1.0)
 uses the gradient/Hessian of the \emph{discretised} Pareto log-pmf that
 the likelihood itself always uses; \code{"approx"} (the default before)
 uses the gradient/Hessian of the \emph{continuous} Pareto log-density.

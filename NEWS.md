@@ -1,4 +1,4 @@
-# evinf 1.1.0 (development)
+# evinf 1.1.0
 
 **For CRAN users coming from 0.8.10:** 1.1.0 is the first CRAN release since
 0.8.10. Version 1.0.0 was a GitHub-only milestone, so the `# evinf 1.0.0`
