@@ -1,14 +1,20 @@
 # evinf 1.1.0 (development)
 
-Development version (`1.0.0.9000`) towards 1.1.0, which adds a generalized
-Pareto extreme-value state (`evinf_family(ev = "gpd")`). 1.0.0 stays a
-GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
-`# evinf 1.0.0` section below remains the record of everything since 0.8.10.
+**For CRAN users coming from 0.8.10:** 1.1.0 is the first CRAN release since
+0.8.10. Version 1.0.0 was a GitHub-only milestone, so the `# evinf 1.0.0`
+section below records everything else that changed since 0.8.10 (the C_EV
+search, the bootstrap schemes, the count and zero families, prediction
+types, tidiers, diagnostics and the bug fixes). This section lists what
+1.1.0 adds on top of 1.0.0: a generalized Pareto extreme-value state
+(`evinf_family(ev = "gpd")`). The default (`ev = "pareto"`) fits exactly as
+1.0.0 does.
 
-## New features (in development)
+## New features
+
 
 * **`evinf_family(ev = "gpd")`: a generalized Pareto extreme-value state**
-  (round 14 A). `evinf_family()` gains `ev = c("pareto", "gpd")`;
+  (experimental; round 14 A). See the new section of `?evinf_family` for the
+  model, how to read the scale, its bounds and its status. `evinf_family()` gains `ev = c("pareto", "gpd")`;
   `"pareto"` is the default and fits exactly as before. Under `"gpd"` the EV
   state above C_EV has survival function `(kappa / (y - C_EV + kappa))^alpha`
   with a scale `kappa_i = C_EV * exp(z_i' delta)`, modelled by the new
@@ -72,11 +78,56 @@ GitHub-only milestone: CRAN moves from 0.8.10 straight to 1.1.0, so the
   `inst/sim/round14_gpd_sim.R` and `inst/sim/round14_hks.R` are the
   simulation and the hks comparison of round 14.
 
-  This is a development preview, and until round 15 `predict()`, `simulate()`, `residuals()`,
-  `classify_states()`, `evinf_pmf()`, `marginal_effects()`, the
-  marginaleffects and emmeans methods, `lr_test()`, `compare_models()`, the
-  tidiers, `summary()`, `print()`, `check_evinf()`, plots and `update()`
-  stop with "not yet supported for ev = \"gpd\" fits" on a gpd fit.
+  **Round 15 Parts E to G** bring every function downstream of estimation
+  to a gpd fit; no function refuses one any more.
+
+  - *The predictive distribution* (E). `evinf_pmf()`, `evinf_cdf()`, every
+    `predict()` type (the quantiles, `"distribution"`, `"exceedance"`,
+    `"draws"`, the states), `classify_states()`, `simulate()` and
+    `residuals()` use the generalized Pareto EV state. The means: the mean
+    and median in closed form, the harmonic and geometric means by
+    Gauss-Legendre quadrature, each reducing exactly to the Pareto closed
+    form at `kappa = C_EV`.
+  - **`predict(type = "ev_params")`** (E4) returns per row the EV state's
+    `alpha`, `kappa`, `kappa_ratio = kappa / C_EV`, and their
+    extreme-value forms `xi = 1 / alpha` and `sigma = kappa / alpha`, with
+    bootstrap intervals under `confint = TRUE`.
+  - **`lr_test(restrict = "pure_pareto")`** (F1) tests the Pareto against
+    the generalized Pareto (all scale coefficients zero). `lr_test()` also
+    takes scale variables, and never reports a negative statistic: when
+    the Pareto fit reaches a higher log-likelihood than the gpd fit (a
+    local optimum of the latter), the gpd model is refitted at the Pareto
+    fit's C_EV, from its estimates (column `gpd_refit`). In a null simulation the size
+    at the nominal 5% was 0.070 (0.061 without the 1% of fits at
+    `kappa_ceiling`); see `?lr_test`.
+  - `marginal_effects()`, the marginaleffects and emmeans methods (F2, F3),
+    `tidy()` (component `"scale"`, and the shares of replicates at the
+    scale's bounds), `glance()` (`ev_family`, `min_kappa_ratio`,
+    `max_kappa_ratio`, for gpd fits only), `summary()` (a derived EV-state
+    block: `alpha`, `kappa / C_EV`, `xi` and `sigma` over the rows) and
+    `print()` (F4) take gpd fits; `gof_map_evinf()` and `gm_evzinb` gain
+    the three rows. `update()` (new argument `formula_scale.`),
+    `add_bootstraps()` and `compare_models()` carry the gpd model (F5).
+  - **`check_evinf()`** (G1) reports, for a gpd fit, the scale at
+    `kappa_floor` (a warning, saying whether exceedances are among the
+    rows there), at `kappa_ceiling`, an EV-state mass above 0.25 at C_EV,
+    and a flat C_EV profile (the 95% profile set spans more than a factor
+    of 1.5).
+  - **`plot(type = "ev_survival")`** (G2) draws the exceedances' empirical
+    survivor against the fitted EV-state survivor on log-log axes, for
+    Pareto and gpd fits alike. `plot(type = "c_profile")` is
+    `plot_c_profile()`, which now overlays the Pareto model's profile on a
+    gpd fit's.
+
+## Not implemented, by design
+
+* **A covariate-dependent threshold.** C_EV is one value for all rows. The
+  scale `kappa_i` takes covariates, which moves where each row's tail
+  settles into its power law without making the mixture's state boundary
+  depend on covariates.
+* **A smooth-onset EV state.** The EV state keeps its jump at C_EV (positive
+  mass at its lower edge, as in 1.0.0); it is not spliced onto the count
+  state. See `?evinf_family`.
 
 ## Bug fixes
 
