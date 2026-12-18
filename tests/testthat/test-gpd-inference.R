@@ -296,6 +296,12 @@ test_that("add_bootstraps() on a gpd fit draws what a fit with that seed draws (
     expect_identical(a$bootstraps[[3 + j]]$coef, b$bootstraps[[j]]$coef)
     expect_identical(a$bootstraps[[3 + j]]$boot_id, b$bootstraps[[j]]$boot_id)
   }
+  # A fit's replicates are a prefix of a longer fit's with the same seed, so
+  # fit(3, s1) + add_bootstraps(2, s2) is fit(3, s1)'s draws followed by
+  # fit(2, s2)'s. Matching fit(5, s1) is ruled out by design: a seed is
+  # never reused (audit N4), so the added batch is a fresh stream.
+  m5 <- fit(5, 1)
+  for (j in 1:3) expect_identical(m5$bootstraps[[j]]$coef, m$bootstraps[[j]]$coef)
   # The replicates ran under the fit's own scale bounds.
   expect_true(all(vapply(a$bootstraps[4:5], function(r)
     max(exp(cbind(1, g2$x2[r$boot_id]) %*% r$coef$Beta.Scale)) <= 300 * (1 + 1e-8),
