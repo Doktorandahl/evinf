@@ -12,7 +12,7 @@
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
-#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89 at a nominal 0.90), and \code{"normal"} came closer to nominal there.
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14), and \code{"normal"} came closer to nominal there.
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().
@@ -116,7 +116,7 @@ tidy.evzinb <- function(x,
 #'   \code{"bootstrapped"} (percentile interval from the bootstrap distribution) or
 #'   \code{"approx"} (\code{estimate +/- qt() * std.error}).
 #' @param conf_level Confidence level for the confidence interval
-#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89 at a nominal 0.90), and \code{"normal"} came closer to nominal there.
+#' @param ci_type The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14), and \code{"normal"} came closer to nominal there.
 #' @param approx_t_value Should approximate t-values be returned
 #' @param symmetric_bootstrap_p Should bootstrap p-values be computed as symmetric (leaving alpha/2 percent in each tail)? FALSE gives non-symmetric, but narrower, intervals. TRUE corresponds most closely to conventional p-values.
 #' @param exclude_degenerate Drop bootstrap replicates flagged degenerate (default TRUE); see the alpha_floor argument of evinf_control().

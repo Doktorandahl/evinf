@@ -37,7 +37,7 @@
 
 \item{conf_level}{Confidence level for the confidence interval}
 
-\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89 at a nominal 0.90), and \code{"normal"} came closer to nominal there.}
+\item{ci_type}{The bootstrap interval for \code{confint = "bootstrapped"}: \code{"percentile"} (the default), \code{"basic"}, \code{"normal"} or \code{"bc"}; see \code{\link{confint.evzinb}} for what each assumes. Bootstrapped p-values are unaffected. In the package's simulations (rounds 13j and 14), percentile intervals undercovered the Pareto-shape and GPD-scale intercepts (about 0.83--0.89, against 90\% intervals in 13j and 95\% in 14), and \code{"normal"} came closer to nominal there.}
 
 \item{approx_t_value}{Should approximate t-values be returned}
 
