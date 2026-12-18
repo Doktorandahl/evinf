@@ -190,8 +190,11 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   # the profile like the ascent's own C_EV above. The EM is monotone, so
   # the gpd search never ends below the Pareto ascent.
   pareto_profile <- NULL
+  anchor_failed <- FALSE
   if (evinf_scale_shift_on(family, control)) {
     anchor <- evinf_pareto_anchor(y, x.obj, ini.val, control, model, family)
+    # round15b D2: recorded on the fit (em_fit_search()).
+    anchor_failed <- is.null(anchor)
     if (!is.null(anchor)) {
       pareto_profile <- anchor$profile
       own <- run(list(list(C = anchor$C, ini = anchor$ini)))
@@ -215,6 +218,9 @@ evinf_profile_search_full <- function(y, x.obj, ini.val, control, fixed_zc,
   fits <- evinf_profile_polish(fits, refit(evinf_polish_control(control)))
   attr(fits, "start") <- search_start
   attr(fits, "pareto_profile") <- pareto_profile
+  if (anchor_failed) {
+    attr(fits, "pareto_anchor_failed") <- TRUE
+  }
   fits
 }
 
@@ -737,6 +743,16 @@ em_fit_search <- function(y, x.obj, ini.val, control,
   }
   if (!is.null(attr(fits, "pareto_profile"))) {
     fit$c_profile_pareto <- attr(fits, "pareto_profile")
+  }
+  # round15b D2: the Pareto anchor of a gpd search failed (only then is the
+  # field set); a verbose fit (`announce` given) says so.
+  if (isTRUE(attr(fits, "pareto_anchor_failed"))) {
+    fit$pareto_anchor_failed <- TRUE
+    if (!is.null(announce)) {
+      message("evinf: the Pareto anchor of the gpd C_EV search (an ev = \"pareto\" ",
+              "ascent) failed, so the search ran without it and is not guaranteed ",
+              "to end at or above the Pareto ascent's log-likelihood.")
+    }
   }
   # round13j A3: "glm" when the search restarted from a GLM start because
   # its ascent from the default starting values failed.

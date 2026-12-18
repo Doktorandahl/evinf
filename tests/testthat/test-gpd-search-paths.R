@@ -49,3 +49,31 @@ test_that("a final C_EV missing from the stored profile is added, and is its arg
   expect_identical(p$c[which.max(p$loglik)], m$coef$C)
   expect_identical(p$loglik[p$c == m$coef$C], m$log.lik)
 })
+
+test_that("a failed Pareto anchor is recorded and announced; the search completes (round15b D2)", {
+  real <- evinf:::evinf_ascent_quiet
+  local_mocked_bindings(
+    evinf_ascent_quiet = function(y, x.obj, ini.val, control, model, family) {
+      if (isTRUE(control$fix_scale)) stop("mocked: the Pareto anchor's ascent failed")
+      real(y, x.obj, ini.val, control, model, family)
+    }
+  )
+  expect_message(m <- g2_gpd(verbose = TRUE), "the Pareto anchor of the gpd C_EV search")
+  expect_true(m$pareto_anchor_failed)
+  expect_null(m$c_profile_pareto)
+  expect_true(is.finite(m$log.lik))
+  expect_identical(m$c_profile$c[which.max(m$c_profile$loglik)], m$coef$C)
+  # Not verbose: recorded, not announced.
+  expect_no_message(m2 <- g2_gpd(verbose = FALSE), message = "Pareto anchor")
+  expect_true(m2$pareto_anchor_failed)
+})
+
+test_that("a gpd fit whose anchor succeeds records nothing (round15b D2)", {
+  m <- suppressMessages(g2_gpd())
+  expect_null(m$pareto_anchor_failed)
+  expect_false(is.null(m$c_profile_pareto))
+  # Neither does a Pareto fit.
+  p <- suppressMessages(evzinb(.rehome_default_formula(y ~ x1), data = evinf_fixture_data("genevzinb2"),
+                               bootstrap = FALSE, control = evinf_control(c.lim = c(50, 1000))))
+  expect_null(p$pareto_anchor_failed)
+})

@@ -213,7 +213,14 @@ every candidate, one at the ascent estimates and one at the best coarse
 fit's (every other parameter held fixed), and the best
 \code{c_profile_refine} candidates of each are evaluated exactly too, in
 order away from the better of their two coarse neighbours, each started
-from the fit before it; so is the ascent's own \eqn{C_{EV}}. These fixed-\eqn{C_{EV}} fits
+from the fit before it; so is the ascent's own \eqn{C_{EV}}. For an
+\code{evinf_family(ev = "gpd")} fit, so is the \eqn{C_{EV}} of the Pareto
+anchor (round 15): an ascent of the \code{ev = "pareto"} model, whose
+\eqn{C_{EV}} is fitted from its estimates with the scale free, so that
+the search never ends below the Pareto ascent. If the anchor's ascent
+fails, the search runs without it and the fit records
+\code{$pareto_anchor_failed = TRUE}; a \code{verbose} fit says so (round
+15b). These fixed-\eqn{C_{EV}} fits
 stop at \code{max.diff.par}; the best three are then re-fitted at
 \code{max.diff.par / 10}, each from its own fit, so that a near-tie
 between them is not decided by where each EM happened to stop. The full
